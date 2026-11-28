@@ -3,6 +3,19 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
+## [0.20.0] - 2026-11-28
+
+### Added
+
+- Moving an existing Mac to its own Pond key: Settings › Queue › Owner Key shows this Mac's **Approved key ID**, and on a Pond armed for the Mac migration (Pond 1.17.0, feature `macMigration`), **Adopt this Mac key** moves the Mac from the shared credential to its own approved key. Hook first checks both credentials with the Pond and reads the queue with the Mac key alone, and only then changes the saved connection. The Pond's operator arms and finalizes the migration over SSH (the Pond's README, "Adopt the existing Mac on an upgraded Pond").
+
+### Changed
+
+- The conformance vectors stamped with the Pond's version name Pond 1.17.0.
+
+<!-- hook:pond=^1.1.0 -->
+<!-- hook:mailbox-protocol=5 -->
+
 ## [0.19.0] - 2026-11-27
 
 ### Added
