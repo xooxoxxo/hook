@@ -17,6 +17,10 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 
+# The installed support directory can be inside the signed Mac app.
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
 # realpath: the server may be started through a symlink; clients/ sits next to mcp/.
 REPO = Path(os.path.realpath(__file__)).parent.parent
 _CLIENTS = str(REPO / "clients")

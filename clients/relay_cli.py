@@ -16,6 +16,10 @@ import os
 import sys
 from typing import Any, Callable, Dict, List, Optional
 
+# The installed support directory can be inside the signed Mac app.
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
 import relay_replies
 import relay_wait
 from relay_client import (LIST_KINDS, OWNER_LABELS, UNVERIFIED_MESSAGE, VERSION, Client, EditKeys, PondTooOld, Refused,
