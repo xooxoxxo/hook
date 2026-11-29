@@ -7,10 +7,15 @@ import os
 import re
 import stat
 import subprocess
+import sys
 import tempfile
 import urllib.request
 from pathlib import Path
 from typing import NamedTuple
+
+# The installed support directory can be inside the signed Mac app.
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
 
 from relay_semver import parse_range, parse_version
 
@@ -207,7 +212,6 @@ def check_build_compatibility(swift, notes):
 
 
 if __name__ == "__main__":
-    import sys
     try:
         check_build_compatibility(Path(sys.argv[1]).read_text(), sys.stdin.read())
     except ValueError as exc:

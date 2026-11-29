@@ -47,6 +47,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, ContextManager, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
+# The installed support directory can be inside the signed Mac app.
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
 import relay_bundle as rb
 import relay_edits as ed
 import relay_jsonschema
