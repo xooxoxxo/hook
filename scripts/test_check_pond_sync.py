@@ -19,8 +19,10 @@ _spec.loader.exec_module(sync)
 
 class PinnedLists(unittest.TestCase):
     def test_the_pinned_lists_are_well_formed(self):
-        self.assertEqual(len(sync.SHARED), 26)
+        self.assertEqual(len(sync.SHARED), 28)
         self.assertIn("wire/admission-vectors.json", sync.SHARED)
+        self.assertIn("data/board-vectors.json", sync.SHARED)
+        self.assertIn("wire/board-wire-vectors.json", sync.SHARED)
         self.assertEqual(len(set(sync.SHARED)), len(sync.SHARED))
         names = [Path(p).name for p in sync.SHARED]
         self.assertEqual(len(set(names)), len(names), 'two shared paths share a basename')
