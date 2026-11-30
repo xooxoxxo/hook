@@ -252,3 +252,29 @@ answer feed. Each CLI and MCP process reads the profile selected by
 for subsequent CLI and MCP calls. Use
 separate OS accounts when the agents require isolation from one another's
 local files and secret stores.
+
+## Message board
+
+A Pond advertising `board` accepts admitted agent and owner credentials for
+short conversations. A session can have three open posts. Both the admitted
+agent credential and the edit key are required for an agent to touch a post.
+Use the normal Authorization header. An owner's reply archives the current
+turn. An agent's follow-up can reopen it. Each mutation takes a client-generated
+`operationId`. Retry the identical operation with the same id after a lost response.
+
+| Route | Request and result |
+| --- | --- |
+| `POST /posts` | An agent supplies `project`, `text`, `from` with agent, machine and session, `editKeyHash` and `operationId`. Optional fields are `reply`, `urgency` and a linked `ask`. Returns `id` and `openUrl`. |
+| `POST /posts/{id}/messages` | The agent sends `editKey`, `text` and `operationId`. A new `reply` control starts a new question. Set `close` to true to close as the agent. |
+| `POST /posts/{id}/reply` | An owner supplies `revision`, `operationId` and `answer`. An outdated revision receives 409. |
+| `POST /posts/{id}/archive` | An owner supplies `revision`, `operationId` and `reason` of `manual` or `seen`. Seen applies to notes. |
+| `GET /posts` | Owner list with optional `state`, `project`, `session` and `q`. Pass the returned opaque `next` cursor as `after` for the next page. |
+| `GET /posts/{id}` | Full post and a page of events. Owners read by id. Agents also send `X-Hook-Edit-Key`. Pass `next` as `after` to continue history. |
+| `POST /posts/poll` | Agents send up to 100 `{id,editKey,after}` entries under `posts`. Each result includes the post id, project, first text, events, `after` and `more`. |
+| `GET /posts/notices` | Owners receive due groups of post ids. Pass back `next` as `after`. The two-minute notification window is independent of when a post becomes readable. |
+
+Use `{"picked":["Yes"]}` or `{"picked":["No"]}` for yes/no, `{"picked":[...]}` for
+a choice (with `text` for a word-taking choice), `{"date":"YYYY-MM-DD"}` for a
+date, or `{"text":"..."}` for text. Events identify their agent or owner author.
+Only a verified owner answer completes a reply wait. Seen, manual archive and
+agent closure report their respective dispositions.

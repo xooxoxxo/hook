@@ -130,6 +130,10 @@ def run(client: Any, ask_id: str, *, timeout: float = DEFAULT_TIMEOUT_S, interva
     """
     sleep = sleep or time.sleep
     monotonic = monotonic or time.monotonic
+    if ask_id.startswith("p_"):
+        import relay_board
+        return relay_board.wait(client, ask_id, timeout=timeout, interval=interval, after=after,
+                                out=out, err=err, sleep=sleep, monotonic=monotonic)
     if interval is None:
         interval = LOCAL_INTERVAL_S if client.local else MAILBOX_INTERVAL_S
     step = max(MIN_INTERVAL_S, float(interval))

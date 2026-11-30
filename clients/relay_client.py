@@ -1580,9 +1580,11 @@ class Client:
         return urllib.parse.quote(ask_id.strip(), safe="")
 
     def _call(self, method: str, path: str, body: Optional[Dict[str, Any]] = None,
-              not_found: Optional[str] = None) -> Dict[str, Any]:
+              not_found: Optional[str] = None, headers: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
         def attempt() -> Tuple[int, Any]:
             token = self._verify_server()[0] if self.local else self._mailbox_token()
+            if headers:
+                return self._transport(method, path, body=body, auth=token, headers=headers)
             return self._transport(method, path, body=body, auth=token)
 
         status, obj = self._with_launch(attempt) if self.local else attempt()

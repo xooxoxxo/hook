@@ -29,6 +29,7 @@ import datetime
 import json
 import os
 import sys
+import time
 from typing import Any, Callable, Dict, List, Optional
 
 import relay_replies as rr
@@ -169,7 +170,17 @@ def run(argv: List[str], *, stdin: Any, out: Any, err: Any, client_factory: Call
             session = read_session(stdin)
             key = "session:" + (session if session else f"ppid-{ppid()}")
             client = client_factory(autolaunch=False, timeout=rr.HOOK_BUDGET_S)
+            clock = monotonic or time.monotonic
+            deadline = clock() + rr.HOOK_BUDGET_S
             lines, partial = rr.collect(client, key, session_id=session or "", monotonic=monotonic)
+            if session and not partial:
+                import relay_board
+                def fits(extra):
+                    combined = lines + extra
+                    return cap(combined, escaped=args.format in JSON_FORMATS) == combined
+                board_lines, partial = relay_board.prompt_replies(client, session, new=True, deadline=deadline,
+                                                                 clock=clock, fits=fits)
+                lines.extend(board_lines)
         else:
             client = client_factory(autolaunch=False, timeout=rr.HOOK_BUDGET_S)
             lines, partial = rr.recent(client, now=now() if now else None, monotonic=monotonic)
