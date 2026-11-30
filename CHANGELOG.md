@@ -3,6 +3,15 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
+## [0.20.1] - 2026-11-30
+
+### Fixed
+
+- Running the bundled CLI, MCP server or Python helpers could create bytecode files inside Hook.app and invalidate its signature. These tools now leave the signed app contents intact.
+
+<!-- hook:pond=^1.1.0 -->
+<!-- hook:mailbox-protocol=5 -->
+
 ## [0.20.0] - 2026-11-28
 
 ### Added
