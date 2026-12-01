@@ -209,7 +209,7 @@ class RelayMcpTest(StubServerCase):
             self.assertEqual(init["result"]["serverInfo"], {"name": "relay", "version": relay_mcp.relay_client.VERSION})
             s.notify("notifications/initialized")
             tools = {t["name"]: t for t in s.request("tools/list")["result"]["tools"]}
-            self.assertEqual(set(tools), {"relay_post", "relay_status", "relay_list", "relay_amend", "relay_append",
+            self.assertEqual(set(tools), {"hook_say", "hook_status", "hook_done", "relay_post", "relay_status", "relay_list", "relay_amend", "relay_append",
                                          "relay_docs", "relay_doc", "relay_docs_release"})
             self.assertIn("instructable", tools["relay_post"]["inputSchema"]["properties"])
             self.assertIn("step", tools["relay_post"]["inputSchema"]["$defs"])   # "#/$defs/step" resolves
@@ -770,6 +770,9 @@ class DescriptionTest(unittest.TestCase):
         self.assertEqual(project["description"],
                          "Short project name: what the repo's CLAUDE.md names, else the repo folder name.")
         for tool in tools:
+            if tool["name"] in ("hook_say", "hook_status", "hook_done"):
+                self.assertIn("board", tool["description"])
+                continue
             if tool["name"] == "relay_append":
                 continue        # its wording is fixed by the design (AppendToolTest.test_mcp_append_schema)
             self.assertIn("Hook queue", tool["description"])

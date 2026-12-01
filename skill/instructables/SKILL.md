@@ -13,6 +13,14 @@ block, and sends a notification.
 
 ## When to send
 
+On a Pond that advertises `board`, use `hook_say` or `hook say` for a short
+note or question from an unattended session. Follow up with its post id. Each
+session can have three open topics, with one notification per two minutes.
+Run `hook wait <post-id>` in the background when work depends on the owner's
+answer. Keep immediate approvals in chat and owner actions, commands, secrets
+handling and checklists in an instructable.
+
+
 First decide whether the owner needs an ask at all. Answer explanations, summaries,
 and status questions directly. Make routine choices within the owner's instructions;
 don't ask them to approve work they already authorized.

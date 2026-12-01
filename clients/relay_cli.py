@@ -136,6 +136,9 @@ def _parser(out: Any, err: Any, prog: str = "relay", pond: bool = False) -> argp
     else:
         sub.add_parser("pond", help="install or manage a Pond over SSH")
 
+    import relay_board
+    relay_board.arguments(sub)
+
     post = sub.add_parser("post", help="post one instructable",
                           description=" ".join((WALKTHROUGH_SHORT, SUBSTEPS_SENTENCE, QUESTIONS_SENTENCE, BLOCKING_SENTENCE,
                                                 OPTIONAL_SENTENCE, REQUIRED_SENTENCE, CHOICE_SENTENCE,
@@ -413,6 +416,15 @@ def print_notes(res: Dict[str, Any], err: Any) -> None:
         err.write(f"hint: {line}\n")
 
 
+def _cmd_say(args: argparse.Namespace, ctx: _Ctx) -> int:
+    import relay_board
+    body = relay_board.cli_post(args)
+    result = relay_board.say(ctx.factory(autolaunch=False, timeout=DEFAULT_TIMEOUT), body)
+    ctx.say(result["id"])
+    ctx.say(result["openUrl"])
+    return 0
+
+
 def _cmd_post(args: argparse.Namespace, ctx: _Ctx) -> int:
     instructable = _read_instructable(args.json_src, ctx.stdin)
     res = ctx.factory(autolaunch=True, timeout=DEFAULT_TIMEOUT).post(args.project, instructable)
@@ -426,6 +438,19 @@ def _cmd_post(args: argparse.Namespace, ctx: _Ctx) -> int:
 
 def _cmd_status(args: argparse.Namespace, ctx: _Ctx) -> int:
     client = ctx.factory(autolaunch=True, timeout=DEFAULT_TIMEOUT)
+    if args.id.startswith("p_"):
+        import relay_board
+        detail = relay_board.status(client, args.id)
+        if args.json:
+            ctx.say(json.dumps(detail, ensure_ascii=False, indent=2))
+        else:
+            ctx.say(f"{session_label(detail['project'], 60)} · {detail['state']}")
+            for event in detail.get("events", []):
+                if event.get("kind") == "answer" and event.get("author") == "owner":
+                    ctx.say(relay_board.answer_line(args.id, detail["project"], detail["text"], event))
+                elif event.get("text"):
+                    ctx.say(session_label(event["author"], 20) + ": " + session_text(event["text"], 1000))
+        return 0
     detail = client.get(args.id)
     if args.json:
         editable = is_editable(args.id.strip(), getattr(client, "env", ctx.env))
@@ -481,6 +506,12 @@ def _resolve(args: argparse.Namespace, ctx: _Ctx, verdict: str, word: str) -> in
 
 
 def _cmd_done(args: argparse.Namespace, ctx: _Ctx) -> int:
+    if args.id.startswith("p_"):
+        import relay_board
+        result = relay_board.say(ctx.factory(autolaunch=False, timeout=DEFAULT_TIMEOUT),
+                                {"post": args.id, "text": args.note or "Done"}, close=True)
+        ctx.say("Closed " + result["id"])
+        return 0
     return _resolve(args, ctx, "done", "done")
 
 
@@ -635,7 +666,7 @@ def _cmd_host(args, ctx):
 
 
 COMMANDS: Dict[str, Callable[[argparse.Namespace, _Ctx], int]] = {
-    "host": _cmd_host, "post": _cmd_post, "status": _cmd_status, "list": _cmd_list,
+    "host": _cmd_host, "say": _cmd_say, "post": _cmd_post, "status": _cmd_status, "list": _cmd_list,
     "done": _cmd_done, "skip": _cmd_skip, "replies": _cmd_replies, "wait": _cmd_wait, "amend": _cmd_amend,
     "append": _cmd_append, "docs": _cmd_docs,
 }

@@ -218,3 +218,20 @@ These need Pond 1.2.0 or newer.
 ## Reopened asks
 
 Reopen adds a `reopened` owner event to `relay status`, `replies`, `wait` and `relay_status`. The ask counts as open until a later Done or Skip.
+
+## Short messages from an unattended session
+
+Use `hook say demo --yesno "Should I keep the draft?"` or MCP `hook_say` on a
+Pond advertising `board`. The command prints the post id and a Hook link. Use
+`--choice` repeatedly for choices, `--multi` for several picks, `--date` with
+optional `--min` and `--max`, or `--text` for a written reply. Use
+`--reply-json` for a choice with a text field. Run `hook say demo --post ID
+"Follow-up"` to continue the topic. Hooks deliver the owner's replies to the
+posting session. If a reply blocks further work, start `hook wait ID` in the
+background. `hook status ID --json` includes history. `hook done ID "Finished"`
+closes the topic as the agent.
+
+Hook uses the Claude session id or Codex thread id. An unattended launcher can
+supply `HOOK_BOARD_SESSION` for its posting, status and waiting commands.
+At most three topics per session can be open at once. Notifications group over
+two minutes. Keep immediate approvals in chat and put owner actions in an ask.

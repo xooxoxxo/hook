@@ -256,6 +256,29 @@
       "feature": "phone",
       "roles": ["reader", "actor"],
       "copies": []
+    },
+    {
+      "path": "data/board-vectors.json",
+      "pond": "1.18.0",
+      "feature": "board",
+      "roles": [
+        "actor",
+        "writer",
+        "server"
+      ],
+      "copies": []
+    },
+    {
+      "path": "wire/board-wire-vectors.json",
+      "pond": "1.18.0",
+      "feature": "board",
+      "roles": [
+        "reader",
+        "actor",
+        "writer",
+        "server"
+      ],
+      "copies": []
     }
   ]
 }

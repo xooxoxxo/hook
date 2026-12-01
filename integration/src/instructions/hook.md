@@ -9,6 +9,13 @@ of them); single yes/no approvals, including simple merge or release approvals; 
 notes like "I'm waiting for you to do X", progress and reminders. Use the chat's question
 control or buttons if it has them. For an approval, state the exact change and wait before acting.
 
+On a Pond that advertises `board`, use `hook_say` or `hook say` for a short
+note or question from an unattended session. Follow up with its post id. Each
+session can have three open topics, with one notification per two minutes.
+Run `hook wait <post-id>` in the background when work depends on the owner's
+answer. Keep immediate approvals in chat and owner actions, commands, secrets
+handling and checklists in an instructable.
+
 Send ONE instructable to Hook for actions the owner does later or away from the chat,
 credentials, logins and secrets, commands on machines you can't reach, approvals bundled with
 those, consequential decisions needing context, and work needing a durable checklist or

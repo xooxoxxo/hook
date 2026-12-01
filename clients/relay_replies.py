@@ -369,6 +369,18 @@ def run(client: Any, *, new: bool, hook: bool, session_id: Optional[str], out: A
             raise RelayError("no session_id on stdin")
         key = "session:" + session_id if hook and session_id else "cli"
         lines, partial = _collect(client, key, new, deadline, clock, session_id if hook else None)
+        if not partial:
+            import relay_board
+            env = getattr(client, "env", None)
+            session = session_id if hook else None
+            if not hook and env is not None:
+                try:
+                    session = relay_board.origin(env)["session"]
+                except RelayError:
+                    pass
+            if session:
+                more, partial = relay_board.prompt_replies(client, session, new=new, deadline=deadline, clock=clock)
+                lines.extend(more)
     except _OutOfTime:
         err.write("relay replies: ran out of time\n")
         return 0

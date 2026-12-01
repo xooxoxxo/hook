@@ -85,6 +85,20 @@ def with_client(action: Callable[[relay_client.Client], Any]) -> Any:
 
 # --- tools ---
 
+def hook_say(args: Dict[str, Any]) -> Dict[str, Any]:
+    import relay_board
+    return with_client(lambda client: relay_board.say(client, args))
+
+
+def hook_done(args: Dict[str, Any]) -> Dict[str, Any]:
+    import relay_board
+    post = args.get("id")
+    if not isinstance(post, str) or not relay_board.POST_ID.fullmatch(post):
+        raise ToolError("A board post id is required.")
+    return with_client(lambda client: relay_board.say(client, {"post": post,
+                       "text": args.get("note", "Done"), "session": args.get("session")}, close=True))
+
+
 def relay_post(args: Dict[str, Any]) -> Dict[str, Any]:
     project = args.get("project")
     instructable = args.get("instructable")
@@ -166,6 +180,10 @@ def relay_status(args: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(item_id, str) or not item_id.strip():
         raise ToolError("id must be a non-empty string")
 
+    if item_id.startswith("p_"):
+        import relay_board
+        return with_client(lambda client: relay_board.status(client, item_id, args.get("session")))
+
     env: Dict[str, Any] = {}
 
     def fetch(client: relay_client.Client) -> Dict[str, Any]:
@@ -235,7 +253,7 @@ def relay_docs_release(args: Dict[str, Any]) -> Dict[str, Any]:
     return {"released": with_client(lambda c: c.release_docs(item_id))}
 
 
-HANDLERS = {"relay_post": relay_post, "relay_status": relay_status, "relay_list": relay_list,
+HANDLERS = {"hook_say": hook_say, "hook_done": hook_done, "hook_status": relay_status, "relay_post": relay_post, "relay_status": relay_status, "relay_list": relay_list,
             "relay_amend": relay_amend, "relay_append": relay_append, "relay_docs": relay_docs,
             "relay_doc": relay_doc, "relay_docs_release": relay_docs_release}
 
@@ -338,6 +356,8 @@ DOCS_RELEASE_DESCRIPTION = ("Release the documents of a closed ask in the owner'
 
 
 def tool_list() -> list:
+    import relay_board
+    board_id = {"type":"string","description":"The board post id."}
     return [
         {
             "name": "relay_post",
@@ -428,6 +448,16 @@ def tool_list() -> list:
             "inputSchema": {"type": "object", "properties": {"id": ID_SCHEMA},
                             "required": ["id"], "additionalProperties": False},
         },
+        {"name": "hook_say", "description": "Send a short note or question to the owner's board while working unattended. "
+         "At most three open topics per session and one notification per two minutes. Follow up with post. "
+         "Use hook wait <id> in the background when work depends on the answer. Keep immediate approvals in "
+         "chat and commands, credentials and checklists in an instructable.", "inputSchema": relay_board.input_schema()},
+        {"name": "hook_done", "description": "Close a board post as its posting agent.",
+         "inputSchema": {"type": "object", "required":["id"], "additionalProperties":False,
+                         "properties":{"id":board_id,"note":{"type":"string"},"session":{"type":"string"}}}},
+        {"name": "hook_status", "description": "Read one ask or the message history of this session's board post.",
+         "inputSchema": {"type":"object","required":["id"],"additionalProperties":False,
+                         "properties":{"id":{"type":"string"},"session":{"type":"string"}}}},
     ]
 
 

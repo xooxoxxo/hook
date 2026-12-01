@@ -2,7 +2,7 @@
 
 Run the tests before you say done.
 
-<!-- hook:begin id=instructions v=1 sha=bdbb1976176def16 -->
+<!-- hook:begin id=instructions v=1 sha=0787a450cb160f82 -->
 <!-- hook:instructions v=1 app=9.9.9 -->
 # Owner asks go to Hook
 
@@ -14,6 +14,13 @@ actions while the owner is in the chat (a tap, a glance, one short step on a dev
 of them); single yes/no approvals, including simple merge or release approvals; and status
 notes like "I'm waiting for you to do X", progress and reminders. Use the chat's question
 control or buttons if it has them. For an approval, state the exact change and wait before acting.
+
+On a Pond that advertises `board`, use `hook_say` or `hook say` for a short
+note or question from an unattended session. Follow up with its post id. Each
+session can have three open topics, with one notification per two minutes.
+Run `hook wait <post-id>` in the background when work depends on the owner's
+answer. Keep immediate approvals in chat and owner actions, commands, secrets
+handling and checklists in an instructable.
 
 Send ONE instructable to Hook for actions the owner does later or away from the chat,
 credentials, logins and secrets, commands on machines you can't reach, approvals bundled with
