@@ -15,6 +15,10 @@ def host_name(value):
 
 def request(host, payload):
     source = Path(__file__).with_name("pond_host.py").read_text()
+    if payload.get("action", "").startswith("adopt-"):
+        adoption = Path(__file__).with_name("pond_adoption.py").read_text()
+        source = ("import sys, types\nm=types.ModuleType('pond_adoption')\n"
+                  "sys.modules[m.__name__]=m\nexec(" + repr(adoption) + ",m.__dict__)\nexec(" + repr(source) + ")")
     command = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
                "-o", "ConnectTimeout=12", "--", host_name(host), "python3 -c " + shlex.quote(source)]
     try:

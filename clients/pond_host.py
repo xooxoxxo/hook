@@ -117,6 +117,8 @@ def operate_locked(folder, runtime, kind, target):
     elif kind == "update":
         if current["digest"] == target["digest"]:
             return {"phase": "current", "id": state.get("lastOperation")}
+        if state.get("adoptedCompose"):
+            target = dict(target, adoptedLegacy=True)
         target = dict(target, volume=f"pond-{state['installation']}-{op}", imageID=runtime.pull(target))
     else:
         raise ValueError("Unknown operation")
@@ -161,14 +163,21 @@ def image_ref(descriptor):
 
 
 def compose(state, descriptor, fenced):
-    spec = json.loads(COMPOSE_TEMPLATE)
+    spec = json.loads(json.dumps(state["adoptedCompose"])) if "adoptedCompose" in state else json.loads(COMPOSE_TEMPLATE)
     service = spec["services"]["mailbox"]
     service["image"] = image_ref(descriptor)
     service["environment"].update(MAILBOX_PUBLIC_ORIGIN=state["url"], POND_INSTALL_ID=state["installation"],
                                   POND_MAINTENANCE="1" if fenced else "0")
     spec["volumes"]["data"]["name"] = descriptor["volume"]
-    spec["name"] = "pond-" + state["installation"]
+    spec["name"] = state.get("adoptedCompose", {}).get("name") or "pond-" + state["installation"]
     return spec
+
+
+def effective_features(descriptor, report):
+    required = set(descriptor["features"])
+    if descriptor.get("adoptedLegacy") and report.get("admission") == "legacy":
+        required.discard("admission")
+    return required
 
 
 def check_status(status, installation, descriptor, fenced):
@@ -177,7 +186,7 @@ def check_status(status, installation, descriptor, fenced):
         raise ValueError("The reported Pond identity differs from this installation")
     if health.get("ok") is not True or bool(health.get("fenced")) != fenced:
         raise ValueError("The Pond is unhealthy or in the wrong maintenance mode")
-    if version.get("version") != descriptor["version"] or not set(descriptor["features"]).issubset(version.get("features", ())):
+    if version.get("version") != descriptor["version"] or not effective_features(descriptor, status).issubset(version.get("features", ())):
         raise ValueError("The authenticated version or feature set does not match the release")
 
 
@@ -198,7 +207,7 @@ class Docker:
     def __init__(self, folder, state):
         self.folder = folder
         self.state = state
-        self.project = "pond-" + state["installation"]
+        self.project = state.get("adoptedCompose", {}).get("name") or "pond-" + state["installation"]
         self.compose_args = ("compose", "--project-name", self.project, "--file", str(folder / "compose.yaml"))
 
     def docker(self, *args, timeout=120):
@@ -495,6 +504,12 @@ def detach(folder, runtime, kind, target):
 def dispatch(request):
     folder = folder_path(request["folder"], Path.home().resolve())
     action = request["action"]
+    if action.startswith("adopt-"):
+        import pond_adoption
+        return pond_adoption.dispatch(sys.modules[__name__], folder, request)
+    record = folder / ".pond-adoption" / "record.json"
+    if record.is_file() and read(record)["phase"] != "open":
+        raise ValueError("An adoption is pending or restored; use the adoption commands")
     if action == "preflight":
         return preflight(folder)
     if action == "install":

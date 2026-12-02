@@ -38,8 +38,11 @@ def verify_principal(config, descriptor):
         raise ValueError("The admitted client could not verify the installed Pond version")
 
 
-def candidate(target_platform):
-    item = pond_release.select_release(pond_release.REQUIRED_RANGE, pond_release.published_releases(),
+def candidate(target_platform, exact=None):
+    releases = pond_release.published_releases()
+    if exact is not None:
+        releases = [item for item in releases if item.version == exact]
+    item = pond_release.select_release(pond_release.REQUIRED_RANGE, releases,
                                        target_platform, pond_release.REQUIRED_FEATURES)
     host_os = platform.system().lower()
     arch = {"aarch64": "arm64", "x86_64": "amd64"}.get(platform.machine(), platform.machine())
@@ -92,14 +95,16 @@ def configuration(path):
     return settings
 
 
-def bind_config(path, host, folder, url, identity):
+def bind_config(path, host, folder, url, identity, verified_config=None):
     path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
     settings = configuration(path)
+    if verified_config is not None and settings != verified_config:
+        raise ValueError("The verified profile changed during attachment; retry attach")
     location = receipt(path, host, folder)
     location.parent.mkdir(mode=0o700, exist_ok=True)
     relay_client.check_trusted_dir(location.parent)
     pond_host.save(location, {"installation": identity, "url": url})
-    if settings.get("mailboxURL") != url:
+    if verified_config is None and settings.get("mailboxURL") != url:
         for key in ("tokenFile", "credentialRef", "enrolledAgent"):
             settings.pop(key, None)
     settings.update(pondSSHHost=host, pondFolder=folder, mailboxURL=url, source="mailbox")
@@ -166,6 +171,49 @@ def install(args, path, stdin, out):
     return 0
 
 
+def verify_adopted_profile(config, descriptor, report):
+    client = relay_client.Client(config)
+    version = client._call("GET", "/version")
+    if (version.get("service") != "pond" or version.get("version") != descriptor["version"] or
+            not pond_host.effective_features(descriptor, report).issubset(version.get("features") or ())):
+        raise ValueError("The current profile could not authenticate against the adopted Pond")
+
+
+def adoption(args, path, out):
+    host, url = pond_ssh.host_name(args.host), origin(args.url)
+    action = args.operation
+    request = dict(action="adopt-" + ("inspect" if action == "attach" else action), folder=args.folder, url=url,
+                   project=args.project, volume=args.volume, sourceImage=args.source_image)
+    if action == "prepare":
+        if not args.release or not args.platform:
+            raise ValueError("Preparing adoption requires an exact release and platform")
+        version = pond_release.parse_version(args.release)
+        if not version or version < pond_release.parse_version("1.17.0"):
+            raise ValueError("Legacy adoption requires Pond 1.17.0 or later")
+        request["target"] = candidate(args.platform, args.release)
+    report = pond_ssh.request(host, request)
+    if action == "attach":
+        if report["phase"] != "open":
+            raise ValueError("Attach only after the adopted Pond is open and healthy")
+        config = configuration(path)
+        source = relay_client.resolve_source(config)
+        if source["kind"] != "mailbox" or origin(source["url"].rstrip("/")) != url:
+            raise ValueError("Select the existing matching Pond profile first")
+        known = receipt(path, host, args.folder)
+        if known.exists() and pond_host.read(known) != {"url": url, "installation": report["installation"]}:
+            raise ValueError("The saved management receipt belongs to another installation")
+        status = pond_ssh.request(host, dict(action="status", folder=args.folder, url=url, installation=report["installation"]))
+        descriptor = status["current"]
+        if descriptor["volume"] != report["volume"] or descriptor["digest"] != report["digest"]:
+            raise ValueError("The active volume or image differs from the adoption record")
+        pond_host.check_status(status["report"], report["installation"], descriptor, False)
+        pond_host.routed_health(url, report["installation"], False)
+        verify_adopted_profile(config, descriptor, status["report"])
+        bind_config(path, host, args.folder, url, report["installation"], verified_config=config)
+    out.write(json.dumps(report) + "\n")
+    return 0
+
+
 def management(args, path, out):
     try:
         config = configuration(path) if path.exists() else {}
@@ -195,7 +243,11 @@ def management(args, path, out):
         try:
             pond_host.check_status(report, known["installation"], descriptor, False)
             pond_host.routed_health(url, known["installation"], False)
-            if report.get("claimed"):
+            if descriptor.get("adoptedLegacy") and report["admission"] == "legacy":
+                principal = "legacy credential unverified"
+                verify_adopted_profile(config, descriptor, report)
+                principal = "legacy credential verified"
+            elif report.get("claimed"):
                 principal = "unverified"
                 verify_principal(config, descriptor)
                 principal = "verified"
@@ -250,6 +302,8 @@ class MissingConfig(ValueError):
 def run(args, stdin, out, err, env):
     path = relay_client.config_path(env)
     try:
+        if args.action == "adopt":
+            return adoption(args, path, out)
         if args.action == "install":
             return install(args, path, stdin, out)
         return management(args, path, out)
@@ -266,6 +320,13 @@ def arguments(sub):
     new.add_argument("--url", help="reachable HTTPS origin")
     new.add_argument("--folder", default="~/pond", help="installation directory on the SSH host")
     new.add_argument("--telegram-owner-id", help="enable Telegram using the bot token in Keychain")
+    adopt = commands.add_parser("adopt", help="adopt a verified stopped legacy Compose stack")
+    adopt.add_argument("operation", choices=("prepare", "inspect", "fence", "abort", "open", "attach"))
+    adopt.add_argument("host")
+    for option in ("folder", "url", "project", "volume", "source-image"):
+        adopt.add_argument("--" + option, required=True)
+    adopt.add_argument("--release")
+    adopt.add_argument("--platform", choices=("linux/amd64", "linux/arm64"))
     status = commands.add_parser("status", help="check the configured Pond")
     status.add_argument("--json", action="store_true")
     commands.add_parser("update", help="update to the newest verified compatible release")

@@ -1,5 +1,7 @@
 # Run your own Pond
 
+For an existing Compose installation, see [Adopt an existing Compose Pond](adopt-a-legacy-pond.md).
+
 A Pond keeps your queue available to Hook on your Mac, your phone and your agents. You need a Hook build with `hook pond install`, a published signed Pond image with the `admission`, `longAnswers` and `managedInstall` features, and Hook clients that support **Join a Pond**. The first device to claim the invite becomes the administrator. Telegram is optional.
 
 ## Prepare the server
