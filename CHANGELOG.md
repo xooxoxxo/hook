@@ -3,6 +3,15 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
+## [0.20.2] - 2026-12-02
+
+### Added
+
+- `hook pond adopt` moves an existing single-service Compose Pond to a signed managed release in a maintenance window: `prepare`, `inspect`, `fence`, `open`, `abort` and `attach`. It snapshots the idle original volume, restores it into a candidate, verifies both copies, and keeps a private recovery journal. Before `open`, `abort` restores the original service. `attach` saves the local management receipt on the Mac's existing profile. See [Adopt an existing Compose Pond](docs/adopt-a-legacy-pond.md).
+
+<!-- hook:pond=^1.1.0 -->
+<!-- hook:mailbox-protocol=5 -->
+
 ## [0.20.1] - 2026-11-30
 
 ### Fixed
