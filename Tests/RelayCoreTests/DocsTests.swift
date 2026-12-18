@@ -14,6 +14,8 @@ import Testing
 
     /// `onboarding` is the installer's one-shot flag, not a setting.
     private static let undocumentedKeys: Set<String> = ["onboarding"]
+    /// Keys the app reads that these sources predate; the app's own DocsTests checks them.
+    private static let documentedAhead: Set<String> = ["tinyAnimations", "weatherMode", "weatherPlace", "warningRegion"]
 
     @Test func everyConfigKeyHasARowInConfigurationMd() throws {
         let doc = try Self.read("docs/configuration.md")
@@ -23,7 +25,7 @@ import Testing
             .subtracting(Self.undocumentedKeys)
             .union(["pondSSHHost", "pondFolder"])
         #expect(keys.subtracting(rows).sorted() == [], "keys without a row in docs/configuration.md")
-        #expect(rows.subtracting(keys).sorted() == [], "rows for keys Hook doesn't read")
+        #expect(rows.subtracting(keys).subtracting(Self.documentedAhead).sorted() == [], "rows for keys Hook doesn't read")
     }
 
     @Test func thePrivacyDocStatesTheRealLimits() throws {
