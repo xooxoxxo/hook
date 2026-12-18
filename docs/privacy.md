@@ -1,6 +1,6 @@
 # Privacy
 
-What Hook records about itself, what a crash report holds, and where it can go. Nothing leaves your Mac unless you act, except **Send Automatically** to your own Pond. With crash reports **Off**, Hook sends and shows nothing. Asks are covered in the [Security model](security.md).
+What Hook records about itself, what a crash report holds, and where it can go. Nothing leaves your Mac unless you act, except two things you turn on: **Send Automatically** to your own Pond, and **Real** [weather](#weather). Real is off by default and sends only a point rounded to about 10 km, while the panel shows. With crash reports **Off**, Hook sends and shows nothing. Asks are covered in the [Security model](security.md).
 
 ## The activity log
 
@@ -83,6 +83,8 @@ Settings › Privacy, saved in [config.json](configuration.md):
 | Crash reports | `crashReports` | Ask Each Time (`ask`, the default): the bar, then the crash report window. Send Automatically (`auto`): with My Pond as the target, the report goes there with no bar. The bar comes back if the send fails. With GitHub, it works like Ask Each Time. Off (`off`): no bar, no notification, no send, only the log line |
 | Send to | `crashReportTarget` | GitHub (`github`, the default) or My Pond (`pond`). A saved `pond` without a Pond and an approved owner key reads as GitHub |
 
+The weather settings are in Settings › Panel; see [Weather](#weather).
+
 Hook links no crash-reporting service. A future one would start only with your consent, never while Crash reports is Off. The release notes and [SECURITY.md](../SECURITY.md#crash-reports-and-the-activity-log) would name it.
 
 ## Reports and messages to a session
@@ -92,3 +94,26 @@ Report a Problem and Messages go to your Pond, and from there only to the sessio
 ## Ask about this
 
 When you ask a question with **Ask about this**, your Pond sends the ask's text, its brief, your answers so far and your question to Anthropic's API, and Claude Haiku 5.5 answers. If your sessions run on Claude, no new party sees them. Nothing is sent while nobody asks, and nothing at all unless your Pond's owner gave it an Anthropic API key. The question and the answer stay in the ask's history on your Pond; the session that posted the ask is not told.
+
+## Weather
+
+Settings › Panel › Weather puts weather behind the fisherman scene. It is **Off** by default, and **Off** and **Random** send nothing. Random makes up its weather on this Mac from a seed made once per install. Only **Real** goes online.
+
+- **What is stored.** The place in [config.json](configuration.md) (`weatherPlace`): a name and a point rounded to 0.1°, about 10 km. A finer point is never stored or sent. **Use This Mac’s Location** asks Location Services for one fix, rounds it and saves it as "This Mac (≈10 km)". Nothing keeps watching the location, and the point is not looked up to find a town. The warning region (`warningRegion`) is a country, a region id and its name.
+- **What is sent, and to whom.**
+  - The forecast: the rounded point goes to Open-Meteo, at `api.open-meteo.com`.
+  - A town search: only the name you type goes to Open-Meteo's search, at `geocoding-api.open-meteo.com`. It runs when you press Search.
+  - Warnings, only when you pick a warning region: Hook fetches the whole country's public feed from MeteoAlarm, at `feeds.meteoalarm.org`, and finds your region on this Mac. The region is never sent.
+
+  Each service also sees your IP address. Hook sends `User-Agent: Hook` and `Accept-Language: en` instead of the system's headers, which name the app, macOS and your languages. It keeps no cookies and gives up after 10 seconds.
+- **When.** Only while the scene is on screen in the open panel. While it is hidden, nothing runs. The timer asks for one forecast every 30 minutes and one warning feed every 15 minutes: 48 and 96 a day if the panel stayed open all day. A new place or region is fetched at once, and after a failed request Hook tries once more when the network comes back.
+- **The cache.** The last forecast and warnings, with their times, stay in Hook's preferences on this Mac (`weather.cache`). A new place or region drops the old one's data. The Random seed is kept there too (`weather.seed`).
+- **Location permission.** macOS asks the first time you choose **Use This Mac’s Location**, with this text: "Hook uses your location once to show the weather outside in its scene. It keeps only a point rounded to about 10 km." If you say no, type a town instead.
+- **Links.** A warning's link and the credits open in your browser only when you click them.
+
+### Credits
+
+- Weather data by [Open-Meteo.com](https://open-meteo.com/).
+- Warnings from [MeteoAlarm](https://meteoalarm.org/en/live/) (EUMETNET) and the national weather service that issued them, such as KNMI for the Netherlands. Hook reuses them under MeteoAlarm's terms: equivalent to CC BY 4.0, with extra conditions for redistribution.
+
+> Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org.

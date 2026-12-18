@@ -109,8 +109,10 @@ written, and a crash report runs the redactor a second time before it is shown o
 A report holds only allowed fields: the Hook and macOS versions, the CPU type, the exception,
 signal and termination reason, Hook's own frames by symbol, the source and Pond version, and
 the last 40 log lines. The macOS crash file (`.ips`) is never attached. The sheet shows exactly
-what a send delivers, and nothing leaves the Mac without your action, apart from Send
-Automatically to your own Pond:
+what a send delivers, and nothing leaves the Mac without your action, apart from two things you
+turn on: Send Automatically to your own Pond, and Real weather, which is off by default and
+sends only a point rounded to about 10 km, while the panel shows
+([Weather](docs/privacy.md#weather)):
 
 - **GitHub.** Before you submit, GitHub sees only one unauthenticated search for the crash's
   signature, a 12-character hash, from your IP address. The issue itself is a prefilled page in
