@@ -54,7 +54,7 @@ Each device that uses the address needs the Tailscale app, signed in to the same
 "grants": [{"src": ["autogroup:member"], "dst": ["tag:pond"], "ip": ["tcp:443"]}]
 ```
 
-With the default allow-all policy you only need the tag.
+If your policy already has a `tagOwners` or `grants` block, add these entries to it instead of a second block. With the default allow-all policy you only need the tag.
 
 Certificate names go into public Certificate Transparency logs. The Pond's name will be public, and so will your tailnet's DNS name (the `tailnet-name` part of `pond.tailnet-name.ts.net`). To avoid a name that identifies you, rename the tailnet to a random name in the admin console before you turn on HTTPS Certificates. Renaming it later changes the address.
 
@@ -78,7 +78,7 @@ Hook shows three steps:
 2. **Approve.** If your tailnet requires device approval, approve the Pond in the admin console. Without device approval this step passes by itself.
 3. **HTTPS.** Hook checks that the certificate is valid and that the address answers as this Pond. A new certificate can take up to 3 minutes.
 
-If you stop or the command times out, run the same command again. It resumes where it stopped. Exit code 3 means Hook is still waiting on you, not that it failed. Exit code 1 means it failed, and 2 means the Pond is not managed by Hook or the options are wrong. With `install --private`, Hook prints the invite only after the HTTPS check passes. If this Mac has no route to the address, Hook ends with "Set up, not yet checked from this Mac" and exit code 3. Install the Tailscale app on this Mac, sign in, and run `hook pond private status`.
+If you stop or the command times out, run the same command again. It resumes where it stopped. Exit code 3 means Hook is still waiting on you, not that it failed. Exit code 1 means it failed, and 2 means the Pond is not managed by Hook or the options are wrong. With `install --private`, Hook prints the invite only after the HTTPS check passes. If this Mac has no route to the address, Hook ends with "Set up, not yet checked from this Mac" and exit code 3. The run stops before it commits or prints an invite. Install the Tailscale app on this Mac and sign in to your tailnet, then run the same command again (`hook pond install … --private` or `hook pond private on`). `hook pond private status` is an optional check.
 
 **Choose the node name.** The default name is `pond`. `--name NAME` changes it. Use lowercase letters, digits and hyphens, 2 to 31 characters, starting with a letter. Hook refuses a name that contains your SSH user, your SSH host or your Mac's name.
 
@@ -103,13 +103,13 @@ Hook reads the key from the Keychain and sends it to the server over SSH, never 
 | Command | What it does |
 |---|---|
 | `hook pond private on` | Sets up the private address. |
-| `hook pond private status` | Shows the three steps and whether the address works. Exits 0 when ready, 3 when setup is unfinished. |
+| `hook pond private status` | Shows the three steps and whether the address works. Exits 0 when ready, 3 when setup is unfinished, 1 when the address answers as a different Pond or the private connection is off. |
 | `hook pond private off` | Removes the private address. |
 | `hook pond install HOST --private` | Installs a new Pond that uses only the private address. |
 
 Options for `on`:
 
-- `--name NAME` sets the node name (default `pond`).
+- `--name NAME` sets the node name (default `pond`). If a private connection already uses another name, Hook refuses with "The private connection already uses the name … Turn it off first to change it". Run `hook pond private off`, then `on` with the new name.
 - `--auth-key-keychain SERVICE` reads a one-use key from the Keychain item.
 - `--no-tag` skips `tag:pond`. Use it when your tailnet refuses the tag.
 - `--use-for-invites` makes new invites carry the private address. See below.
