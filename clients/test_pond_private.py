@@ -943,6 +943,13 @@ class Cli(unittest.TestCase):
         first = lines[0]
         self.assertEqual((first["step"], first["state"], first["problem"]), ("sign-in", "problem", "tag-refused"))
         self.assertEqual(lines[-1]["result"], "failed")
+        self.assertEqual(fake.actions(), ["private-enable", "private-status", "private-forget-key"])
+        rejected = snap("NeedsLogin", cert=False, tags=(), health=["auth key expired"])
+        fake = FakeSSH([rejected])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--auth-key-keychain", "Hook Pond Tailscale")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.lines(out)[0]["problem"], "key-rejected")
+        self.assertEqual(fake.actions().count("private-forget-key"), 1)
         fake = FakeSSH([READY])
         code, out, err = self.run_cli(fake, "private", "on", "--json", "--no-tag")
         self.assertEqual(code, 0)
@@ -1189,6 +1196,70 @@ class Cli(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 pond_private_cli.tailnet_origin(bad)
 
+    def test_address_change_keeps_credential_and_source(self):
+        self.manage(ORIGIN)
+        config = dict(self.config(), source="local", credentialRef="test-ref", tokenFile="/synthetic/token",
+                      enrolledAgent="Test agent", unrelated=7)
+        self.path.write_text(json.dumps(config))
+        fake = FakeSSH([READY], url=ORIGIN, refuse_disable=True)
+        fake.origin = ORIGIN
+        code, out, err = self.run_cli(fake, "private", "off", "--confirm")
+        self.assertEqual((code, err), (0, ""))
+        after = self.config()
+        self.assertIsNone(after["mailboxURL"])
+        self.assertEqual(self.receipt(), {"installation": IDENTITY, "url": None})
+        for key in ("source", "credentialRef", "tokenFile", "enrolledAgent", "unrelated", "pondSSHHost", "pondFolder"):
+            self.assertEqual(after[key], config[key], key)
+        fake.statuses = [READY]
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        after = self.config()
+        self.assertEqual(after["mailboxURL"], ORIGIN)
+        self.assertEqual(self.receipt(), {"installation": IDENTITY, "url": ORIGIN})
+        for key in ("source", "credentialRef", "tokenFile", "enrolledAgent", "unrelated"):
+            self.assertEqual(after[key], config[key], key)
+
+    def test_status_with_extra_fields_is_read_and_missing_fields_fail_cleanly(self):
+        self.manage()
+        code, out, err = self.run_cli(FakeSSH([dict(READY, futureField=True)]), "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        broken = {k: v for k, v in READY.items() if k != "backend"}
+        code, out, err = self.run_cli(FakeSSH([broken]), "private", "on", "--json")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.lines(out)[-1]["result"], "failed")
+        self.assertIn("unreadable Tailscale status", err)
+
+    def test_interrupt_and_unexpected_errors_end_with_a_result_line(self):
+        self.manage()
+        def interrupted(seconds):
+            raise KeyboardInterrupt
+        self.clock.sleep = interrupted
+        code, out, err = self.run_cli(FakeSSH([NEEDS_APPROVAL]), "private", "on", "--json")
+        self.assertEqual(code, 130)
+        self.assertEqual(self.lines(out)[-1]["result"], "failed")
+        self.assertIn("Stopped", err)
+        self.clock = Clock()
+        self.local_check = lambda origin, installation: (_ for _ in ()).throw(RuntimeError("boom"))
+        code, out, err = self.run_cli(FakeSSH([READY]), "private", "on", "--json")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.lines(out)[-1]["result"], "failed")
+        self.assertNotIn("boom", out + err)
+
+    def test_server_errors_are_retried_like_a_pending_certificate(self):
+        self.manage()
+        self.https = ["busy", "busy", "ok"]
+        fake = FakeSSH([READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.clock.now, 6)
+        self.https = ["busy"]
+        self.clock = Clock()
+        code, out, err = self.run_cli(FakeSSH([READY]), "private", "on", "--json")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.lines(out)[-1]["message"], pond_private_cli.BUSY_LATE)
+        self.assertGreaterEqual(self.clock.now, 180)
+        self.assertLess(self.clock.now, 190)
+
     def test_install_private_refuses_telegram(self):
         fake = FakeSSH([READY], installed=False, url=None)
         code, out, err = self.run_cli(fake, "install", SSH_TARGET, "--private", "--telegram-owner-id", "1")
@@ -1260,6 +1331,8 @@ class HttpsCheck(unittest.TestCase):
                          "cert-pending")
         self.assertEqual(self.check(ssl.SSLError(1, "handshake")), "cert-pending")
         self.assertEqual(self.check(urllib.error.HTTPError(ORIGIN + "/health", 302, "Found", {}, None)), "failed")
+        self.assertEqual(self.check(urllib.error.HTTPError(ORIGIN + "/health", 404, "Not Found", {}, None)), "failed")
+        self.assertEqual(self.check(urllib.error.HTTPError(ORIGIN + "/health", 502, "Bad Gateway", {}, None)), "busy")
         import http.client
         self.assertEqual(self.check(http.client.BadStatusLine("x")), "failed")
 
