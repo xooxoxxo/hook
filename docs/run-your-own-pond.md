@@ -41,7 +41,7 @@ If Hook installed your Pond, it can give the Pond a private HTTPS address on you
 
 Being in your tailnet grants nothing. Every device still needs an invite, a six-digit code and your approval. The Pond never reads Tailscale's user headers. A Pond that Hook did not install keeps its own route. For that, use the manual steps above.
 
-Each device that uses the address needs the Tailscale app, signed in to the same tailnet. Hook does not sign in to Tailscale for you at this stage.
+Each device that uses the address needs the Tailscale app, signed in to the same tailnet. Hook does not sign in to Tailscale for you at this stage. The Mac you set up from does not need Tailscale: when it has no route to the address, Hook checks the address from the Pond's server.
 
 ### Do this once in Tailscale
 
@@ -74,11 +74,11 @@ hook pond install operator@pond.example --private
 
 Hook shows three steps:
 
-1. **Sign in.** The Pond joins your tailnet. Hook prints a Tailscale sign-in link on your terminal. Open it and sign in.
+1. **Sign in.** The Pond joins your tailnet. Hook prints a Tailscale sign-in link on your terminal. Open it and sign in. With an auth key there is no link: Hook shows "Waiting for the Pond to join your tailnet." until the node joins.
 2. **Approve.** If your tailnet requires device approval, approve the Pond in the admin console. Without device approval this step passes by itself.
-3. **HTTPS.** Hook checks that the certificate is valid and that the address answers as this Pond. A new certificate can take up to 3 minutes.
+3. **HTTPS.** Hook checks that the certificate is valid and that the address answers as this Pond. A new certificate can take up to 3 minutes. If this Mac is not on your tailnet, the Pond's server runs the check and Hook says "Checked from the Pond's server; this Mac is not on the tailnet."
 
-If you stop or the command times out, run the same command again. It resumes where it stopped. Exit code 3 means Hook is still waiting on you, not that it failed. Exit code 1 means it failed, and 2 means the Pond is not managed by Hook or the options are wrong. With `install --private`, Hook prints the invite only after the HTTPS check passes. If this Mac has no route to the address, Hook ends with "Set up, not yet checked from this Mac" and exit code 3. The run stops before it commits or prints an invite. Install the Tailscale app on this Mac and sign in to your tailnet, then run the same command again (`hook pond install … --private` or `hook pond private on`). `hook pond private status` is an optional check.
+If you stop or the command times out, run the same command again. It resumes where it stopped. Exit code 3 means Hook is still waiting on you, not that it failed. Exit code 1 means it failed, and 2 means the Pond is not managed by Hook or the options are wrong. With `install --private`, Hook prints the invite only after the HTTPS check passes. If this Mac has no route to the address and the check from the Pond's server cannot run either (its Tailscale image lacks the tools), Hook ends with "Set up, not yet checked from this Mac" and exit code 3. The run stops before it commits or prints an invite. Run the same command again (`hook pond install … --private` or `hook pond private on`), or install the Tailscale app on this Mac and sign in to your tailnet first so Hook can check from here. `hook pond private status` is an optional check.
 
 **Choose the node name.** The default name is `pond`. `--name NAME` changes it. Use lowercase letters, digits and hyphens, 2 to 31 characters, starting with a letter. Hook refuses a name that contains your SSH user, your SSH host or your Mac's name.
 
