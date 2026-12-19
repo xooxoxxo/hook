@@ -15,6 +15,7 @@ TAILSCALE_IMAGE = (
     "@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387"
 )
 
+DEFAULT_NAME = "pond"
 NAME_RE = re.compile(r"^[a-z][a-z0-9-]{1,30}$")
 NAME_FORMAT_ERROR = "Use 2 to 31 lowercase letters, digits or hyphens, starting with a letter"
 NAME_NEUTRAL_ERROR = "Pick a neutral name: it will be public in certificate logs"
@@ -64,7 +65,8 @@ class Step:
 def validate_name(name: str, forbidden: List[str]) -> str:
     if not isinstance(name, str) or not NAME_RE.fullmatch(name):
         raise ValueError(NAME_FORMAT_ERROR)
-    if any(label and label in name for label in forbidden):
+    # "pond" is the neutral default: an SSH alias or hostname label "pond" leaks nothing.
+    if any(label and label != DEFAULT_NAME and label in name for label in forbidden):
         raise ValueError(NAME_NEUTRAL_ERROR)
     return name
 

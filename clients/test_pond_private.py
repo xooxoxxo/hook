@@ -50,6 +50,13 @@ class Helpers(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "neutral"):
             validate_name("studio-pond", ["studio"])
 
+    def test_default_word_pond_in_alias_is_not_forbidden(self):
+        self.assertEqual(validate_name("pond", forbidden_labels("pond", "test-mac")), "pond")
+        self.assertEqual(validate_name("pond-2", forbidden_labels("pond", "test-mac")), "pond-2")
+        with self.assertRaisesRegex(ValueError, "neutral"):
+            validate_name("studio-pond", forbidden_labels("pond-studio", "test-mac"))
+        self.assertIn("pond", forbidden_labels("pond-studio", "test-mac"))
+
     def test_name_rejects_trailing_newline(self):
         for bad in ("pond\n", "pond\r"):
             with self.assertRaisesRegex(ValueError, "lowercase letters"):
@@ -1126,6 +1133,20 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(self.lines(out)[-1]["result"], "failed")
         self.assertIn("does not match", err)
+
+    def test_install_private_refuses_telegram(self):
+        fake = FakeSSH([READY], installed=False, url=None)
+        code, out, err = self.run_cli(fake, "install", SSH_TARGET, "--private", "--telegram-owner-id", "1")
+        self.assertEqual(code, 2)
+        self.assertIn("Turn on Telegram after the private address is set", err)
+        self.assertEqual(fake.calls, [])
+
+    def test_default_name_with_pond_alias(self):
+        pond_install.bind_config(self.path, "pond", "~/pond", OLD_URL, IDENTITY)
+        fake = FakeSSH([READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(fake.sent("private-enable")[0]["name"], "pond")
 
     def test_install_private_refuses_options_without_private(self):
         for extra in (("--name", "pond"), ("--no-tag",), ("--auth-key-keychain", "Hook Pond Tailscale")):

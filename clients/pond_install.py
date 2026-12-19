@@ -128,7 +128,7 @@ def install(args, path, stdin, out):
         if args.url:
             raise MissingConfig("Use either --url or --private, not both")
         if args.telegram_owner_id:
-            raise MissingConfig("Use --telegram-owner-id without --private")
+            raise MissingConfig("Turn on Telegram after the private address is set, not with --private")
         settings = pond_private_cli.options(args, host)
         url = None
     else:
