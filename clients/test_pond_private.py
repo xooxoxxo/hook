@@ -439,7 +439,7 @@ class RemoteActions(unittest.TestCase):
     def test_status_summarises_on_host(self):
         self.enable()
         result = self.act("private-status")
-        self.assertEqual(sorted(result), ["summary", "url"])
+        self.assertEqual(sorted(result), ["key", "summary", "url"])
         self.assertEqual(result["url"], OLD_URL)
         summary = result["summary"]
         self.assertEqual(set(summary), {"backend", "login_url", "online", "tagged", "cert_domain",
@@ -765,11 +765,41 @@ class RemoteActions(unittest.TestCase):
         for origin in ("https://pond.example", "http://" + DOMAIN, ORIGIN + "/health", ORIGIN + ":443", None):
             with self.subTest(origin=origin), self.assertRaisesRegex(ValueError, "ending in .ts.net"):
                 self.run_check(origin=origin)
-        with self.assertRaisesRegex(ValueError, "not the Pond's name"):
-            self.run_check(origin="https://pond-1.tailnet-name.ts.net")
+        # CertDomains empty or changed between polls: no check runs, the next poll catches up.
+        self.assertEqual(self.run_check(origin="https://pond-1.tailnet-name.ts.net"), ({"https": "unreachable"}, []))
         self.status_json = json.dumps(dict(peer_status(), CertDomains=[]))
-        with self.assertRaisesRegex(ValueError, "not the Pond's name"):
+        self.assertEqual(self.run_check(), ({"https": "unreachable"}, []))
+        self.act("private-disable")
+        with self.assertRaisesRegex(ValueError, "private connection is off"):
             self.run_check()
+
+    def test_https_check_script_cleans_up_on_signals(self):
+        self.assertIn("""trap 'rm -rf "$T"' EXIT HUP INT TERM""", pond_host.HTTPS_CHECK)
+
+    def test_status_reports_whether_a_key_is_in_use(self):
+        self.enable(authkey=FAKE_KEY)
+        self.assertIs(self.act("private-status")["key"], True)
+        self.running.pop("tailscale")
+        self.assertIs(self.act("private-status")["key"], True)  # the stopped summary too
+        self.running["tailscale"] = "b" * 12
+        self.act("private-forget-key")
+        self.assertIs(self.act("private-status")["key"], False)
+
+    def test_tailscale_renamed_the_node_but_the_requested_name_still_counts(self):
+        # After off, the logged-out device record keeps "pond": the node comes back as pond-1.
+        renamed = "pond-1.tailnet-name.ts.net"
+        self.status_json = json.dumps(dict(peer_status(), CertDomains=[renamed]))
+        self.enable()
+        self.assertEqual(self.enable()["enabled"], True)  # a rerun of on --name pond is not a rename
+        self.assertEqual(self.act("private-status")["summary"]["name"], "pond-1")
+        with patch.object(pond_host.Docker, "private_https", return_value="ok") as check:
+            self.assertEqual(self.act("private-https-check", origin="https://" + renamed), {"https": "ok"})
+        self.assertEqual(check.call_args.args[0], renamed)
+        self.act("private-commit", origin="https://" + renamed, invites_only=True)
+        self.assertEqual(self.saved()["private"]["name"], "pond")
+        self.assertEqual(self.enable()["enabled"], True)
+        with self.assertRaisesRegex(ValueError, "already uses the name pond"):
+            self.enable(name="pond-1")
 
     def test_https_check_runs_the_script_with_the_domain_as_an_argument(self):
         self.enable()
@@ -908,6 +938,32 @@ class VerifyRoutes(unittest.TestCase):
             OLD_URL, IDENTITY, False)
         self.assertEqual(self.checks, [])
 
+    def test_verify_starts_no_private_check_that_would_overrun_the_budget(self):
+        private = {"name": "pond", "extra_args": "", "image": TAILSCALE_IMAGE, "origin": ORIGIN}
+        state = {"installation": IDENTITY, "url": ORIGIN, "private": private}
+        docker = pond_host.Docker(Path(tempfile.gettempdir()), state)
+        now, starts = [0.0], []
+
+        def check(docker_self, domain, installation, fenced):
+            starts.append(now[0])
+            now[0] += 25  # an attempt that ends in unreachable after a while
+            return "unreachable"
+
+        def sleep(seconds):
+            now[0] += seconds
+
+        with patch.object(pond_host.Docker, "inspect"), \
+             patch.object(pond_host.Docker, "admin", return_value="{}"), \
+             patch.object(pond_host.Docker, "private_https", check), \
+             patch.object(pond_host.time, "monotonic", lambda: now[0]), \
+             patch.object(pond_host.time, "sleep", sleep), \
+             patch.object(pond_host, "check_status"), \
+             self.assertRaisesRegex(ValueError, "HTTPS route did not reach"):
+            docker.verify(state, CURRENT, False)
+        # At 78 s only 22 s remain, less than one attempt's 40 s timeout: no fourth attempt.
+        self.assertEqual(starts, [0, 26, 52])
+        self.assertEqual(now[0], 78)
+
     def test_verify_retries_the_private_check_then_fails_like_a_routed_check(self):
         private = {"name": "pond", "extra_args": "", "image": TAILSCALE_IMAGE, "origin": ORIGIN}
         state = {"installation": IDENTITY, "url": ORIGIN, "private": private}
@@ -916,7 +972,7 @@ class VerifyRoutes(unittest.TestCase):
         for answer in ("cert-pending", "failed", "busy", "no-route"):
             with self.subTest(answer=answer), self.assertRaisesRegex(ValueError, "HTTPS route did not reach"):
                 self.run_verify(state, private=(answer,))
-            self.assertEqual(sum(self.sleeps), 100)
+            self.assertEqual(sum(self.sleeps), 61)  # the last attempt starts with 40 s left
 
 
 class Bundling(unittest.TestCase):
@@ -1013,6 +1069,9 @@ class FakeSSH:
         for key in ("template", "private_template", "private_serve"):
             payload.pop(key)
         self.calls.append((list(argv), payload))
+        if payload["action"] == "private-https-check" and self.server and self.server[0] == "ssh-down":
+            self.server.pop(0)
+            return SimpleNamespace(returncode=255, stdout="", stderr="")  # SSH dropped
         try:
             envelope = {"result": self.handle(payload)}
         except ValueError as exc:
@@ -1044,10 +1103,11 @@ class FakeSSH:
             return {"enabled": True, "url": self.url, "key": self.key or "authkey" in p}
         if action == "private-https-check":
             if self.server is None:
-                raise ValueError("Unknown Pond management action")
+                raise ValueError("The private connection is off")
             return {"https": self.server.pop(0) if len(self.server) > 1 else self.server[0]}
         if action == "private-status":
-            return {"summary": self.statuses.pop(0) if len(self.statuses) > 1 else self.statuses[0], "url": self.url}
+            return {"summary": self.statuses.pop(0) if len(self.statuses) > 1 else self.statuses[0], "url": self.url,
+                    "key": self.key}
         if action == "private-forget-key":
             return {"forgotten": True}
         if action == "private-commit":
@@ -1772,17 +1832,57 @@ class Cli(unittest.TestCase):
         self.assertLess(self.clock.now, 190)
         self.assertNotIn("private-commit", fake.actions())
 
-    def test_server_check_refused_or_missing_tools_is_no_route(self):
-        for server in (None, ["no-route"]):
-            with self.subTest(server=server):
-                self.manage(None)
-                self.https = ["no-route"]
-                self.real_server = True
-                fake = FakeSSH([READY], url=None, server=server)
-                code, out, err = self.run_cli(fake, "private", "on", "--json")
-                self.assertEqual(code, 3)
-                self.assertEqual(self.lines(out)[-1]["message"], pond_private.MSG_NO_ROUTE)
-                self.assertNotIn("private-commit", fake.actions())
+    def test_server_check_missing_tools_is_no_route(self):
+        self.manage(None)
+        self.https = ["no-route"]
+        self.real_server = True
+        fake = FakeSSH([READY], url=None, server=["no-route"])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual(code, 3)
+        self.assertEqual(self.lines(out)[-1]["message"], pond_private.MSG_NO_ROUTE)
+        self.assertNotIn("private-commit", fake.actions())
+
+    def test_server_check_refusal_fails_with_the_hosts_message(self):
+        self.manage(None)
+        self.https = ["no-route"]
+        self.real_server = True
+        fake = FakeSSH([READY], url=None, server=None)  # turned off between polls
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.lines(out)[-1], {"v": 1, "result": "failed", "message": "The private connection is off"})
+        self.assertIn("The private connection is off", err)
+        self.assertNotIn("private-commit", fake.actions())
+
+    def test_ssh_drop_during_the_server_check_is_retried(self):
+        self.manage(None)
+        self.https = ["no-route"]
+        self.real_server = True
+        fake = FakeSSH([READY], url=None, server=["ssh-down", "ok"])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.clock.now, 3)
+        self.assertEqual(len(fake.sent("private-commit")), 1)
+
+    def test_status_on_the_key_path_shows_waiting(self):
+        self.manage()
+        fake = FakeSSH([NEEDS_LOGIN], key=True)
+        code, out, err = self.run_cli(fake, "private", "status")
+        self.assertEqual(code, 3)
+        self.assertEqual(out.splitlines()[0], "sign-in: current. " + pond_private.MSG_STARTING)
+        self.assertNotIn(pond_private.MSG_LOGIN, out)
+        fake = FakeSSH([NEEDS_LOGIN])
+        code, out, err = self.run_cli(fake, "private", "status")
+        self.assertEqual(out.splitlines()[0], "sign-in: current. " + pond_private.MSG_LOGIN)
+
+    def test_rerun_with_the_requested_name_after_tailscale_renamed_it(self):
+        self.manage()
+        renamed = "pond-1.tailnet-name.ts.net"
+        fake = FakeSSH([snap("Running", domain=renamed)])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--name", "pond", "--use-for-invites")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(fake.sent("private-enable")[0]["name"], "pond")
+        self.assertEqual(fake.sent("private-commit")[0]["origin"], "https://" + renamed)
+        self.assertEqual(self.lines(out)[-1]["address"], "https://" + renamed)
 
     def test_key_path_shows_waiting_not_the_browser_line(self):
         self.manage()
@@ -1894,9 +1994,29 @@ class HttpsCheck(unittest.TestCase):
             with self.subTest(reply=reply):
                 self.assertEqual(pond_private_cli.server_https_check(remote(reply), ORIGIN, IDENTITY), "failed")
         # A host refusal (an older host, no private section, another name) means no check ran.
-        refused = remote(ValueError("Unknown Pond management action"))
-        self.assertEqual(pond_private_cli.server_https_check(refused, ORIGIN, IDENTITY), "no-route")
+        # SSH transport errors are transient; a host refusal is reported as it is.
+        for error in (pond_ssh.TransportError("SSH did not complete. Check the host, then run pond status"),
+                      pond_ssh.TransportError("The SSH host returned an unreadable reply")):
+            with self.subTest(error=error):
+                self.assertEqual(pond_private_cli.server_https_check(remote(error), ORIGIN, IDENTITY), "unreachable")
+        with self.assertRaisesRegex(ValueError, "The private connection is off"):
+            pond_private_cli.server_https_check(remote(ValueError("The private connection is off")), ORIGIN, IDENTITY)
         self.assertEqual(calls[0], ("private-https-check", {"origin": ORIGIN}))
+
+    def test_ssh_transport_errors_have_their_own_type(self):
+        def run(returncode=0, stdout='{"result": {}}', error=None):
+            with patch("pond_ssh.subprocess.run") as fake:
+                fake.return_value = SimpleNamespace(returncode=returncode, stdout=stdout, stderr="")
+                if error:
+                    fake.side_effect = error
+                return pond_ssh.request("operator@pond.example", {"action": "private-status"})
+        for kw in ({"returncode": 255}, {"stdout": "not json"}, {"error": OSError("x")},
+                   {"error": subprocess.TimeoutExpired("ssh", 1)}):
+            with self.subTest(kw=kw), self.assertRaises(pond_ssh.TransportError):
+                run(**kw)
+        with self.assertRaises(ValueError) as caught:
+            run(stdout='{"error": "The private connection is off"}')
+        self.assertNotIsInstance(caught.exception, pond_ssh.TransportError)
 
 
 def health_reply(code, body, chunked=False):

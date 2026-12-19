@@ -353,6 +353,7 @@ class Docker:
     def verify(self, state, descriptor, fenced):
         deadline = time.monotonic() + 100
         while True:
+            overrun = False
             try:
                 self.inspect(descriptor)
                 report = json.loads(self.admin("status", "--json"))
@@ -361,18 +362,22 @@ class Docker:
                 # from inside the tailscale container: this host may have no route to it.
                 url = state.get("url")
                 if url and url == (state.get("private") or {}).get("origin"):
-                    if self.private_https(url[len("https://"):], state["installation"], fenced) != "ok":
+                    # No attempt that would run past the budget: stop with the last failure instead.
+                    overrun = deadline - time.monotonic() < self.PRIVATE_CHECK_SECONDS
+                    if overrun or self.private_https(url[len("https://"):], state["installation"], fenced) != "ok":
                         raise ValueError("The HTTPS route did not reach the expected healthy Pond")
                 elif url:
                     routed_health(url, state["installation"], fenced)
                 break
             except (ValueError, OSError):
-                if time.monotonic() >= deadline:
+                if overrun or time.monotonic() >= deadline:
                     raise
                 time.sleep(1)
         if fenced:
             return json.loads(self.admin("maintenance", "probe"))
         return report
+
+    PRIVATE_CHECK_SECONDS = 40
 
     def private_https(self, domain, installation, fenced=False):
         """GET https://<domain>/health from inside the tailscale container: ok, failed, busy,
@@ -380,7 +385,8 @@ class Docker:
         try:
             result = subprocess.run(["docker", *self.compose_args, "exec", "-T", "tailscale",
                                      "sh", "-c", HTTPS_CHECK, "sh", domain],
-                                    cwd=self.folder, stdin=subprocess.DEVNULL, capture_output=True, timeout=40)
+                                    cwd=self.folder, stdin=subprocess.DEVNULL, capture_output=True,
+                                    timeout=self.PRIVATE_CHECK_SECONDS)
         except subprocess.TimeoutExpired:
             return "unreachable"
         return https_result(result.returncode, result.stdout, installation, fenced)
@@ -412,7 +418,7 @@ HTTPS_CHECK = r"""for tool in nc timeout usleep mktemp ssl_client tailscale; do
   command -v "$tool" >/dev/null 2>&1 || exit 127
 done
 T=$(mktemp -d) || exit 1
-trap 'rm -rf "$T"' EXIT
+trap 'rm -rf "$T"' EXIT HUP INT TERM
 printf 'GET /health HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$1" >"$T/req"
 P=$((20000 + RANDOM % 20000))
 (timeout 25 nc -l -p "$P" -e tailscale nc "$1" 443 >/dev/null 2>&1 &)
@@ -598,8 +604,9 @@ def private_status(docker, state):
                                    name=state["private"]["name"])
     # The url lets a Mac that missed a commit's or disable's reply rebind to the host's.
     url = state["url"]
+    key = bool(state["private"].get("authkey"))  # no browser sign-in line while a key signs in
     if not docker.docker(*docker.compose_args, "ps", "-q", "tailscale"):
-        return {"summary": dataclasses.asdict(stopped), "url": url}
+        return {"summary": dataclasses.asdict(stopped), "url": url, "key": key}
     run = (*docker.compose_args, "exec", "-T", "tailscale", "tailscale")
     try:
         status = json.loads(docker.docker(*run, "status", "--json"))
@@ -607,9 +614,10 @@ def private_status(docker, state):
         if not isinstance(status, dict) or not isinstance(serve, dict):
             raise ValueError("Unexpected Tailscale status")
     except ValueError:
-        return {"summary": dataclasses.asdict(dataclasses.replace(stopped, backend="Starting")), "url": url}
+        return {"summary": dataclasses.asdict(dataclasses.replace(stopped, backend="Starting")), "url": url,
+                "key": key}
     # Only the summary leaves the host: no peers, addresses or account names.
-    return {"summary": dataclasses.asdict(pond_private.summarize(status, serve)), "url": url}
+    return {"summary": dataclasses.asdict(pond_private.summarize(status, serve)), "url": url, "key": key}
 
 
 def private_forget_key(folder, docker, state, request):
@@ -710,7 +718,9 @@ def private_https_check(docker, state, request):
         return {"https": "unreachable"}  # the container is starting or was just recreated
     domains = status.get("CertDomains") if isinstance(status, dict) else None
     if not domains or origin != "https://" + domains[0]:
-        raise ValueError("That address is not the Pond's name in the tailnet")
+        # No certificate name yet, or it changed since the Mac's last status: check nothing,
+        # the next poll sends the current name.
+        return {"https": "unreachable"}
     return {"https": docker.private_https(domains[0], state["installation"])}
 
 

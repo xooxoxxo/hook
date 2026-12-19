@@ -78,7 +78,7 @@ Hook shows three steps:
 2. **Approve.** If your tailnet requires device approval, approve the Pond in the admin console. Without device approval this step passes by itself.
 3. **HTTPS.** Hook checks that the certificate is valid and that the address answers as this Pond. A new certificate can take up to 3 minutes. If this Mac is not on your tailnet, the Pond's server runs the check and Hook says "Checked from the Pond's server; this Mac is not on the tailnet."
 
-If you stop or the command times out, run the same command again. It resumes where it stopped. Exit code 3 means Hook is still waiting on you, not that it failed. Exit code 1 means it failed, and 2 means the Pond is not managed by Hook or the options are wrong. With `install --private`, Hook prints the invite only after the HTTPS check passes. If this Mac has no route to the address and the check from the Pond's server cannot run either (its Tailscale image lacks the tools), Hook ends with "Set up, not yet checked from this Mac" and exit code 3. The run stops before it commits or prints an invite. Run the same command again (`hook pond install … --private` or `hook pond private on`), or install the Tailscale app on this Mac and sign in to your tailnet first so Hook can check from here. `hook pond private status` is an optional check.
+If you stop or the command times out, run the same command again. It resumes where it stopped. Exit code 3 means Hook is still waiting on you, not that it failed. Exit code 1 means it failed, and 2 means the Pond is not managed by Hook or the options are wrong. With `install --private`, Hook prints the invite only after the HTTPS check passes. If this Mac has no route to the address and the check from the Pond's server could not run (for example, the Tailscale image lacks the tools), Hook ends with "Set up, not yet checked from this Mac" and exit code 3. The run stops before it commits or prints an invite. Run the same command again (`hook pond install … --private` or `hook pond private on`), or install the Tailscale app on this Mac and sign in to your tailnet first so Hook can check from here. `hook pond private status` is an optional check.
 
 **Choose the node name.** The default name is `pond`. `--name NAME` changes it. Use lowercase letters, digits and hyphens, 2 to 31 characters, starting with a letter. Hook refuses a name that contains your SSH user, your SSH host or your Mac's name.
 
@@ -109,7 +109,7 @@ Hook reads the key from the Keychain and sends it to the server over SSH, never 
 
 Options for `on`:
 
-- `--name NAME` sets the node name (default `pond`). If a private connection already uses another name, Hook refuses with "The private connection already uses the name … Turn it off first to change it". Run `hook pond private off`, then `on` with the new name.
+- `--name NAME` sets the node name (default `pond`). If a private connection already uses another name, Hook refuses with "The private connection already uses the name … Turn it off first to change it". Run `hook pond private off`, then `on` with the new name. Tailscale may still give it a suffix such as `pond-1` while an old device with that name is listed: Hook uses the name Tailscale assigned, and a rerun with the same `--name` still works. See [Turn it off](#turn-it-off).
 - `--auth-key-keychain SERVICE` reads a one-use key from the Keychain item.
 - `--no-tag` skips `tag:pond`. Use it when your tailnet refuses the tag.
 - `--use-for-invites` makes new invites carry the private address. See below.
@@ -134,7 +134,7 @@ Behind Serve, every tailnet client reaches the Pond from the same address. Claim
 hook pond private off
 ```
 
-Hook logs the node out of your tailnet, then removes the Tailscale service, its config folder and its state volume. Remove the old device from the admin console if it stays listed.
+Hook logs the node out of your tailnet, then removes the Tailscale service, its config folder and its state volume. Tailscale keeps the logged-out device listed for a while. If you turn the private connection on again while it is listed, the Pond can get a new name such as `pond-1`, and so a new address. To keep the name, remove the old device under **Machines** in the admin console first. Either way, devices must join again with a new invite.
 
 If the private address is the Pond's only address, or if new invites use the private address, `off` needs `--confirm`, because devices using it lose the connection. If it was the only address, the Pond has no address afterwards. `hook pond status` and `hook pond update` say no managed Pond is configured until you run `hook pond private on` again or reinstall with `--url`.
 

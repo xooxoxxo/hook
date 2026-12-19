@@ -36,6 +36,10 @@ def payload_with_files(payload):
                 private_serve=(here / "pond-serve-private.json").read_text())
 
 
+class TransportError(ValueError):
+    """SSH itself failed or the reply was unreadable: the host may not have answered at all."""
+
+
 def request(host, payload):
     source = program(payload.get("action", ""))
     command = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
@@ -43,13 +47,13 @@ def request(host, payload):
     try:
         process = subprocess.run(command, input=json.dumps(payload_with_files(payload)), capture_output=True, text=True, timeout=1100)
     except (OSError, subprocess.SubprocessError):
-        raise ValueError("SSH did not complete. Check the host, then run pond status") from None
+        raise TransportError("SSH did not complete. Check the host, then run pond status") from None
     if process.returncode:
-        raise ValueError("SSH failed. Check the host key, SSH access and remote Python 3")
+        raise TransportError("SSH failed. Check the host key, SSH access and remote Python 3")
     try:
         envelope = json.loads(process.stdout)
     except ValueError:
-        raise ValueError("The SSH host returned an unreadable reply") from None
+        raise TransportError("The SSH host returned an unreadable reply") from None
     if "error" in envelope:
         raise ValueError(envelope["error"])
     return envelope["result"]

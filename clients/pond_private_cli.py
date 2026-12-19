@@ -114,13 +114,14 @@ def server_https_check(remote: Callable, origin: str, installation: str) -> str:
     """The check from inside the Pond's Tailscale container, for a Mac with no route.
 
     The host verifies the certificate chain and name with the container's ssl_client and
-    compares the installation itself; only the classification comes back. A refusal (an
-    older host, no private section, another name) means no check ran: no-route.
+    compares the installation itself; only the classification comes back. no-route comes
+    only from the host (the image lacks the tools). An SSH drop is transient: unreachable.
+    A host refusal (the private connection was turned off) propagates with its message.
     """
     try:
         reply = remote("private-https-check", origin=origin)
-    except ValueError:
-        return "no-route"
+    except pond_ssh.TransportError:
+        return "unreachable"
     value = reply.get("https") if isinstance(reply, dict) else None
     return value if value in SERVER_RESULTS else "failed"
 
@@ -448,7 +449,8 @@ def show(args, path, out, err) -> int:
     summary = parse_summary(reply)
     origin = cert_origin(summary)
     https, verified, _, late = https_state(pond, summary, origin, None)
-    steps = pond_private.steps(summary, https, verified=verified)
+    key = isinstance(reply, dict) and reply.get("key") is True
+    steps = pond_private.steps(summary, https, key=key, verified=verified)
     if args.json:
         printer.steps(steps, summary, origin if https == "ok" else None)
     else:
