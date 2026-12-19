@@ -50,6 +50,20 @@ class Helpers(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "neutral"):
             validate_name("studio-pond", ["studio"])
 
+    def test_name_rejects_trailing_newline(self):
+        for bad in ("pond\n", "pond\r"):
+            with self.assertRaisesRegex(ValueError, "lowercase letters"):
+                validate_name(bad, [])
+
+    def test_summary_repr_hides_login_url(self):
+        s = summarize(status(backend="NeedsLogin", auth_url=LOGIN), serve_ok())
+        self.assertNotIn(LOGIN, repr(s))
+        self.assertEqual(s.login_url, LOGIN)
+
+    def test_tag_word_must_be_a_word(self):
+        s = summarize(status(backend="NeedsLogin", health=["stage invalid", "tagline not permitted"]), serve_ok())
+        self.assertIsNone(s.auth_error)
+
     def test_forbidden_labels(self):
         self.assertEqual(
             sorted(forbidden_labels("ada@box.home.example", "Adas-MacBook-Pro")),

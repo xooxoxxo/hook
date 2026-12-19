@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import List, Optional
 
 TAILSCALE_IMAGE = (
@@ -44,7 +44,7 @@ MSG_TIMEOUT = "Hook stopped waiting. Check Again when the step above is done."
 @dataclass(frozen=True)
 class Summary:
     backend: str
-    login_url: Optional[str]
+    login_url: Optional[str] = field(repr=False)
     online: bool
     tagged: bool
     cert_domain: Optional[str]
@@ -62,7 +62,7 @@ class Step:
 
 
 def validate_name(name: str, forbidden: List[str]) -> str:
-    if not isinstance(name, str) or not NAME_RE.match(name):
+    if not isinstance(name, str) or not NAME_RE.fullmatch(name):
         raise ValueError(NAME_FORMAT_ERROR)
     if any(label and label in name for label in forbidden):
         raise ValueError(NAME_NEUTRAL_ERROR)
@@ -90,7 +90,7 @@ def _auth_error(health: object) -> Optional[str]:
         if not isinstance(message, str):
             continue
         text = message.lower()
-        if "tag" in text and any(w in text for w in ("not permitted", "invalid", "not allowed")):
+        if re.search(r"tag:|\btags?\b", text) and any(w in text for w in ("not permitted", "invalid", "not allowed")):
             return "tag-refused"
         if ("auth key" in text or "authkey" in text) and any(
             w in text for w in ("invalid", "expired", "not valid", "rejected")
