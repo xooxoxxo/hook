@@ -281,7 +281,10 @@ class Docker:
             raise ValueError("Another running container mounts the managed volume")
 
     def identify(self, state):
-        if read(self.folder / "compose.yaml") != compose(state, state["current"], False):
+        current = read(self.folder / "compose.yaml")
+        if current != compose(state, state["current"], False):
+            if not state.get("private") and started_private(current, state):
+                raise ValueError(RERUN_ON)
             raise ValueError("Managed Compose configuration changed")
         self.check_volume_users(state["current"]["volume"])
         self.inspect(state["current"])
@@ -385,6 +388,31 @@ def private_folder(folder):
     return path
 
 
+RERUN_ON = "Run hook pond private on again"
+
+
+def started_private(current, state):
+    """The node name an interrupted enable wrote to compose.yaml before state.json, or None.
+
+    Only a file that is exactly the private render of `state` with that service counts;
+    a hand-edited file stays "Managed Compose configuration changed"."""
+    service = (current.get("services") or {}).get("tailscale") if isinstance(current, dict) else None
+    env = service.get("environment") if isinstance(service, dict) else None
+    if not isinstance(env, dict):
+        return None
+    name, extra, image = env.get("TS_HOSTNAME"), env.get("TS_EXTRA_ARGS"), service.get("image")
+    if not all(isinstance(value, str) for value in (name, extra, image)):
+        return None
+    private = dict(without(state.get("private") or {}, "authkey"), name=name, extra_args=extra, image=image)
+    if "TS_AUTHKEY" in env:
+        private["authkey"] = True
+    retry = dict(state, private=private)
+    try:
+        return name if compose(retry, retry["current"], False) == current else None
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 def private_check(folder, before, after):
     """Refuse a changed Compose file, but accept the one an interrupted private action left."""
     path = folder / "operation.json"
@@ -393,12 +421,15 @@ def private_check(folder, before, after):
     current = read(folder / "compose.yaml")
     if current in (compose(before, before["current"], False), compose(after, after["current"], False)):
         return
-    started = ((current.get("services") or {}).get("tailscale") or {}).get("environment", {}).get("TS_HOSTNAME")
-    if after.get("private") and isinstance(started, str) and started != after["private"]["name"]:
-        retry = dict(after, private=dict(after["private"], name=started))
-        if current == compose(retry, retry["current"], False):
+    for base in (after, before):
+        started = started_private(current, base)
+        if started is None:
+            continue
+        if after.get("private") and started != after["private"]["name"]:
             # An enable with another name was interrupted after writing compose.yaml.
             raise ValueError("Run hook pond private on again with the name you started with: " + started)
+        # A first enable was interrupted after writing compose.yaml, before state.json.
+        raise ValueError(RERUN_ON)
     raise ValueError("Managed Compose configuration changed")
 
 
@@ -434,7 +465,8 @@ def private_enable(folder, docker, state, request):
     private = dict(without(old or {}, "authkey"), name=name, extra_args=extra, image=pond_private.TAILSCALE_IMAGE)
     if key is not None or (tailscale / "authkey").exists():
         private["authkey"] = True
-    after = dict(state, private=private)
+    # A new private connection ends the grace for a Mac that missed the last disable's reply.
+    after = dict(without(state, "clearedOrigin"), private=private)
     private_check(folder, state, after)
     docker.docker("pull", pond_private.TAILSCALE_IMAGE, timeout=900)
     # The pond folder itself is 0700, so 0755 here only lets a remapped container root read serve.json.
@@ -447,7 +479,7 @@ def private_enable(folder, docker, state, request):
         os.chmod(tailscale / "authkey", 0o600)
     private_save(folder, docker, after)
     private_up(docker)
-    return {"enabled": True}
+    return {"enabled": True, "url": after["url"]}
 
 
 def private_status(docker, state):
@@ -459,8 +491,10 @@ def private_status(docker, state):
     stopped = pond_private.Summary(backend="Stopped", login_url=None, online=False, tagged=False,
                                    cert_domain=None, funnel_off=True, auth_error=None,
                                    name=state["private"]["name"])
+    # The url lets a Mac that missed a commit's or disable's reply rebind to the host's.
+    url = state["url"]
     if not docker.docker(*docker.compose_args, "ps", "-q", "tailscale"):
-        return {"summary": dataclasses.asdict(stopped)}
+        return {"summary": dataclasses.asdict(stopped), "url": url}
     run = (*docker.compose_args, "exec", "-T", "tailscale", "tailscale")
     try:
         status = json.loads(docker.docker(*run, "status", "--json"))
@@ -468,9 +502,9 @@ def private_status(docker, state):
         if not isinstance(status, dict) or not isinstance(serve, dict):
             raise ValueError("Unexpected Tailscale status")
     except ValueError:
-        return {"summary": dataclasses.asdict(dataclasses.replace(stopped, backend="Starting"))}
+        return {"summary": dataclasses.asdict(dataclasses.replace(stopped, backend="Starting")), "url": url}
     # Only the summary leaves the host: no peers, addresses or account names.
-    return {"summary": dataclasses.asdict(pond_private.summarize(status, serve))}
+    return {"summary": dataclasses.asdict(pond_private.summarize(status, serve)), "url": url}
 
 
 def private_forget_key(folder, docker, state, request):
@@ -504,6 +538,9 @@ def private_commit(folder, docker, state, request):
     else:
         raise ValueError("The Pond already has an address. Use --use-for-invites")
     private_check(folder, state, after)
+    if after == state:
+        # A rerun of `on --use-for-invites`: the mailbox already uses this origin.
+        return {"committed": True}
     status = json.loads(docker.docker(*docker.compose_args, "exec", "-T", "tailscale", "tailscale", "status", "--json"))
     domains = status.get("CertDomains") if isinstance(status, dict) else None
     if not domains or origin != "https://" + domains[0]:
@@ -523,13 +560,17 @@ def private_disable(folder, docker, state, request):
     origin = (state.get("private") or {}).get("origin")
     if origin and state["url"] == origin and request.get("confirm") is not True:
         raise ValueError("The Pond's address is the private name. Confirm moving devices first")
+    if origin and state.get("inviteOrigin") == origin and request.get("confirm") is not True:
+        raise ValueError("New invites use the private name. Confirm moving devices first")
     after = without(state, "private")
     if origin and after.get("inviteOrigin") == origin:
         after = without(after, "inviteOrigin")
     cleared = bool(origin) and state["url"] == origin
     if cleared:
         # The address goes away with the node; the Mac clears its saved url from the result.
+        # clearedOrigin lets a Mac that missed this reply still reach the private actions.
         after["url"] = None
+        after["clearedOrigin"] = origin
     private_check(folder, state, after)
     before_spec, after_spec = compose(state, state["current"], False), compose(after, after["current"], False)
     if "tailscale" in read(folder / "compose.yaml")["services"] and "tailscale" not in after_spec["services"]:
@@ -547,7 +588,7 @@ def private_disable(folder, docker, state, request):
     origin_of = lambda spec: spec["services"]["mailbox"]["environment"]["MAILBOX_PUBLIC_ORIGIN"]
     if origin_of(before_spec) != origin_of(after_spec):
         private_restart(docker, after)
-    return {"disabled": True, "url": None} if cleared else {"disabled": True}
+    return {"disabled": True, "url": after["url"]}
 
 
 PRIVATE_ACTIONS = {"private-enable": private_enable, "private-commit": private_commit,
@@ -742,6 +783,15 @@ def detach(folder, runtime, kind, target):
             os._exit(0)
 
 
+def private_transition(state, url):
+    """The Mac missed the reply to private-commit (None -> origin) or private-disable --confirm
+    (origin -> None) and still sends the url from before. Only these two transitions pass."""
+    origin = (state.get("private") or {}).get("origin")
+    if url is None:
+        return origin is not None and state["url"] == origin
+    return state["url"] is None and isinstance(url, str) and url in (origin, state.get("clearedOrigin"))
+
+
 def dispatch(request):
     folder = folder_path(request["folder"], Path.home().resolve())
     action = request["action"]
@@ -758,7 +808,8 @@ def dispatch(request):
     if not folder.is_dir() or not (folder / "state.json").is_file():
         raise ValueError("No managed Pond at the configured folder")
     state = read(folder / "state.json")
-    if request.get("installation") != state["installation"] or request["url"] != state["url"]:
+    if request.get("installation") != state["installation"] or (
+            request["url"] != state["url"] and not (action.startswith("private-") and private_transition(state, request["url"]))):
         raise ValueError("The SSH installation does not match this Mac's saved origin and identity")
     docker = Docker(folder, state)
     if action == "status":

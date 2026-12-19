@@ -30,6 +30,7 @@ Run `hook pond private status` to see which step stops. These are the messages i
 - **"Set up, not yet checked from this Mac." (`no-route`).** This Mac has no route to your tailnet, so Hook could not test the address. Hook stopped before committing or printing an invite. Install the Tailscale app on this Mac and sign in to your tailnet, then run the same command again (`hook pond private on` or `hook pond install … --private`). `hook pond private status` is an optional check.
 - **"Funnel is on for the Pond. Turn it off in the admin console." (`funnel-on`).** Funnel would make the Pond public. Remove the Funnel attribute for the Pond in the policy or the admin console.
 - **"Hook stopped waiting. Check Again when the step above is done." (`timeout`).** The `--wait` time ran out while a step waited on you. Finish the step, then run the same command again. It resumes. The same problem value also covers two HTTPS failures. "The private address did not answer within 3 minutes. Check Again later." means the name did not answer yet: wait and run the command again. "The private address answered, but not as this Pond." means the name belongs to another node: run `hook pond private off`, then `hook pond private on --name OTHER`.
+- **"Run hook pond private on again".** An earlier `hook pond private on` stopped halfway, so `off`, `update` and invites refuse to run. Run `hook pond private on` again with the same options. It finishes the setup, and then the other commands work again.
 
 ## Crashes and logs
 

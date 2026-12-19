@@ -335,7 +335,7 @@ class RemoteActions(unittest.TestCase):
 
     def test_enable_writes_fragment(self):
         before = self.spec()["services"]["mailbox"]
-        self.assertEqual(self.enable(), {"enabled": True})
+        self.assertEqual(self.enable(), {"enabled": True, "url": OLD_URL})
         spec = self.spec()
         self.assertEqual(spec["services"]["mailbox"], before)
         service = spec["services"]["tailscale"]
@@ -424,7 +424,8 @@ class RemoteActions(unittest.TestCase):
     def test_status_summarises_on_host(self):
         self.enable()
         result = self.act("private-status")
-        self.assertEqual(list(result), ["summary"])
+        self.assertEqual(sorted(result), ["summary", "url"])
+        self.assertEqual(result["url"], OLD_URL)
         summary = result["summary"]
         self.assertEqual(set(summary), {"backend", "login_url", "online", "tagged", "cert_domain",
                                         "funnel_off", "auth_error", "name"})
@@ -496,7 +497,7 @@ class RemoteActions(unittest.TestCase):
         self.act("private-commit", origin=ORIGIN, invites_only=True)
         self.calls.clear()
         self.verified.clear()
-        self.assertEqual(self.act("private-disable"), {"disabled": True})
+        self.assertEqual(self.act("private-disable", confirm=True), {"disabled": True, "url": OLD_URL})
         rm = self.compose_calls("rm")
         self.assertIn(("rm", "-s", "-f", "tailscale"), rm)
         logout = ("exec", "-T", "tailscale", "tailscale", "logout")
@@ -520,6 +521,117 @@ class RemoteActions(unittest.TestCase):
         for call in self.calls:
             self.assertNotIn("prune", call)
         self.identify_compose_check()
+
+    def test_disable_refuses_when_new_invites_use_the_private_origin(self):
+        self.enable()
+        self.act("private-commit", origin=ORIGIN, invites_only=True)
+        self.calls.clear()
+        with self.assertRaises(ValueError) as caught:
+            self.act("private-disable")
+        self.assertEqual(str(caught.exception), "New invites use the private name. Confirm moving devices first")
+        self.assertIn("tailscale", self.spec()["services"])
+        self.assertEqual(self.saved()["inviteOrigin"], ORIGIN)
+        self.assertEqual(self.compose_calls("rm"), [])
+
+    def test_lost_commit_reply_still_matches(self):
+        self.state["url"] = None
+        self.write_state(self.state)
+        self.enable()
+        self.act("private-commit", origin=ORIGIN, invites_only=False)
+        # The reply was lost: the Mac still sends url null.
+        stale = {"folder": "~/pond", "url": None, "installation": IDENTITY}
+        self.assertEqual(pond_host.dispatch(dict(stale, action="private-status"))["url"], ORIGIN)
+        self.assertEqual(pond_host.dispatch(dict(stale, action="private-enable", name="pond",
+                                                 extra_args="--advertise-tags=tag:pond"))["url"], ORIGIN)
+        for action in ("status", "invite", "update", "pending"):
+            with self.subTest(action=action), self.assertRaisesRegex(ValueError, "does not match"):
+                pond_host.dispatch(dict(stale, action=action))
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            pond_host.dispatch(dict(stale, action="private-status", url="https://other.tailnet-name.ts.net"))
+        self.assertEqual(pond_host.dispatch(dict(stale, action="private-disable", confirm=True)),
+                         {"disabled": True, "url": None})
+
+    def test_lost_disable_reply_still_matches(self):
+        self.state["url"] = None
+        self.write_state(self.state)
+        self.enable()
+        self.act("private-commit", origin=ORIGIN, invites_only=False)
+        self.act("private-disable", confirm=True)
+        # The reply was lost: the Mac still sends the private origin.
+        stale = {"folder": "~/pond", "url": ORIGIN, "installation": IDENTITY}
+        self.assertEqual(pond_host.dispatch(dict(stale, action="private-disable", confirm=True)),
+                         {"disabled": True, "url": None})
+        for action in ("status", "invite", "update"):
+            with self.subTest(action=action), self.assertRaisesRegex(ValueError, "does not match"):
+                pond_host.dispatch(dict(stale, action=action))
+        self.assertEqual(pond_host.dispatch(dict(stale, action="private-enable", name="pond",
+                                                 extra_args=""))["url"], None)
+        # Once a new private connection starts, the old origin no longer passes.
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            pond_host.dispatch(dict(stale, action="private-status"))
+        self.identify_compose_check()
+
+    def test_interrupted_first_enable_says_run_on_again(self):
+        started = dict(self.state, private={"name": "pond", "extra_args": "", "image": TAILSCALE_IMAGE})
+        pond_host.save(self.folder / "compose.yaml", pond_host.compose(started, CURRENT, False))
+        with self.assertRaises(ValueError) as caught:
+            self.act("private-disable")
+        self.assertEqual(str(caught.exception), "Run hook pond private on again")
+        with self.assertRaises(ValueError) as caught:
+            self.identify_compose_check()
+        self.assertEqual(str(caught.exception), "Run hook pond private on again")
+        spec = self.spec()
+        spec["services"]["tailscale"]["restart"] = "always"
+        pond_host.save(self.folder / "compose.yaml", spec)
+        for run in (lambda: self.act("private-disable"), self.identify_compose_check):
+            with self.assertRaisesRegex(ValueError, "Managed Compose configuration changed"):
+                run()
+        pond_host.save(self.folder / "compose.yaml", pond_host.compose(started, CURRENT, False))
+        self.enable(extra_args="")
+        self.identify_compose_check()
+
+    def test_commit_rerun_changes_nothing(self):
+        self.enable()
+        self.act("private-commit", origin=ORIGIN, invites_only=True)
+        before = (self.folder / "state.json").read_bytes(), (self.folder / "compose.yaml").read_bytes()
+        self.calls.clear()
+        self.verified.clear()
+        self.assertEqual(self.act("private-commit", origin=ORIGIN, invites_only=True), {"committed": True})
+        self.assertEqual(((self.folder / "state.json").read_bytes(), (self.folder / "compose.yaml").read_bytes()),
+                         before)
+        self.assertEqual(self.compose_calls("up"), [])
+        self.assertEqual(self.verified, [])
+
+    def test_update_and_rollback_keep_the_private_service(self):
+        self.enable(authkey=FAKE_KEY)
+        self.act("private-forget-key")
+        self.act("private-commit", origin=ORIGIN, invites_only=True)
+        (self.folder / "pond.env").write_text("TZ=UTC\n")
+        snapshot = {"counts": {"items": 3}, "schema": 6}
+        tailscale_before = self.spec()["services"]["tailscale"], self.spec()["volumes"]["tailscale"]
+        self.calls.clear()
+        with patch.object(pond_host.Docker, "inspect"), \
+             patch.object(pond_host.Docker, "helper", return_value=snapshot), \
+             patch.object(pond_host.Docker, "verify", return_value=snapshot):
+            for kind, target in (("update", NEW), ("rollback", None)):
+                with self.subTest(kind=kind):
+                    state = self.saved()
+                    result = pond_host.operate(self.folder, pond_host.Docker(self.folder, state), kind, target)
+                    self.assertEqual(result["phase"], "completed")
+                    spec = self.spec()
+                    self.assertEqual((spec["services"]["tailscale"], spec["volumes"]["tailscale"]), tailscale_before)
+                    self.assertEqual(spec["services"]["mailbox"]["environment"]["MAILBOX_PUBLIC_ORIGIN"], ORIGIN)
+                    state = self.saved()
+                    self.assertEqual(state["private"]["origin"], ORIGIN)
+                    pond_host.Docker(self.folder, state).identify(state)
+        self.assertEqual(self.saved()["current"]["digest"], CURRENT["digest"])
+        compose = [c[5:] for c in self.calls if c[:1] == ("compose",)]
+        self.assertTrue(compose)
+        for call in compose:
+            self.assertNotIn("tailscale", call)
+        for call in self.calls:
+            self.assertNotIn("tailscale-" + IDENTITY, call)
+        self.assertIn("tailscale", self.running)
 
     def test_disable_without_invite_origin_does_not_restart_mailbox(self):
         self.enable()
@@ -588,7 +700,7 @@ class RemoteActions(unittest.TestCase):
     def test_disable_survives_a_failed_logout(self):
         self.enable()
         self.running.pop("tailscale")  # exec fails: the logout is best effort
-        self.assertEqual(self.act("private-disable"), {"disabled": True})
+        self.assertEqual(self.act("private-disable"), {"disabled": True, "url": OLD_URL})
         self.assertNotIn("tailscale", self.spec()["services"])
 
     def test_interrupted_enable_then_another_name_says_to_rerun(self):
@@ -713,7 +825,8 @@ READY = snap("Running")
 class FakeSSH:
     """Stands in for subprocess.run inside pond_ssh.request: records argv and the stdin JSON."""
 
-    def __init__(self, statuses, url=OLD_URL, installed=True, claimed=False, refuse_disable=False):
+    def __init__(self, statuses, url=OLD_URL, installed=True, claimed=False, refuse_disable=False, stale=()):
+        self.stale = set(stale)  # urls a Mac that missed a reply may still send to private-* actions
         self.calls = []
         self.statuses = list(statuses)
         self.url = url
@@ -751,12 +864,13 @@ class FakeSSH:
                 raise ValueError("The existing installation has a different HTTPS origin")
             self.installed, self.url = True, p["url"]
             return {"installation": IDENTITY}
-        if p.get("installation") != IDENTITY or p["url"] != self.url:
+        if p.get("installation") != IDENTITY or (
+                p["url"] != self.url and not (action.startswith("private-") and p["url"] in self.stale)):
             raise ValueError("The SSH installation does not match this Mac's saved origin and identity")
         if action == "private-enable":
-            return {"enabled": True}
+            return {"enabled": True, "url": self.url}
         if action == "private-status":
-            return {"summary": self.statuses.pop(0) if len(self.statuses) > 1 else self.statuses[0]}
+            return {"summary": self.statuses.pop(0) if len(self.statuses) > 1 else self.statuses[0], "url": self.url}
         if action == "private-forget-key":
             return {"forgotten": True}
         if action == "private-commit":
@@ -771,8 +885,7 @@ class FakeSSH:
                 raise ValueError("The Pond's address is the private name. Confirm moving devices first")
             if self.url is not None and self.url == self.origin:
                 self.url = None
-                return {"disabled": True, "url": None}
-            return {"disabled": True}
+            return {"disabled": True, "url": self.url}
         if action == "status":
             report = {"installation": IDENTITY, "version": {"service": "pond", "version": "1.16.0",
                       "features": DESCRIPTOR["features"]}, "admission": "native", "claimed": self.claimed,
@@ -801,7 +914,31 @@ class Terminal(io.StringIO):
         return True
 
 
+class FdOut(io.StringIO):
+    """Captured stdout whose file descriptor is a real pipe, socket or regular file."""
+
+    def __init__(self, fd):
+        super().__init__()
+        self.fd = fd
+
+    def fileno(self):
+        return self.fd
+
+
 class Cli(unittest.TestCase):
+    def pipe_out(self):
+        """stdout as the Mac app sees it: a pipe."""
+        read_end, write_end = os.pipe()
+        self.addCleanup(os.close, read_end)
+        self.addCleanup(os.close, write_end)
+        return FdOut(write_end)
+
+    def file_out(self):
+        """stdout redirected to a file: on --json > setup.log."""
+        fd = os.open(str(self.path.parent / "setup.log"), os.O_RDWR | os.O_CREAT, 0o600)
+        self.addCleanup(os.close, fd)
+        return FdOut(fd)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -877,7 +1014,7 @@ class Cli(unittest.TestCase):
     def test_on_json_emits_steps_in_order(self):
         self.manage()
         fake = FakeSSH([NEEDS_LOGIN, NEEDS_APPROVAL, NO_CERT, READY])
-        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        code, out, err = self.run_cli(fake, "private", "on", "--json", stdout=self.pipe_out())
         self.assertEqual((code, err), (0, ""))
         lines = self.lines(out)
         pairs = [(line["step"], line["state"]) for line in lines[:-1]]
@@ -917,6 +1054,45 @@ class Cli(unittest.TestCase):
         fake = FakeSSH([NEEDS_LOGIN, READY])
         code, out, _ = self.run_cli(fake, "private", "on", stdout=terminal)
         self.assertIn(LOGIN, out)
+        # --json into the Mac app's pipe carries the link on the login step line.
+        code, out, err = self.run_cli(FakeSSH([NEEDS_LOGIN, READY]), "private", "on", "--json",
+                                      stdout=self.pipe_out())
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.lines(out)[0]["loginURL"], LOGIN)
+        # --json into a regular file (on --json > setup.log): the link goes to the terminal only.
+        for tty in (None, Terminal()):
+            with self.subTest(tty=tty):
+                self.tty = tty
+                code, out, err = self.run_cli(FakeSSH([NEEDS_LOGIN, NEEDS_LOGIN, READY]), "private", "on",
+                                              "--json", stdout=self.file_out())
+                self.assertEqual(code, 0)
+                self.assertNotIn(LOGIN, out + err)
+                self.assertNotIn("loginURL", out)
+                first = self.lines(out)[0]
+                self.assertEqual((first["step"], first["problem"]), ("sign-in", "login"))
+                if tty is None:
+                    self.assertEqual(err.count(NO_TERMINAL), 1)
+                else:
+                    self.assertEqual(tty.getvalue(), LOGIN + "\n")
+                    self.assertEqual(err, "")
+        self.assertNotIn("login.tailscale.com", self.path.read_text())
+
+    def test_stdout_reaches_the_app_only_as_terminal_pipe_or_socket(self):
+        import socket
+        reaches = pond_private_cli.reaches_app
+        self.assertTrue(reaches(Terminal()))
+        self.assertTrue(reaches(self.pipe_out()))
+        left, right = socket.socketpair()
+        self.addCleanup(left.close)
+        self.addCleanup(right.close)
+        self.assertTrue(reaches(FdOut(left.fileno())))
+        self.assertFalse(reaches(self.file_out()))
+        self.assertFalse(reaches(io.StringIO()))
+        fifo = self.path.parent / "fifo"
+        os.mkfifo(str(fifo))
+        fd = os.open(str(fifo), os.O_RDWR)  # O_RDWR: no reader needed on macOS and Linux
+        self.addCleanup(os.close, fd)
+        self.assertTrue(reaches(FdOut(fd)))
 
     def test_auth_key_goes_on_stdin_only(self):
         self.manage()
@@ -932,6 +1108,16 @@ class Cli(unittest.TestCase):
         self.assertEqual(len(fake.sent("private-forget-key")), 1)
         actions = fake.actions()
         self.assertEqual(actions.index("private-forget-key"), 3)  # right after the first Running status
+
+    def test_key_forgotten_once_signed_in_awaiting_approval(self):
+        self.manage()
+        fake = FakeSSH([NEEDS_LOGIN, NEEDS_APPROVAL])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--wait", "9",
+                                      "--auth-key-keychain", "Hook Pond Tailscale")
+        self.assertEqual(code, 3, err)
+        actions = fake.actions()
+        self.assertEqual(actions.count("private-forget-key"), 1)
+        self.assertEqual(actions[:4], ["private-enable", "private-status", "private-status", "private-forget-key"])
 
     def test_tag_refused_then_no_tag(self):
         self.manage()
@@ -967,6 +1153,31 @@ class Cli(unittest.TestCase):
         self.assertNotIn("private-commit", fake.actions())
         self.assertEqual(self.server_calls, [ORIGIN])
         self.assertIsNone(self.config()["mailboxURL"])
+        self.assertEqual(self.clock.sleeps, [])  # a name that does not resolve ends the run at once
+
+    def test_unreachable_while_the_node_starts_is_retried(self):
+        # Timeouts, refused and reset connections after the name resolved: a slow first
+        # certificate fetch, or the container recreated by private-forget-key.
+        self.manage()
+        self.https = ["unreachable", "unreachable", "ok"]
+        fake = FakeSSH([READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--use-for-invites")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.clock.now, 6)
+        self.assertEqual(self.server_calls, [])
+        self.assertEqual(len(fake.sent("private-commit")), 1)
+
+    def test_unreachable_for_three_minutes_fails(self):
+        self.manage()
+        self.https = ["unreachable"]
+        fake = FakeSSH([READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--use-for-invites")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.lines(out)[-1]["message"], pond_private_cli.BUSY_LATE)
+        self.assertGreaterEqual(self.clock.now, 180)
+        self.assertLess(self.clock.now, 190)
+        self.assertEqual(self.server_calls, [])
+        self.assertNotIn("private-commit", fake.actions())
 
     def test_wait_timeout_exits_3(self):
         self.manage()
@@ -1079,6 +1290,44 @@ class Cli(unittest.TestCase):
         code, out, err = self.run_cli(fake, "private", "on", "--json")
         self.assertEqual((code, err), (0, ""))
 
+    def test_lost_commit_reply_rebinds_to_the_hosts_url(self):
+        self.manage(None)
+        fake = FakeSSH([READY], url=ORIGIN, stale={None})
+        fake.origin = ORIGIN
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        self.assertNotIn("private-commit", fake.actions())
+        self.assertEqual(fake.sent("private-status")[0]["url"], ORIGIN)
+        self.assertEqual((self.config()["mailboxURL"], self.receipt()["url"]), (ORIGIN, ORIGIN))
+        # status rebinds too
+        self.manage(None)
+        code, out, err = self.run_cli(fake, "private", "status", "--json")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual((self.config()["mailboxURL"], self.receipt()["url"]), (ORIGIN, ORIGIN))
+
+    def test_lost_disable_reply_rebinds_to_no_url(self):
+        self.manage(ORIGIN)
+        fake = FakeSSH([READY], url=None, stale={ORIGIN})
+        code, out, err = self.run_cli(fake, "private", "off", "--confirm")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual((self.config()["mailboxURL"], self.receipt()["url"]), (None, None))
+        # A later on commits the private address again.
+        self.manage(ORIGIN)
+        fake = FakeSSH([READY], url=None, stale={ORIGIN})
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(fake.sent("private-commit")[0]["invites_only"], False)
+        self.assertEqual(fake.sent("private-commit")[0]["url"], None)
+        self.assertEqual((self.config()["mailboxURL"], self.receipt()["url"]), (ORIGIN, ORIGIN))
+
+    def test_host_url_outside_the_two_transitions_is_refused(self):
+        self.manage(OLD_URL)
+        fake = FakeSSH([READY], url="https://other.example", stale={OLD_URL})
+        code, out, err = self.run_cli(fake, "private", "status", "--json")
+        self.assertEqual(code, 1)
+        self.assertIn("Saved management origin differs", err)
+        self.assertEqual(self.config()["mailboxURL"], OLD_URL)
+
     def test_off_keeps_a_public_url(self):
         self.manage(OLD_URL)
         fake = FakeSSH([READY])
@@ -1107,7 +1356,7 @@ class Cli(unittest.TestCase):
     def test_new_login_url_is_shown_again(self):
         self.manage()
         fake = FakeSSH([NEEDS_LOGIN, snap("NeedsLogin", cert=False, login=LOGIN_B, tags=()), READY])
-        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        code, out, err = self.run_cli(fake, "private", "on", "--json", stdout=self.pipe_out())
         self.assertEqual(code, 0)
         urls = [line.get("loginURL") for line in self.lines(out) if "loginURL" in line]
         self.assertEqual(urls, [LOGIN, LOGIN_B])
@@ -1324,9 +1573,15 @@ class HttpsCheck(unittest.TestCase):
         self.assertEqual(self.check({"ok": True, "installation": IDENTITY}), "ok")
         self.assertEqual(self.check({"ok": True, "installation": "e" * 32}), "failed")
         self.assertEqual(self.check({"ok": False, "installation": IDENTITY}), "failed")
+        # Only a name that does not resolve means this Mac has no route to the tailnet.
         self.assertEqual(self.check(urllib.error.URLError(socket.gaierror(8, "nodename nor servname"))), "no-route")
-        self.assertEqual(self.check(urllib.error.URLError(ConnectionRefusedError(61, "refused"))), "no-route")
-        self.assertEqual(self.check(socket.timeout("timed out")), "no-route")
+        self.assertEqual(self.check(socket.gaierror(8, "nodename nor servname")), "no-route")
+        # The name resolved: the node is starting, fetching its certificate or recreated.
+        for error in (urllib.error.URLError(ConnectionRefusedError(61, "refused")), ConnectionRefusedError(61, "x"),
+                      socket.timeout("timed out"), urllib.error.URLError(socket.timeout("handshake timed out")),
+                      ConnectionResetError(54, "reset"), urllib.error.URLError(ConnectionResetError(54, "reset"))):
+            with self.subTest(error=error):
+                self.assertEqual(self.check(error), "unreachable")
         self.assertEqual(self.check(urllib.error.URLError(ssl.SSLCertVerificationError(1, "verify failed"))),
                          "cert-pending")
         self.assertEqual(self.check(ssl.SSLError(1, "handshake")), "cert-pending")

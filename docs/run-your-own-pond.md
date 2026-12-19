@@ -136,7 +136,7 @@ hook pond private off
 
 Hook logs the node out of your tailnet, then removes the Tailscale service, its config folder and its state volume. Remove the old device from the admin console if it stays listed.
 
-If the private address is the Pond's only address, `off` needs `--confirm`, because devices using it lose the connection. Afterwards the Pond has no address. `hook pond status` and `hook pond update` say no managed Pond is configured until you run `hook pond private on` again or reinstall with `--url`.
+If the private address is the Pond's only address, or if new invites use the private address, `off` needs `--confirm`, because devices using it lose the connection. If it was the only address, the Pond has no address afterwards. `hook pond status` and `hook pond update` say no managed Pond is configured until you run `hook pond private on` again or reinstall with `--url`.
 
 For problems, see [Private connection](troubleshooting.md#private-connection).
 
