@@ -144,9 +144,12 @@ def install(args, path, stdin, out):
     existing = remote("preflight")
     if private and existing["installed"] and existing["url"] is not None:
         # An earlier install --private got as far as its commit: resume with that address.
-        if not pond_private_cli.is_tailnet(existing["url"]):
+        try:
+            url = pond_private_cli.tailnet_origin(existing["url"])
+        except ValueError:
+            raise ValueError("The Pond already has an address. Use hook pond private on") from None
+        if url != existing["url"]:
             raise ValueError("The Pond already has an address. Use hook pond private on")
-        url = existing["url"]
     known = receipt(path, host, folder)
     if known.exists():
         prior = pond_host.read(known)

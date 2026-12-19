@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+from urllib.parse import urlsplit
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -60,6 +61,26 @@ class Step:
     state: str
     problem: Optional[str]
     message: str
+
+
+LOGIN_HOST = "login.tailscale.com"
+MSG_BAD_LINK = "Tailscale returned an unexpected sign-in link; open the admin console instead."
+
+
+def safe_login_url(value: object) -> Optional[str]:
+    """The login URL from the host, or None unless it is a plain https://login.tailscale.com/... link."""
+    if not isinstance(value, str) or not value or len(value) > 2048:
+        return None
+    if not all(33 <= ord(ch) <= 126 for ch in value):  # no control characters, spaces or non-ASCII
+        return None
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return None
+    # Exact netloc: no userinfo, no port, no other host.
+    if parts.scheme != "https" or parts.netloc != LOGIN_HOST or not parts.path.startswith("/"):
+        return None
+    return value
 
 
 def validate_name(name: str, forbidden: List[str]) -> str:

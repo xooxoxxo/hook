@@ -7,6 +7,7 @@ from pond_private import (
     forbidden_labels,
     progress_line,
     result_line,
+    safe_login_url,
     steps,
     summarize,
     validate_name,
@@ -56,6 +57,16 @@ class Helpers(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "neutral"):
             validate_name("studio-pond", forbidden_labels("pond-studio", "test-mac"))
         self.assertIn("pond", forbidden_labels("pond-studio", "test-mac"))
+
+    def test_safe_login_url(self):
+        self.assertEqual(safe_login_url(LOGIN), LOGIN)
+        for bad in (LOGIN + "\x1b]8;;https://evil.example\x07", "\x1b[2J" + LOGIN, "https://evil.example/a/x",
+                    "http://login.tailscale.com/a/x", "https://user@login.tailscale.com/a/x",
+                    "https://login.tailscale.com:8443/a/x", "https://login.tailscale.com.evil.example/a/x",
+                    "https://login.tailscale.com/a/x y", "https://login.tailscale.com\\@evil.example/a",
+                    "https://login.tailscale.com", "", None, 7):
+            with self.subTest(bad=bad):
+                self.assertIsNone(safe_login_url(bad))
 
     def test_name_rejects_trailing_newline(self):
         for bad in ("pond\n", "pond\r"):
@@ -676,6 +687,7 @@ from types import SimpleNamespace
 from urllib.parse import quote
 
 import pond_install
+import pond_private
 import pond_private_cli
 import relay_cli
 
@@ -1133,6 +1145,49 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(self.lines(out)[-1]["result"], "failed")
         self.assertIn("does not match", err)
+
+    def test_unexpected_login_link_is_dropped(self):
+        self.manage()
+        evil = snap("NeedsLogin", cert=False, login="https://evil.example/a/x", tags=())
+        fake = FakeSSH([evil, READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual(code, 0)
+        first = self.lines(out)[0]
+        self.assertNotIn("loginURL", first)
+        self.assertEqual(first["message"], pond_private.MSG_BAD_LINK)
+        self.assertNotIn("evil.example", out + err)
+        self.tty = Terminal()
+        escape = snap("NeedsLogin", cert=False, login=LOGIN + "\x1b[2J", tags=())
+        code, out, err = self.run_cli(FakeSSH([escape, READY]), "private", "on", stdout=Terminal())
+        self.assertEqual(code, 0)
+        self.assertNotIn("\x1b", out + self.tty.getvalue())
+        self.assertNotIn(LOGIN, out + self.tty.getvalue())
+        self.assertIn(pond_private.MSG_BAD_LINK, out)
+
+    def test_cert_domain_must_be_a_tailnet_name(self):
+        for domain in ("pond.evil.example", "tailnet-name.ts.net", "pond.tailnet-name.ts.net:8443",
+                       "pond.tailnet-name.ts.net/x", "user@pond.tailnet-name.ts.net", "Pond.tailnet-name.ts.net",
+                       "pond.tailnet-name.ts.net\x1b[2J"):
+            with self.subTest(domain=domain):
+                self.manage(None)
+                self.https_calls = []
+                fake = FakeSSH([snap("Running", domain=domain)], url=None)
+                code, out, err = self.run_cli(fake, "private", "on", "--json")
+                self.assertEqual(code, 1)
+                last = self.lines(out)[-1]
+                self.assertEqual((last["result"], last["message"]), ("failed", pond_private_cli.BAD_NAME))
+                self.assertNotIn("private-commit", fake.actions())
+                self.assertEqual(self.https_calls, [])
+                self.assertIsNone(self.config()["mailboxURL"])
+
+    def test_tailnet_origin(self):
+        self.assertEqual(pond_private_cli.tailnet_origin(ORIGIN), ORIGIN)
+        self.assertEqual(pond_private_cli.tailnet_origin(ORIGIN + ":443"), ORIGIN)
+        for bad in ("https://tailnet-name.ts.net", ORIGIN + ":8443", ORIGIN + "/x", ORIGIN + "?q",
+                    ORIGIN + "#f", "https://user@" + DOMAIN, "http://" + DOMAIN, "https://pond.example",
+                    "https://pond.tailnet-name.ts.net.evil.example", "https://-pond.tailnet-name.ts.net", "https://POND.tailnet-name.ts.net", None):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                pond_private_cli.tailnet_origin(bad)
 
     def test_install_private_refuses_telegram(self):
         fake = FakeSSH([READY], installed=False, url=None)

@@ -6,6 +6,7 @@ terminal or, with --json, to the `login` step line on stdout (the Mac app's pipe
 """
 from __future__ import annotations
 
+import dataclasses
 import getpass
 import http.client
 import json
@@ -16,6 +17,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from typing import Callable, List, Optional, Tuple
 
 import pond_host
@@ -35,6 +37,8 @@ KEYCHAIN_FAILED = "Could not read the auth key from that Keychain item"
 KEYCHAIN_FORMAT = "The Keychain item does not hold a Tailscale auth key"
 OFF = "Removed the Pond's Tailscale service, its folder and its state volume."
 WRONG_POND = "The private address answered, but not as this Pond."
+BAD_NAME = "Tailscale reported a name that is not a tailnet address."
+TAILNET_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 CERT_LATE = "Tailscale did not issue the certificate within 3 minutes. Check Again later."
 
 # Injectable for tests.
@@ -148,8 +152,32 @@ def options(args, host: str) -> dict:
     return data
 
 
-def is_tailnet(url: Optional[str]) -> bool:
-    return bool(url) and url.startswith("https://") and url.split("//", 1)[1].endswith(".ts.net")
+def tailnet_origin(value: object) -> str:
+    """A canonical https://<name>.<tailnet>.ts.net origin, or ValueError (the host's TAILNET_ORIGIN rule)."""
+    try:
+        if not isinstance(value, str) or value != value.lower():
+            raise ValueError(BAD_NAME)  # the canonical form must not hide another spelling
+        canonical = pond_install.origin(value)
+    except ValueError:
+        raise ValueError(BAD_NAME) from None
+    parts = urlsplit(canonical)
+    host = parts.hostname or ""
+    labels = host.split(".")
+    if (parts.scheme != "https" or parts.username is not None or parts.password is not None
+            or parts.port is not None or parts.path or parts.query or parts.fragment
+            or parts.netloc != host or labels[-2:] != ["ts", "net"] or len(labels) < 4
+            or not all(TAILNET_LABEL.fullmatch(label) for label in labels)):
+        raise ValueError(BAD_NAME)
+    return canonical
+
+
+def cert_origin(summary: pond_private.Summary) -> Optional[str]:
+    """The private origin from the node's CertDomains; ValueError if the host sent something else."""
+    if not summary.cert_domain:
+        return None
+    if not isinstance(summary.cert_domain, str):
+        raise ValueError(BAD_NAME)
+    return tailnet_origin("https://" + summary.cert_domain)
 
 
 class Printer:
@@ -161,18 +189,24 @@ class Printer:
         self.login = None
 
     def steps(self, steps: List[pond_private.Step], summary: pond_private.Summary, address: Optional[str]):
-        login = summary.login_url if self.show_login else None
+        raw = summary.login_url if self.show_login else None
+        login = pond_private.safe_login_url(raw)
         for step in steps:
             url = login if step.problem == "login" else None
-            key = (step.state, step.problem, step.message, url)
+            bad = step.problem == "login" and bool(raw) and login is None
+            key = (step.state, step.problem, step.message, url, bad)
             if self.last.get(step.step) == key:
                 continue
             self.last[step.step] = key
             if self.json:
+                if bad:
+                    step = dataclasses.replace(step, message=pond_private.MSG_BAD_LINK)
                 self.write(pond_private.progress_line(step, login_url=url, address=address))
                 continue
             if step.message:
                 self.write(step.message)
+            if bad:
+                self.write(pond_private.MSG_BAD_LINK)
             if url and url != self.login:
                 self.terminal(url)
             self.login = url or self.login
@@ -198,11 +232,11 @@ class Printer:
         self.write(outcome.line() if self.json else outcome.message)
 
 
-def https_state(pond: Pond, summary: pond_private.Summary, pending_since: Optional[float]) -> Tuple[str, Optional[str], Optional[float]]:
+def https_state(pond: Pond, summary: pond_private.Summary, origin: Optional[str],
+                pending_since: Optional[float]) -> Tuple[str, Optional[str], Optional[float]]:
     """(https value for steps(), who verified it, when cert-pending started)."""
-    if summary.backend != "Running" or not summary.cert_domain or not summary.funnel_off:
+    if summary.backend != "Running" or not origin or not summary.funnel_off:
         return "unchecked", None, None
-    origin = "https://" + summary.cert_domain
     verified = "local"
     result = local_https_check(origin, pond.installation)
     if result == "no-route":
@@ -234,8 +268,8 @@ def bring_up(pond: Pond, data: dict, wait: int, printer: Printer, commit: str) -
             # Once per run: the host deletes the key file if there is one (idempotent otherwise).
             pond.remote("private-forget-key")
             forgot = True
-        https, verified, pending_since = https_state(pond, summary, pending_since)
-        origin = "https://" + summary.cert_domain if summary.cert_domain else None
+        origin = cert_origin(summary)
+        https, verified, pending_since = https_state(pond, summary, origin, pending_since)
         steps = pond_private.steps(summary, https)
         printer.steps(steps, summary, origin if https == "ok" else None)
         sign = steps[0]
@@ -253,6 +287,7 @@ def bring_up(pond: Pond, data: dict, wait: int, printer: Printer, commit: str) -
 
 
 def finish(pond: Pond, origin: str, commit: str, verified: Optional[str]) -> Outcome:
+    origin = tailnet_origin(origin)
     if pond.url == origin:
         return Outcome(0, "ready", "The Pond uses its private address " + origin, origin, verified)
     if commit == "url":
@@ -284,8 +319,8 @@ def show(args, path, out) -> int:
     pond = managed(path)
     printer = Printer(out, args.json, show_login=False)
     summary = pond_private.Summary(**pond.remote("private-status")["summary"])
-    https, _, _ = https_state(pond, summary, None)
-    origin = "https://" + summary.cert_domain if summary.cert_domain else None
+    origin = cert_origin(summary)
+    https, _, _ = https_state(pond, summary, origin, None)
     steps = pond_private.steps(summary, https)
     if args.json:
         printer.steps(steps, summary, origin if https == "ok" else None)
