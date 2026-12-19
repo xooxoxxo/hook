@@ -1,0 +1,360 @@
+"""`hook pond private on|status|off`, and the private half of `hook pond install --private`.
+
+The steps come from pond_private; the host actions from pond_host over pond_ssh.
+Secrets: the auth key goes only into the SSH stdin JSON, the login URL only to a
+terminal or, with --json, to the `login` step line on stdout (the Mac app's pipe).
+"""
+from __future__ import annotations
+
+import getpass
+import http.client
+import json
+import re
+import socket
+import ssl
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from typing import Callable, List, Optional, Tuple
+
+import pond_host
+import pond_install
+import pond_private
+import pond_ssh
+
+POLL_SECONDS = 3
+CERT_SECONDS = 180
+DEFAULT_WAIT = 900
+DEFAULT_TAGS = "--advertise-tags=tag:pond"
+AUTHKEY = re.compile(r"[A-Za-z0-9_-]{8,256}")
+
+NEED_MANAGED = "Private connections need a Pond installed by Hook"
+NO_TERMINAL = "A controlling terminal is required to show the sign-in link"
+KEYCHAIN_FAILED = "Could not read the auth key from that Keychain item"
+KEYCHAIN_FORMAT = "The Keychain item does not hold a Tailscale auth key"
+OFF = "Removed the Pond's Tailscale service, its folder and its state volume."
+WRONG_POND = "The private address answered, but not as this Pond."
+CERT_LATE = "Tailscale did not issue the certificate within 3 minutes. Check Again later."
+
+# Injectable for tests.
+sleep = time.sleep
+clock = time.monotonic
+
+
+def local_hostname() -> str:
+    return socket.gethostname()
+
+
+def open_terminal():
+    return open("/dev/tty", "w", encoding="utf-8")
+
+
+def read_keychain(service: str) -> str:
+    """The auth key from the login Keychain. Never echoed, never in an error message."""
+    try:
+        result = subprocess.run(["/usr/bin/security", "find-generic-password", "-a", getpass.getuser(),
+                                 "-s", service, "-w"], capture_output=True, text=True, timeout=60, check=True)
+    except (OSError, subprocess.SubprocessError):
+        raise ValueError(KEYCHAIN_FAILED) from None
+    key = result.stdout.strip()
+    if not AUTHKEY.fullmatch(key):
+        raise ValueError(KEYCHAIN_FORMAT)
+    return key
+
+
+def local_https_check(origin: str, installation: str) -> str:
+    """GET <origin>/health from this Mac: system trust, no redirects. ok, no-route, cert-pending or failed."""
+    opener = urllib.request.build_opener(pond_host.NoRedirect())
+    try:
+        with opener.open(origin + "/health", timeout=8) as reply:
+            result = json.loads(reply.read(16384))
+    except urllib.error.HTTPError:
+        return "failed"  # It answered, with a redirect or an error page: not this Pond's health.
+    except urllib.error.URLError as exc:
+        return "cert-pending" if isinstance(exc.reason, ssl.SSLError) else "no-route"
+    except ssl.SSLError:
+        return "cert-pending"
+    except (OSError, socket.timeout):
+        return "no-route"
+    except (ValueError, http.client.HTTPException):
+        return "failed"
+    if (isinstance(result, dict) and result.get("ok") is True and result.get("installation") == installation
+            and not result.get("fenced")):
+        return "ok"
+    return "failed"
+
+
+def server_https_check(remote: Callable, origin: str, installation: str) -> str:
+    """The check from inside the Pond's Tailscale container, for a Mac with no route. Task 2.5."""
+    return "no-route"
+
+
+class Pond:
+    """A managed Pond as this Mac knows it. `url` is None for a private-only Pond before commit."""
+
+    def __init__(self, host: str, folder: str, url: Optional[str], installation: str):
+        self.host, self.folder, self.url, self.installation = host, folder, url, installation
+
+    def remote(self, action: str, **data):
+        return pond_ssh.request(self.host, dict(action=action, folder=self.folder, url=self.url,
+                                                installation=self.installation, **data))
+
+
+class Outcome:
+    def __init__(self, code: int, result: str, message: str, address: Optional[str] = None,
+                 verified: Optional[str] = None):
+        self.code, self.result, self.message, self.address, self.verified = code, result, message, address, verified
+
+    def line(self) -> str:
+        return pond_private.result_line(self.result, self.message, self.address)
+
+
+def managed(path) -> Pond:
+    """The Pond from this Mac's config and receipt. A private-only Pond has no mailboxURL."""
+    try:
+        config = pond_install.configuration(path) if path.exists() else {}
+        host, folder = config.get("pondSSHHost"), config.get("pondFolder")
+        if not host or not folder:
+            raise ValueError(NEED_MANAGED)
+        host = pond_ssh.host_name(host)
+        binding = pond_install.receipt(path, host, folder)
+        if not binding.exists():
+            raise ValueError(NEED_MANAGED)
+        known = pond_host.read(binding)
+        raw = config.get("mailboxURL")
+        url = pond_install.origin(raw) if raw is not None else None
+    except (ValueError, OSError, KeyError, pond_install.relay_client.ConfigMissing):
+        raise pond_install.MissingConfig(NEED_MANAGED) from None
+    if known["url"] != url:
+        raise pond_install.MissingConfig("Saved management origin differs from the selected Pond")
+    return Pond(host, folder, url, known["installation"])
+
+
+def rebind(path, pond: Pond) -> None:
+    pond_install.bind_config(path, pond.host, pond.folder, pond.url, pond.installation)
+
+
+def options(args, host: str) -> dict:
+    """Validate the name and read the key before any SSH. Invalid input exits 2."""
+    name = args.name or "pond"
+    try:
+        pond_private.validate_name(name, pond_private.forbidden_labels(host, local_hostname()))
+    except ValueError as exc:
+        raise pond_install.MissingConfig(str(exc)) from None
+    data = {"name": name, "extra_args": "" if args.no_tag else DEFAULT_TAGS}
+    if args.auth_key_keychain:
+        data["authkey"] = read_keychain(args.auth_key_keychain)
+    return data
+
+
+def is_tailnet(url: Optional[str]) -> bool:
+    return bool(url) and url.startswith("https://") and url.split("//", 1)[1].endswith(".ts.net")
+
+
+class Printer:
+    """One line per change. --json: progress lines (the login URL only there). Else: messages."""
+
+    def __init__(self, out, json_mode: bool, show_login: bool = True):
+        self.out, self.json, self.show_login = out, json_mode, show_login
+        self.last = {}
+        self.login = None
+
+    def steps(self, steps: List[pond_private.Step], summary: pond_private.Summary, address: Optional[str]):
+        login = summary.login_url if self.show_login else None
+        for step in steps:
+            url = login if step.problem == "login" else None
+            key = (step.state, step.problem, step.message, url)
+            if self.last.get(step.step) == key:
+                continue
+            self.last[step.step] = key
+            if self.json:
+                self.write(pond_private.progress_line(step, login_url=url, address=address))
+                continue
+            if step.message:
+                self.write(step.message)
+            if url and url != self.login:
+                self.terminal(url)
+            self.login = url or self.login
+
+    def terminal(self, url: str) -> None:
+        if self.out.isatty():
+            self.write(url)
+            return
+        try:
+            handle = open_terminal()
+        except OSError:
+            self.write(NO_TERMINAL)
+            return
+        with handle as tty:
+            tty.write(url + "\n")
+            tty.flush()
+
+    def write(self, line: str) -> None:
+        self.out.write(line + "\n")
+        self.out.flush()
+
+    def result(self, outcome: Outcome) -> None:
+        self.write(outcome.line() if self.json else outcome.message)
+
+
+def https_state(pond: Pond, summary: pond_private.Summary, pending_since: Optional[float]) -> Tuple[str, Optional[str], Optional[float]]:
+    """(https value for steps(), who verified it, when cert-pending started)."""
+    if summary.backend != "Running" or not summary.cert_domain or not summary.funnel_off:
+        return "unchecked", None, None
+    origin = "https://" + summary.cert_domain
+    verified = "local"
+    result = local_https_check(origin, pond.installation)
+    if result == "no-route":
+        verified = "server"
+        result = server_https_check(pond.remote, origin, pond.installation)
+    if result == "cert-pending":
+        start = clock() if pending_since is None else pending_since
+        if clock() - start >= CERT_SECONDS:
+            return "failed", None, start
+        return "pending", None, start
+    if result == "ok":
+        return "ok", verified, None
+    return ("no-route" if result == "no-route" else "failed"), None, None
+
+
+def bring_up(pond: Pond, data: dict, wait: int, printer: Printer, commit: str) -> Outcome:
+    """private-enable, then poll private-status every 3 s until ready, stuck or out of time.
+
+    commit: "never" (report the address only), "invites" (invites_only true) or "url" (the
+    Pond's own address; only for a Pond whose url is None or already the private origin).
+    """
+    pond.remote("private-enable", **data)
+    deadline = clock() + wait
+    forgot = False
+    pending_since = None
+    while True:
+        summary = pond_private.Summary(**pond.remote("private-status")["summary"])
+        if summary.backend == "Running" and not forgot:
+            # Once per run: the host deletes the key file if there is one (idempotent otherwise).
+            pond.remote("private-forget-key")
+            forgot = True
+        https, verified, pending_since = https_state(pond, summary, pending_since)
+        origin = "https://" + summary.cert_domain if summary.cert_domain else None
+        steps = pond_private.steps(summary, https)
+        printer.steps(steps, summary, origin if https == "ok" else None)
+        sign = steps[0]
+        if sign.problem in ("tag-refused", "key-rejected"):
+            return Outcome(1, "failed", sign.message)
+        if https == "ok":
+            return finish(pond, origin, commit, verified)
+        if https == "no-route":
+            return Outcome(3, "waiting", pond_private.MSG_NO_ROUTE)
+        if https == "failed":
+            return Outcome(1, "failed", CERT_LATE if pending_since is not None else WRONG_POND)
+        if clock() >= deadline:
+            return Outcome(3, "waiting", pond_private.MSG_TIMEOUT)
+        sleep(POLL_SECONDS)
+
+
+def finish(pond: Pond, origin: str, commit: str, verified: Optional[str]) -> Outcome:
+    if pond.url == origin:
+        return Outcome(0, "ready", "The Pond uses its private address " + origin, origin, verified)
+    if commit == "url":
+        if pond.url is not None:
+            raise ValueError("The Pond already has another address. Use hook pond private on")
+        pond.remote("private-commit", origin=origin, invites_only=False)
+        pond.url = origin
+        return Outcome(0, "ready", "The Pond now uses its private address " + origin, origin, verified)
+    if commit == "invites":
+        pond.remote("private-commit", origin=origin, invites_only=True)
+        return Outcome(0, "ready", "New invites use the private address " + origin, origin, verified)
+    return Outcome(0, "ready", "The private address works: " + origin, origin, verified)
+
+
+def enable(args, path, out) -> int:
+    pond = managed(path)
+    data = options(args, pond.host)
+    printer = Printer(out, args.json)
+    commit = "url" if pond.url is None else ("invites" if args.use_for_invites else "never")
+    before = pond.url
+    outcome = bring_up(pond, data, args.wait, printer, commit)
+    if pond.url != before:
+        rebind(path, pond)
+    printer.result(outcome)
+    return outcome.code
+
+
+def show(args, path, out) -> int:
+    pond = managed(path)
+    printer = Printer(out, args.json, show_login=False)
+    summary = pond_private.Summary(**pond.remote("private-status")["summary"])
+    https, _, _ = https_state(pond, summary, None)
+    origin = "https://" + summary.cert_domain if summary.cert_domain else None
+    steps = pond_private.steps(summary, https)
+    if args.json:
+        printer.steps(steps, summary, origin if https == "ok" else None)
+    else:
+        for step in steps:
+            printer.write("%s: %s.%s" % (step.step, step.state, " " + step.message if step.message else ""))
+    if https == "ok":
+        outcome = Outcome(0, "ready", "The private address works: " + origin, origin)
+    elif https == "failed":
+        outcome = Outcome(1, "failed", WRONG_POND)
+    else:
+        problem = next((s for s in steps if s.state in ("current", "problem")), None)
+        outcome = Outcome(3, "waiting", problem.message if problem and problem.message else pond_private.MSG_STARTING)
+    printer.result(outcome)
+    return outcome.code
+
+
+def disable(args, path, out) -> int:
+    pond = managed(path)
+    printer = Printer(out, args.json)
+    result = pond.remote("private-disable", confirm=bool(args.confirm))
+    if "url" in result and result["url"] is None and pond.url is not None:
+        pond.url = None
+        rebind(path, pond)
+    printer.result(Outcome(0, "ready", OFF))
+    return 0
+
+
+def run(args, path, out, err) -> int:
+    json_mode = getattr(args, "json", False)
+    try:
+        command = {"on": enable, "status": show, "off": disable}[args.private_action]
+        return command(args, path, out)
+    except (ValueError, OSError, KeyError, pond_install.relay_client.RelayError) as exc:
+        code = 2 if isinstance(exc, (pond_install.MissingConfig, pond_install.relay_client.ConfigMissing)) else 1
+        message = str(exc) if isinstance(exc, ValueError) else "The private connection command failed"
+        err.write("hook pond: %s\n" % message)
+        if json_mode:
+            out.write(pond_private.result_line("failed", message) + "\n")
+            out.flush()
+        return code
+
+
+def wait_seconds(value: str) -> int:
+    number = int(value)
+    if number < 0:
+        raise ValueError(value)
+    return number
+
+
+def arguments(commands) -> None:
+    private = commands.add_parser("private", help="a private HTTPS address for the Pond on your tailnet")
+    actions = private.add_subparsers(dest="private_action", required=True)
+    on = actions.add_parser("on", help="add the Pond to your tailnet and check its private address")
+    on.add_argument("--name", default="pond", help="the Pond's tailnet name (public in certificate logs)")
+    on.add_argument("--auth-key-keychain", metavar="SERVICE", help="read a one-use auth key from this Keychain item")
+    on.add_argument("--no-tag", action="store_true", help="join without tag:pond")
+    on.add_argument("--use-for-invites", action="store_true", help="new invites carry the private address")
+    on.add_argument("--json", action="store_true", help="one JSON progress object per line")
+    on.add_argument("--wait", type=wait_seconds, default=DEFAULT_WAIT, metavar="SECONDS")
+    status = actions.add_parser("status", help="show the private connection's steps")
+    status.add_argument("--json", action="store_true")
+    off = actions.add_parser("off", help="remove the Tailscale service and its state")
+    off.add_argument("--confirm", action="store_true", help="also when the Pond's address is the private one")
+    off.add_argument("--json", action="store_true")
+
+
+def install_arguments(new) -> None:
+    new.add_argument("--private", action="store_true", help="give the Pond a private address on your tailnet")
+    new.add_argument("--name", help="with --private: the Pond's tailnet name (default pond)")
+    new.add_argument("--auth-key-keychain", metavar="SERVICE", help="with --private: a one-use auth key")
+    new.add_argument("--no-tag", action="store_true", help="with --private: join without tag:pond")

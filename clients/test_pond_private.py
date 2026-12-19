@@ -660,5 +660,555 @@ class Bundling(unittest.TestCase):
             self.assertEqual(reply["result"]["summary"]["backend"], "Stopped", reply)
 
 
+
+# ---- The CLI: hook pond private on|status|off and install --private (fake SSH, nothing leaves) ----
+
+import dataclasses
+import io
+from types import SimpleNamespace
+from urllib.parse import quote
+
+import pond_install
+import pond_private_cli
+import relay_cli
+
+SSH_TARGET = "operator@server.example"
+LOGIN_B = "https://login.tailscale.com/a/y"
+NO_TERMINAL = "A controlling terminal is required to show the sign-in link"
+DESCRIPTOR = {"version": "1.16.0", "digest": "sha256:" + "a" * 64,
+              "features": ["longAnswers", "admission", "managedInstall"], "platform": "linux/arm64"}
+
+
+def snap(backend="Running", cert=True, login=None, health=None, tags=("tag:pond",), domain=DOMAIN):
+    s = summarize(status(backend=backend, auth_url=login or "", tags=tags, health=health,
+                         cert_domains=[domain] if cert else []), serve_ok())
+    return dataclasses.asdict(s)
+
+
+NEEDS_LOGIN = snap("NeedsLogin", cert=False, login=LOGIN, tags=())
+NEEDS_APPROVAL = snap("NeedsMachineAuth", cert=False)
+NO_CERT = snap("Running", cert=False)
+READY = snap("Running")
+
+
+class FakeSSH:
+    """Stands in for subprocess.run inside pond_ssh.request: records argv and the stdin JSON."""
+
+    def __init__(self, statuses, url=OLD_URL, installed=True, claimed=False, refuse_disable=False):
+        self.calls = []
+        self.statuses = list(statuses)
+        self.url = url
+        self.installed = installed
+        self.claimed = claimed
+        self.refuse_disable = refuse_disable
+        self.origin = None
+
+    def __call__(self, argv, input=None, **kw):
+        payload = json.loads(input)
+        for key in ("template", "private_template", "private_serve"):
+            payload.pop(key)
+        self.calls.append((list(argv), payload))
+        try:
+            envelope = {"result": self.handle(payload)}
+        except ValueError as exc:
+            envelope = {"error": str(exc)}
+        return SimpleNamespace(returncode=0, stdout=json.dumps(envelope), stderr="")
+
+    def actions(self):
+        return [payload["action"] for _, payload in self.calls]
+
+    def sent(self, action):
+        return [payload for _, payload in self.calls if payload["action"] == action]
+
+    def handle(self, p):
+        action = p["action"]
+        if action == "preflight":
+            info = {"platform": "linux/arm64", "installed": self.installed}
+            if self.installed:
+                info.update(current=DESCRIPTOR, installation=IDENTITY, url=self.url)
+            return info
+        if action == "install":
+            if self.installed and p["url"] != self.url:
+                raise ValueError("The existing installation has a different HTTPS origin")
+            self.installed, self.url = True, p["url"]
+            return {"installation": IDENTITY}
+        if p.get("installation") != IDENTITY or p["url"] != self.url:
+            raise ValueError("The SSH installation does not match this Mac's saved origin and identity")
+        if action == "private-enable":
+            return {"enabled": True}
+        if action == "private-status":
+            return {"summary": self.statuses.pop(0) if len(self.statuses) > 1 else self.statuses[0]}
+        if action == "private-forget-key":
+            return {"forgotten": True}
+        if action == "private-commit":
+            if self.url is None or self.url == p["origin"]:
+                self.url = p["origin"]
+            elif p["invites_only"] is not True:
+                raise ValueError("The Pond already has an address. Use --use-for-invites")
+            self.origin = p["origin"]
+            return {"committed": True}
+        if action == "private-disable":
+            if self.refuse_disable and p.get("confirm") is not True:
+                raise ValueError("The Pond's address is the private name. Confirm moving devices first")
+            if self.url is not None and self.url == self.origin:
+                self.url = None
+                return {"disabled": True, "url": None}
+            return {"disabled": True}
+        if action == "status":
+            report = {"installation": IDENTITY, "version": {"service": "pond", "version": "1.16.0",
+                      "features": DESCRIPTOR["features"]}, "admission": "native", "claimed": self.claimed,
+                      "health": {"ok": True}, "telegram": False}
+            return {"report": report, "current": DESCRIPTOR, "operation": None, "backup": None}
+        if action == "invite":
+            return {"link": "hook://join?v=2&pond=" + quote(self.url, safe="") + "#synthetic"}
+        raise ValueError("Unknown Pond management action")
+
+
+class Clock:
+    def __init__(self):
+        self.now = 0.0
+        self.sleeps = []
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+    def time(self):
+        return self.now
+
+
+class Terminal(io.StringIO):
+    def isatty(self):
+        return True
+
+
+class Cli(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "config.json"
+        self.env = {"RELAY_CONFIG": str(self.path)}
+        self.clock = Clock()
+        self.https = ["ok"]
+        self.https_calls = []
+        self.server_calls = []
+        self.keychain = []
+        self.tty = None  # None: there is no /dev/tty
+        self.routed = []
+
+    def manage(self, url=OLD_URL):
+        pond_install.bind_config(self.path, SSH_TARGET, "~/pond", url, IDENTITY)
+
+    def local_check(self, origin, installation):
+        self.https_calls.append((origin, installation))
+        return self.https.pop(0) if len(self.https) > 1 else self.https[0]
+
+    def server_check(self, remote, origin, installation):
+        self.server_calls.append(origin)
+        return "no-route"
+
+    def read_keychain(self, service):
+        self.keychain.append(service)
+        return FAKE_KEY
+
+    def open_terminal(self):
+        if self.tty is None:
+            raise OSError("no tty")
+        return contextlib_closing(self.tty)
+
+    def run_cli(self, fake, *args, stdout=None):
+        out = stdout if stdout is not None else io.StringIO()
+        err = io.StringIO()
+        with patch("pond_ssh.subprocess.run", fake), \
+                patch.object(pond_private_cli, "sleep", self.clock.sleep), \
+                patch.object(pond_private_cli, "clock", self.clock.time), \
+                patch.object(pond_private_cli, "local_https_check", self.local_check), \
+                patch.object(pond_private_cli, "server_https_check", self.server_check), \
+                patch.object(pond_private_cli, "read_keychain", self.read_keychain), \
+                patch.object(pond_private_cli, "open_terminal", self.open_terminal), \
+                patch.object(pond_private_cli, "local_hostname", lambda: "test-mac"), \
+                patch.object(pond_install, "candidate", return_value=DESCRIPTOR), \
+                patch.object(pond_host, "routed_health", lambda *a: self.routed.append(a)):
+            code = relay_cli.main(["pond", *args], env=self.env, stdout=out, stderr=err)
+        return code, out.getvalue(), err.getvalue()
+
+    def lines(self, text):
+        return [json.loads(line) for line in text.splitlines()]
+
+    def config(self):
+        return json.loads(self.path.read_text())
+
+    def receipt(self):
+        return pond_host.read(pond_install.receipt(self.path, SSH_TARGET, "~/pond"))
+
+    # Brief Step 1
+
+    def test_on_requires_managed_pond(self):
+        for config in (None, {"source": "local"}, {"pondSSHHost": SSH_TARGET, "mailboxURL": OLD_URL},
+                       {"pondSSHHost": SSH_TARGET, "pondFolder": "~/pond", "mailboxURL": OLD_URL}):
+            with self.subTest(config=config):
+                if config is not None:
+                    self.path.write_text(json.dumps(config))
+                fake = FakeSSH([READY])
+                code, out, err = self.run_cli(fake, "private", "on")
+                self.assertEqual(code, 2)
+                self.assertIn("Private connections need a Pond installed by Hook", err)
+                self.assertEqual(fake.calls, [])
+
+    def test_on_json_emits_steps_in_order(self):
+        self.manage()
+        fake = FakeSSH([NEEDS_LOGIN, NEEDS_APPROVAL, NO_CERT, READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        lines = self.lines(out)
+        pairs = [(line["step"], line["state"]) for line in lines[:-1]]
+        self.assertEqual(pairs, [("sign-in", "current"), ("approve", "waiting"), ("https", "waiting"),
+                                 ("sign-in", "done"), ("approve", "current"),
+                                 ("approve", "done"), ("https", "problem"),
+                                 ("https", "done")])
+        self.assertEqual(lines[0]["loginURL"], LOGIN)
+        self.assertEqual(lines[-2]["address"], ORIGIN)
+        self.assertEqual(lines[-1]["result"], "ready")
+        self.assertEqual(lines[-1]["address"], ORIGIN)
+        self.assertEqual(sum(LOGIN in line for line in out.splitlines()), 1)
+        self.assertEqual(self.https_calls, [(ORIGIN, IDENTITY)])
+        self.assertEqual(self.clock.sleeps, [3, 3, 3])
+        self.assertEqual(fake.sent("private-enable")[0]["extra_args"], "--advertise-tags=tag:pond")
+        self.assertNotIn("authkey", fake.sent("private-enable")[0])
+
+    def test_login_url_only_on_tty_or_json_pipe(self):
+        self.manage()
+        stored = io.StringIO()  # stdout redirected to a file
+        fake = FakeSSH([NEEDS_LOGIN, NEEDS_LOGIN, READY])
+        code, out, err = self.run_cli(fake, "private", "on", stdout=stored)
+        self.assertEqual(code, 0)
+        self.assertNotIn(LOGIN, out + err)
+        self.assertNotIn("login.tailscale.com", self.path.read_text())
+        self.assertIn(NO_TERMINAL, out)
+        self.assertIn("Finish signing in in your browser. Hook waits here.", out)
+        # With a controlling terminal the link goes there, and still not to stdout.
+        self.tty = Terminal()
+        fake = FakeSSH([NEEDS_LOGIN, READY])
+        code, out, err = self.run_cli(fake, "private", "on", stdout=io.StringIO())
+        self.assertEqual(code, 0)
+        self.assertNotIn(LOGIN, out + err)
+        self.assertIn(LOGIN, self.tty.getvalue())
+        # A terminal on stdout gets the link directly.
+        terminal = Terminal()
+        fake = FakeSSH([NEEDS_LOGIN, READY])
+        code, out, _ = self.run_cli(fake, "private", "on", stdout=terminal)
+        self.assertIn(LOGIN, out)
+
+    def test_auth_key_goes_on_stdin_only(self):
+        self.manage()
+        fake = FakeSSH([NEEDS_LOGIN, NO_CERT, NO_CERT, READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--auth-key-keychain", "Hook Pond Tailscale")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.keychain, ["Hook Pond Tailscale"])
+        for argv, payload in fake.calls:
+            self.assertNotIn(FAKE_KEY, " ".join(argv))
+        self.assertEqual(fake.sent("private-enable")[0]["authkey"], FAKE_KEY)
+        self.assertEqual([p for p in fake.sent("private-status") if FAKE_KEY in json.dumps(p)], [])
+        self.assertNotIn(FAKE_KEY, out + err)
+        self.assertEqual(len(fake.sent("private-forget-key")), 1)
+        actions = fake.actions()
+        self.assertEqual(actions.index("private-forget-key"), 3)  # right after the first Running status
+
+    def test_tag_refused_then_no_tag(self):
+        self.manage()
+        refused = snap("NeedsLogin", cert=False, tags=(), health=["requested tags [tag:pond] are invalid or not permitted"])
+        fake = FakeSSH([refused])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual(code, 1)
+        lines = self.lines(out)
+        first = lines[0]
+        self.assertEqual((first["step"], first["state"], first["problem"]), ("sign-in", "problem", "tag-refused"))
+        self.assertEqual(lines[-1]["result"], "failed")
+        fake = FakeSSH([READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--no-tag")
+        self.assertEqual(code, 0)
+        self.assertEqual(fake.sent("private-enable")[0]["extra_args"], "")
+
+    def test_commit_only_after_https_ok(self):
+        self.manage(None)
+        self.https = ["no-route"]
+        fake = FakeSSH([READY], url=None)
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual(code, 3)
+        lines = self.lines(out)
+        self.assertEqual(lines[-1]["result"], "waiting")
+        self.assertNotIn("address", lines[-1])
+        self.assertNotIn("private-commit", fake.actions())
+        self.assertEqual(self.server_calls, [ORIGIN])
+        self.assertIsNone(self.config()["mailboxURL"])
+
+    def test_wait_timeout_exits_3(self):
+        self.manage()
+        fake = FakeSSH([NEEDS_APPROVAL])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--wait", "30")
+        self.assertEqual(code, 3)
+        lines = self.lines(out)
+        self.assertEqual(lines[-1]["result"], "waiting")
+        self.assertEqual(len(lines), 4)  # three steps once, then the result: no line per poll
+        self.assertEqual(sum(self.clock.sleeps), 30)
+        self.assertTrue(all(s == 3 for s in self.clock.sleeps))
+        self.assertNotIn("private-commit", fake.actions())
+
+    def test_existing_origin_needs_flag(self):
+        self.manage(OLD_URL)
+        fake = FakeSSH([READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        last = self.lines(out)[-1]
+        self.assertEqual((last["result"], last["address"]), ("ready", ORIGIN))
+        self.assertNotIn("private-commit", fake.actions())
+        self.assertEqual(self.config()["mailboxURL"], OLD_URL)
+        fake = FakeSSH([READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--use-for-invites")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(fake.sent("private-commit"), [dict(fake.sent("private-commit")[0], origin=ORIGIN,
+                                                            invites_only=True)])
+        self.assertEqual(self.config()["mailboxURL"], OLD_URL)
+        self.assertEqual(self.receipt()["url"], OLD_URL)
+
+    def test_install_private_rejects_url(self):
+        fake = FakeSSH([READY], installed=False, url=None)
+        code, out, err = self.run_cli(fake, "install", SSH_TARGET, "--url", OLD_URL, "--private")
+        self.assertEqual(code, 2)
+        self.assertEqual(fake.calls, [])
+        self.assertFalse(self.path.exists())
+
+    def test_install_private_prints_invite_only_after_commit(self):
+        self.path.write_text('{"source":"local","unrelated":7}')
+        tty = Terminal()
+        fake = FakeSSH([NEEDS_LOGIN, READY], installed=False, url=None)
+        self.https = ["no-route"]
+        code, out, err = self.run_cli(fake, "install", SSH_TARGET, "--private", stdout=tty)
+        self.assertEqual(code, 3, err)
+        self.assertNotIn("invite", fake.actions())
+        self.assertNotIn("private-commit", fake.actions())
+        self.assertNotIn("hook://join", out)
+        self.assertEqual(self.config(), {"source": "local", "unrelated": 7})
+        self.assertEqual(fake.sent("install")[0]["url"], None)
+        # Rerun once the Mac has a route: it resumes the same install.
+        self.https = ["ok"]
+        tty = Terminal()
+        code, out, err = self.run_cli(fake, "install", SSH_TARGET, "--private", stdout=tty)
+        self.assertEqual((code, err), (0, ""))
+        actions = fake.actions()
+        tail = actions[actions.index("preflight", 1):]
+        self.assertEqual([a for a in tail if a not in ("private-status", "private-forget-key")],
+                         ["preflight", "install", "private-enable", "private-commit", "status", "invite"])
+        self.assertEqual(fake.sent("private-commit")[-1]["invites_only"], False)
+        link = [line for line in out.splitlines() if line.startswith("hook://join")][0]
+        from urllib.parse import parse_qs, urlsplit
+        self.assertEqual(parse_qs(urlsplit(link).query)["pond"], [ORIGIN])
+        self.assertEqual(self.routed, [(ORIGIN, IDENTITY, False)])
+        config = self.config()
+        self.assertEqual((config["mailboxURL"], config["pondSSHHost"], config["unrelated"]),
+                         (ORIGIN, SSH_TARGET, 7))
+        self.assertEqual(self.receipt(), {"installation": IDENTITY, "url": ORIGIN})
+        self.assertNotIn("#synthetic", self.path.read_text())
+
+    # Controller rulings
+
+    def test_private_only_pond_reenables_and_commits_url(self):
+        self.manage(None)
+        fake = FakeSSH([READY], url=None)
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(fake.sent("private-commit")[0]["invites_only"], False)
+        self.assertEqual(fake.sent("private-enable")[0]["url"], None)
+        self.assertEqual(self.config()["mailboxURL"], ORIGIN)
+        self.assertEqual(self.receipt()["url"], ORIGIN)
+        # The same works with mailboxURL absent from the config.
+        config = self.config()
+        config.pop("mailboxURL")
+        self.path.write_text(json.dumps(config))
+        pond_host.save(pond_install.receipt(self.path, SSH_TARGET, "~/pond"), {"installation": IDENTITY, "url": None})
+        fake = FakeSSH([READY], url=None)
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+
+    def test_off_rebinds_url_none(self):
+        self.manage(ORIGIN)
+        fake = FakeSSH([READY], url=ORIGIN, refuse_disable=True)
+        fake.origin = ORIGIN
+        code, out, err = self.run_cli(fake, "private", "off", "--json")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.lines(out)[-1]["result"], "failed")
+        self.assertIn("Confirm moving devices first", self.lines(out)[-1]["message"])
+        self.assertEqual(self.config()["mailboxURL"], ORIGIN)
+        code, out, err = self.run_cli(fake, "private", "off", "--confirm")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(fake.sent("private-disable")[-1]["confirm"], True)
+        self.assertEqual(len(out.splitlines()), 1)
+        self.assertIn("state volume", out)
+        config = self.config()
+        self.assertEqual((config["mailboxURL"], config["pondSSHHost"], config["pondFolder"]),
+                         (None, SSH_TARGET, "~/pond"))
+        self.assertEqual(self.receipt(), {"installation": IDENTITY, "url": None})
+        # Later requests carry url null and pass the host's identity check.
+        fake.statuses = [READY]
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+
+    def test_off_keeps_a_public_url(self):
+        self.manage(OLD_URL)
+        fake = FakeSSH([READY])
+        code, out, err = self.run_cli(fake, "private", "off")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.config()["mailboxURL"], OLD_URL)
+
+    def test_status_never_prints_login_url(self):
+        self.manage()
+        for flags in ((), ("--json",)):
+            with self.subTest(flags=flags):
+                self.tty = Terminal()
+                fake = FakeSSH([NEEDS_LOGIN])
+                code, out, err = self.run_cli(fake, "private", "status", *flags, stdout=Terminal())
+                self.assertEqual(code, 3)
+                self.assertNotIn(LOGIN, out + err + self.tty.getvalue())
+                self.assertNotIn("loginURL", out)
+                self.assertEqual(fake.actions(), ["private-status"])
+        fake = FakeSSH([READY])
+        code, out, err = self.run_cli(fake, "private", "status", "--json")
+        self.assertEqual(code, 0)
+        lines = self.lines(out)
+        self.assertEqual([line.get("state") for line in lines[:3]], ["done", "done", "done"])
+        self.assertEqual((lines[-1]["result"], lines[-1]["address"]), ("ready", ORIGIN))
+
+    def test_new_login_url_is_shown_again(self):
+        self.manage()
+        fake = FakeSSH([NEEDS_LOGIN, snap("NeedsLogin", cert=False, login=LOGIN_B, tags=()), READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual(code, 0)
+        urls = [line.get("loginURL") for line in self.lines(out) if "loginURL" in line]
+        self.assertEqual(urls, [LOGIN, LOGIN_B])
+
+    def test_name_must_be_neutral(self):
+        self.manage()
+        for name, message in (("server-pond", "neutral"), ("Pond", "lowercase"), ("test-pond", "neutral")):
+            with self.subTest(name=name):
+                fake = FakeSSH([READY])
+                code, out, err = self.run_cli(fake, "private", "on", "--name", name)
+                self.assertEqual(code, 2)
+                self.assertIn(message, err)
+                self.assertEqual(fake.calls, [])
+
+    def test_cert_pending_retries_for_three_minutes_then_fails(self):
+        self.manage()
+        self.https = ["cert-pending"]
+        fake = FakeSSH([READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual(code, 1)
+        lines = self.lines(out)
+        self.assertEqual([(l.get("step"), l.get("problem")) for l in lines if l.get("step") == "https"],
+                         [("https", "cert-pending"), ("https", "timeout")])
+        self.assertEqual(lines[-1]["result"], "failed")
+        self.assertGreaterEqual(self.clock.now, 180)
+        self.assertLess(self.clock.now, 190)
+        self.assertNotIn("private-commit", fake.actions())
+
+    def test_wrong_installation_fails_without_commit(self):
+        self.manage(None)
+        self.https = ["failed"]
+        fake = FakeSSH([READY], url=None)
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.lines(out)[-1]["result"], "failed")
+        self.assertNotIn("private-commit", fake.actions())
+
+    def test_ssh_failure_in_json_mode_ends_with_a_result_line(self):
+        self.manage()
+        fake = FakeSSH([READY], url="https://other.example")
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.lines(out)[-1]["result"], "failed")
+        self.assertIn("does not match", err)
+
+    def test_install_private_refuses_options_without_private(self):
+        for extra in (("--name", "pond"), ("--no-tag",), ("--auth-key-keychain", "Hook Pond Tailscale")):
+            with self.subTest(extra=extra):
+                fake = FakeSSH([READY], installed=False, url=None)
+                code, out, err = self.run_cli(fake, "install", SSH_TARGET, "--url", OLD_URL, *extra)
+                self.assertEqual(code, 2)
+                self.assertEqual(fake.calls, [])
+
+
+def contextlib_closing(stream):
+    import contextlib
+    return contextlib.nullcontext(stream)
+
+
+class HttpsCheck(unittest.TestCase):
+    def check(self, outcome):
+        import ssl
+        import urllib.error
+
+        class Reply(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        class Opener:
+            def __init__(self):
+                self.urls = []
+
+            def open(self, url, timeout=None):
+                self.urls.append(url)
+                if isinstance(outcome, BaseException):
+                    raise outcome
+                return Reply(json.dumps(outcome).encode())
+
+        opener = Opener()
+        with patch.object(pond_private_cli.urllib.request, "build_opener", return_value=opener) as build:
+            result = pond_private_cli.local_https_check(ORIGIN, IDENTITY)
+        self.assertEqual(opener.urls, [ORIGIN + "/health"])
+        self.assertIsInstance(build.call_args.args[0], pond_host.NoRedirect)
+        return result
+
+    def test_classification(self):
+        import socket
+        import ssl
+        import urllib.error
+        self.assertEqual(self.check({"ok": True, "installation": IDENTITY}), "ok")
+        self.assertEqual(self.check({"ok": True, "installation": "e" * 32}), "failed")
+        self.assertEqual(self.check({"ok": False, "installation": IDENTITY}), "failed")
+        self.assertEqual(self.check(urllib.error.URLError(socket.gaierror(8, "nodename nor servname"))), "no-route")
+        self.assertEqual(self.check(urllib.error.URLError(ConnectionRefusedError(61, "refused"))), "no-route")
+        self.assertEqual(self.check(socket.timeout("timed out")), "no-route")
+        self.assertEqual(self.check(urllib.error.URLError(ssl.SSLCertVerificationError(1, "verify failed"))),
+                         "cert-pending")
+        self.assertEqual(self.check(ssl.SSLError(1, "handshake")), "cert-pending")
+        self.assertEqual(self.check(urllib.error.HTTPError(ORIGIN + "/health", 302, "Found", {}, None)), "failed")
+        import http.client
+        self.assertEqual(self.check(http.client.BadStatusLine("x")), "failed")
+
+    def test_server_check_is_not_built_yet(self):
+        self.assertEqual(pond_private_cli.server_https_check(lambda *a, **k: None, ORIGIN, IDENTITY), "no-route")
+
+
+class Keychain(unittest.TestCase):
+    def test_reads_the_named_item_for_this_user_and_never_echoes_it(self):
+        with patch("pond_private_cli.subprocess.run") as run, patch("pond_private_cli.getpass.getuser",
+                                                                     return_value="tester"):
+            run.return_value.stdout = FAKE_KEY + "\n"
+            self.assertEqual(pond_private_cli.read_keychain("Hook Pond Tailscale"), FAKE_KEY)
+            argv = run.call_args.args[0]
+            self.assertEqual(argv, ["/usr/bin/security", "find-generic-password", "-a", "tester",
+                                    "-s", "Hook Pond Tailscale", "-w"])
+            run.return_value.stdout = "bad key with spaces " + FAKE_KEY
+            with self.assertRaises(ValueError) as caught:
+                pond_private_cli.read_keychain("Hook Pond Tailscale")
+            self.assertNotIn(FAKE_KEY, str(caught.exception))
+            run.side_effect = subprocess.CalledProcessError(44, argv)
+            with self.assertRaises(ValueError) as caught:
+                pond_private_cli.read_keychain("Hook Pond Tailscale")
+            self.assertIsNone(caught.exception.__cause__)
+
+
 if __name__ == "__main__":
     unittest.main()
