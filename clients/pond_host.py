@@ -20,6 +20,11 @@ import uuid
 # The identical template is published in the Pond repository as mailbox/compose.managed.json.
 # The SSH entry point receives the packaged copy before dispatch.
 COMPOSE_TEMPLATE = Path(__file__).with_name("pond-compose.json").read_text() if __name__ != "__main__" else ""
+# The private connection's Compose fragment and Tailscale Serve config are published in the
+# Pond repository as mailbox/compose.private.json and mailbox/serve.private.json (byte copies).
+# The SSH entry point receives both packaged copies with the template.
+PRIVATE_TEMPLATE = Path(__file__).with_name("pond-compose-private.json").read_text() if __name__ != "__main__" else ""
+PRIVATE_SERVE = Path(__file__).with_name("pond-serve-private.json").read_text() if __name__ != "__main__" else ""
 
 
 def atomic(path, contents):
@@ -166,11 +171,46 @@ def compose(state, descriptor, fenced):
     spec = json.loads(json.dumps(state["adoptedCompose"])) if "adoptedCompose" in state else json.loads(COMPOSE_TEMPLATE)
     service = spec["services"]["mailbox"]
     service["image"] = image_ref(descriptor)
-    service["environment"].update(MAILBOX_PUBLIC_ORIGIN=state["url"], POND_INSTALL_ID=state["installation"],
+    # A fresh `install --private` has no address until private-commit; invites may use another one.
+    origin = state.get("inviteOrigin") or state["url"] or ""
+    service["environment"].update(MAILBOX_PUBLIC_ORIGIN=origin, POND_INSTALL_ID=state["installation"],
                                   POND_MAINTENANCE="1" if fenced else "0")
     spec["volumes"]["data"]["name"] = descriptor["volume"]
     spec["name"] = state.get("adoptedCompose", {}).get("name") or "pond-" + state["installation"]
+    if state.get("private"):
+        merge_private(spec, state)
     return spec
+
+
+PLACEHOLDER = re.compile(r"\b(?:TAILSCALE_IMAGE|NAME|INSTALLATION|EXTRA_ARGS)\b")
+
+
+def fill(node, values):
+    """Replace placeholders in values only: keys such as TS_HOSTNAME also contain NAME."""
+    if isinstance(node, dict):
+        return {key: fill(value, values) for key, value in node.items()}
+    if isinstance(node, list):
+        return [fill(value, values) for value in node]
+    if isinstance(node, str):
+        return PLACEHOLDER.sub(lambda match: values[match.group(0)], node)
+    return node
+
+
+def merge_private(spec, state):
+    """Add the tailscale service and its state volume. Nothing here depends on the Pond release,
+    so an update or rollback renders them unchanged; the image is the one stored at enable."""
+    private = state["private"]
+    fragment = fill(json.loads(PRIVATE_TEMPLATE), {
+        "TAILSCALE_IMAGE": private["image"], "NAME": private["name"],
+        "EXTRA_ARGS": private["extra_args"], "INSTALLATION": state["installation"]})
+    for section in ("services", "volumes"):
+        target = spec.setdefault(section, {})
+        for key, value in fragment[section].items():
+            if key in target:
+                raise ValueError("The Compose file already has a tailscale service or volume")
+            target[key] = value
+    if private.get("authkey"):
+        spec["services"]["tailscale"]["environment"]["TS_AUTHKEY"] = "file:/config/authkey"
 
 
 def effective_features(descriptor, report):
@@ -314,7 +354,10 @@ class Docker:
                 self.inspect(descriptor)
                 report = json.loads(self.admin("status", "--json"))
                 check_status(report, state["installation"], descriptor, fenced)
-                routed_health(state["url"], state["installation"], fenced)
+                # No HTTPS route yet (url None), or only a tailnet one this host can't reach.
+                url = state.get("url")
+                if url and url != (state.get("private") or {}).get("origin"):
+                    routed_health(url, state["installation"], fenced)
                 break
             except (ValueError, OSError):
                 if time.monotonic() >= deadline:
@@ -323,6 +366,184 @@ class Docker:
         if fenced:
             return json.loads(self.admin("maintenance", "probe"))
         return report
+
+# The private connection (`hook pond private`): a tailscale/tailscale container beside the
+# mailbox in this Compose project, with Tailscale Serve and Funnel off. The auth key arrives
+# only in the request on stdin and never appears in argv, state, Compose or a message.
+
+TAILNET_ORIGIN = re.compile(r"https://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net")
+EXTRA_ARGS = re.compile(r"(?:--advertise-tags=tag:[a-z][a-z0-9-]*(?:,tag:[a-z][a-z0-9-]*)*)?")
+AUTHKEY = re.compile(r"[A-Za-z0-9_-]{8,256}")
+
+
+def private_folder(folder):
+    path = folder / "tailscale"
+    if path.is_symlink() or (path.exists() and not path.is_dir()):
+        raise ValueError("The Pond's tailscale folder is not a plain folder")
+    return path
+
+
+def private_check(folder, before, after):
+    """Refuse a changed Compose file, but accept the one an interrupted private action left."""
+    path = folder / "operation.json"
+    if path.exists() and read(path)["phase"] not in ("completed", "restored"):
+        raise ValueError("A Pond update is unfinished. Run hook pond update first")
+    if read(folder / "compose.yaml") not in (compose(before, before["current"], False),
+                                             compose(after, after["current"], False)):
+        raise ValueError("Managed Compose configuration changed")
+
+
+def private_save(folder, docker, state):
+    """Compose first, then state: a rerun after an interruption finds one of the two renders."""
+    save(folder / "compose.yaml", compose(state, state["current"], False))
+    save(folder / "state.json", state)
+    docker.state = state
+
+
+def private_up(docker):
+    docker.docker(*docker.compose_args, "up", "-d", "--no-build", "--pull", "never", "tailscale")
+
+
+def without(record, key):
+    return {k: v for k, v in record.items() if k != key}
+
+
+def private_enable(folder, docker, state, request):
+    import pond_private
+    name, extra, key = request.get("name"), request.get("extra_args", ""), request.get("authkey")
+    pond_private.validate_name(name, [])
+    if not isinstance(extra, str) or not EXTRA_ARGS.fullmatch(extra):
+        raise ValueError("Unsupported Tailscale options")
+    if key is not None and (not isinstance(key, str) or not AUTHKEY.fullmatch(key)):
+        raise ValueError("The auth key has an unexpected format")
+    old = state.get("private")
+    if old and old["name"] != name:
+        # The node may already be in the tailnet under the old name.
+        raise ValueError("The private connection already uses the name " + old["name"]
+                         + ". Turn it off first to change it")
+    tailscale = private_folder(folder)
+    private = dict(without(old or {}, "authkey"), name=name, extra_args=extra, image=pond_private.TAILSCALE_IMAGE)
+    if key is not None or (tailscale / "authkey").exists():
+        private["authkey"] = True
+    after = dict(state, private=private)
+    private_check(folder, state, after)
+    docker.docker("pull", pond_private.TAILSCALE_IMAGE, timeout=900)
+    # The pond folder itself is 0700, so 0755 here only lets a remapped container root read serve.json.
+    tailscale.mkdir(exist_ok=True)
+    os.chmod(tailscale, 0o755)
+    atomic(tailscale / "serve.json", PRIVATE_SERVE.encode())
+    os.chmod(tailscale / "serve.json", 0o644)
+    if key is not None:
+        atomic(tailscale / "authkey", key.encode())
+        os.chmod(tailscale / "authkey", 0o600)
+    private_save(folder, docker, after)
+    private_up(docker)
+    return {"enabled": True}
+
+
+def private_status(docker, state):
+    import dataclasses
+    import pond_private
+    if not state.get("private"):
+        raise ValueError("The private connection is off")
+    # Our Serve config never sets AllowFunnel.
+    stopped = pond_private.Summary(backend="Stopped", login_url=None, online=False, tagged=False,
+                                   cert_domain=None, funnel_off=True, auth_error=None,
+                                   name=state["private"]["name"])
+    if not docker.docker(*docker.compose_args, "ps", "-q", "tailscale"):
+        return {"summary": dataclasses.asdict(stopped)}
+    run = (*docker.compose_args, "exec", "-T", "tailscale", "tailscale")
+    try:
+        status = json.loads(docker.docker(*run, "status", "--json"))
+        serve = json.loads(docker.docker(*run, "serve", "status", "--json") or "{}")
+        if not isinstance(status, dict) or not isinstance(serve, dict):
+            raise ValueError("Unexpected Tailscale status")
+    except ValueError:
+        return {"summary": dataclasses.asdict(dataclasses.replace(stopped, backend="Starting"))}
+    # Only the summary leaves the host: no peers, addresses or account names.
+    return {"summary": dataclasses.asdict(pond_private.summarize(status, serve))}
+
+
+def private_forget_key(folder, docker, state, request):
+    if not state.get("private"):
+        raise ValueError("The private connection is off")
+    after = dict(state, private=without(state["private"], "authkey"))
+    private_check(folder, state, after)
+    (private_folder(folder) / "authkey").unlink(missing_ok=True)
+    private_save(folder, docker, after)
+    private_up(docker)
+    return {"forgotten": True}
+
+
+def private_restart(docker, state):
+    docker.serve(state["current"], fenced=False)
+    docker.verify(state, state["current"], fenced=False)
+
+
+def private_commit(folder, docker, state, request):
+    origin = request.get("origin")
+    if not state.get("private"):
+        raise ValueError("The private connection is off")
+    if not isinstance(origin, str) or not TAILNET_ORIGIN.fullmatch(origin):
+        raise ValueError("Use the Pond's private https address ending in .ts.net")
+    after = dict(state, private=dict(state["private"], origin=origin))
+    if state["url"] is None or state["url"] == origin:
+        after["url"] = origin
+    elif request.get("invites_only") is True:
+        # state["url"] is the managing Mac's identity check; it stays.
+        after["inviteOrigin"] = origin
+    else:
+        raise ValueError("The Pond already has an address. Use --use-for-invites")
+    private_check(folder, state, after)
+    private_save(folder, docker, after)
+    try:
+        private_restart(docker, after)
+    except Exception:
+        private_save(folder, docker, state)
+        with contextlib.suppress(ValueError, OSError, subprocess.SubprocessError):
+            docker.serve(state["current"], fenced=False)
+        raise
+    return {"committed": True}
+
+
+def private_disable(folder, docker, state, request):
+    origin = (state.get("private") or {}).get("origin")
+    if origin and state["url"] == origin and request.get("confirm") is not True:
+        raise ValueError("The Pond's address is the private name. Confirm moving devices first")
+    after = without(state, "private")
+    if origin and after.get("inviteOrigin") == origin:
+        after = without(after, "inviteOrigin")
+    private_check(folder, state, after)
+    before_spec, after_spec = compose(state, state["current"], False), compose(after, after["current"], False)
+    if "tailscale" in read(folder / "compose.yaml")["services"] and "tailscale" not in after_spec["services"]:
+        docker.docker(*docker.compose_args, "rm", "-s", "-f", "tailscale")
+    volume = "tailscale-" + state["installation"]
+    if docker.docker("volume", "ls", "--format", "{{.Name}}", "--filter", f"name=^{volume}$"):
+        docker.docker("volume", "rm", volume)
+    tailscale = private_folder(folder)
+    if tailscale.exists():
+        shutil.rmtree(tailscale)
+    private_save(folder, docker, after)
+    origin_of = lambda spec: spec["services"]["mailbox"]["environment"]["MAILBOX_PUBLIC_ORIGIN"]
+    if origin_of(before_spec) != origin_of(after_spec):
+        private_restart(docker, after)
+    return {"disabled": True}
+
+
+PRIVATE_ACTIONS = {"private-enable": private_enable, "private-commit": private_commit,
+                   "private-forget-key": private_forget_key, "private-disable": private_disable}
+
+
+def private_action(folder, docker, action, request):
+    if action == "private-status":
+        return private_status(docker, read(folder / "state.json"))
+    if action not in PRIVATE_ACTIONS:
+        raise ValueError("Unknown Pond management action")
+    with lock(folder):
+        state = read(folder / "state.json")
+        docker.state = state
+        return PRIVATE_ACTIONS[action](folder, docker, state, request)
+
 
 def folder_path(raw, home):
     if not isinstance(raw, str) or not raw or not re.fullmatch(r"(?:~/|/)?[A-Za-z0-9_./-]+", raw):
@@ -542,6 +763,8 @@ def dispatch(request):
             return {"link": docker.admin("admission", "invite", "--first")}
     if action in ("update", "rollback", "resume"):
         return detach(folder, docker, action, request.get("target"))
+    if action.startswith("private-"):
+        return private_action(folder, docker, action, request)
     raise ValueError("Unknown Pond management action")
 
 
@@ -550,6 +773,8 @@ if __name__ == "__main__":
     try:
         payload = json.load(sys.stdin)
         COMPOSE_TEMPLATE = payload.pop("template")
+        PRIVATE_TEMPLATE = payload.pop("private_template", "")
+        PRIVATE_SERVE = payload.pop("private_serve", "")
         result = {"result": dispatch(payload)}
     except (ValueError, OSError, KeyError, subprocess.SubprocessError) as exc:
         result = {"error": str(exc) if isinstance(exc, ValueError) else "Pond host operation failed"}
