@@ -371,7 +371,9 @@ class Docker:
 # mailbox in this Compose project, with Tailscale Serve and Funnel off. The auth key arrives
 # only in the request on stdin and never appears in argv, state, Compose or a message.
 
-TAILNET_ORIGIN = re.compile(r"https://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.ts\.net")
+LABEL = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+# A node name and the tailnet name at least: https://<node>.<tailnet>.ts.net
+TAILNET_ORIGIN = re.compile(r"https://" + LABEL + r"(?:\." + LABEL + r")+\.ts\.net")
 EXTRA_ARGS = re.compile(r"(?:--advertise-tags=tag:[a-z][a-z0-9-]*(?:,tag:[a-z][a-z0-9-]*)*)?")
 AUTHKEY = re.compile(r"[A-Za-z0-9_-]{8,256}")
 
@@ -388,9 +390,16 @@ def private_check(folder, before, after):
     path = folder / "operation.json"
     if path.exists() and read(path)["phase"] not in ("completed", "restored"):
         raise ValueError("A Pond update is unfinished. Run hook pond update first")
-    if read(folder / "compose.yaml") not in (compose(before, before["current"], False),
-                                             compose(after, after["current"], False)):
-        raise ValueError("Managed Compose configuration changed")
+    current = read(folder / "compose.yaml")
+    if current in (compose(before, before["current"], False), compose(after, after["current"], False)):
+        return
+    started = ((current.get("services") or {}).get("tailscale") or {}).get("environment", {}).get("TS_HOSTNAME")
+    if after.get("private") and isinstance(started, str) and started != after["private"]["name"]:
+        retry = dict(after, private=dict(after["private"], name=started))
+        if current == compose(retry, retry["current"], False):
+            # An enable with another name was interrupted after writing compose.yaml.
+            raise ValueError("Run hook pond private on again with the name you started with: " + started)
+    raise ValueError("Managed Compose configuration changed")
 
 
 def private_save(folder, docker, state):
@@ -495,6 +504,10 @@ def private_commit(folder, docker, state, request):
     else:
         raise ValueError("The Pond already has an address. Use --use-for-invites")
     private_check(folder, state, after)
+    status = json.loads(docker.docker(*docker.compose_args, "exec", "-T", "tailscale", "tailscale", "status", "--json"))
+    domains = status.get("CertDomains") if isinstance(status, dict) else None
+    if not domains or origin != "https://" + domains[0]:
+        raise ValueError("That address is not the Pond's name in the tailnet")
     private_save(folder, docker, after)
     try:
         private_restart(docker, after)
@@ -513,9 +526,16 @@ def private_disable(folder, docker, state, request):
     after = without(state, "private")
     if origin and after.get("inviteOrigin") == origin:
         after = without(after, "inviteOrigin")
+    cleared = bool(origin) and state["url"] == origin
+    if cleared:
+        # The address goes away with the node; the Mac clears its saved url from the result.
+        after["url"] = None
     private_check(folder, state, after)
     before_spec, after_spec = compose(state, state["current"], False), compose(after, after["current"], False)
     if "tailscale" in read(folder / "compose.yaml")["services"] and "tailscale" not in after_spec["services"]:
+        # Best effort: leave no stale node behind, or the next enable becomes pond-1.
+        with contextlib.suppress(ValueError, OSError, subprocess.SubprocessError):
+            docker.docker(*docker.compose_args, "exec", "-T", "tailscale", "tailscale", "logout")
         docker.docker(*docker.compose_args, "rm", "-s", "-f", "tailscale")
     volume = "tailscale-" + state["installation"]
     if docker.docker("volume", "ls", "--format", "{{.Name}}", "--filter", f"name=^{volume}$"):
@@ -527,7 +547,7 @@ def private_disable(folder, docker, state, request):
     origin_of = lambda spec: spec["services"]["mailbox"]["environment"]["MAILBOX_PUBLIC_ORIGIN"]
     if origin_of(before_spec) != origin_of(after_spec):
         private_restart(docker, after)
-    return {"disabled": True}
+    return {"disabled": True, "url": None} if cleared else {"disabled": True}
 
 
 PRIVATE_ACTIONS = {"private-enable": private_enable, "private-commit": private_commit,

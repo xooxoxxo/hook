@@ -452,8 +452,26 @@ class RemoteActions(unittest.TestCase):
             self.act("private-disable")
         self.assertEqual(str(caught.exception), "The Pond's address is the private name. Confirm moving devices first")
         self.assertIn("tailscale", self.spec()["services"])
-        self.assertEqual(self.act("private-disable", confirm=True), {"disabled": True})
+        self.calls.clear()
+        self.verified.clear()
+        self.assertEqual(self.act("private-disable", confirm=True), {"disabled": True, "url": None})
         self.assertNotIn("tailscale", self.spec()["services"])
+        state = self.saved()
+        self.assertIsNone(state["url"])
+        self.assertNotIn("private", state)
+        self.assertNotIn("inviteOrigin", state)
+        self.assertEqual(self.spec()["services"]["mailbox"]["environment"]["MAILBOX_PUBLIC_ORIGIN"], "")
+        self.assertEqual(self.compose_calls("up")[-1][-1], "mailbox")
+        self.assertEqual(self.verified, [(None, None, False)])
+        self.identify_compose_check()
+        # The next update path verifies without an HTTPS route to check.
+        docker = pond_host.Docker(self.folder, state)
+        with patch.object(pond_host.Docker, "verify", pond_host.Docker.__dict__["verify"]), \
+             patch.object(pond_host.Docker, "inspect"), \
+             patch.object(pond_host.Docker, "admin", return_value="{}"), \
+             patch.object(pond_host, "check_status"), patch.object(pond_host, "routed_health") as routed:
+            docker.verify(state, state["current"], False)
+        routed.assert_not_called()
 
     def test_disable_removes_service_folder_and_volume(self):
         self.enable(authkey=FAKE_KEY)
@@ -461,7 +479,12 @@ class RemoteActions(unittest.TestCase):
         self.calls.clear()
         self.verified.clear()
         self.assertEqual(self.act("private-disable"), {"disabled": True})
-        self.assertIn(("rm", "-s", "-f", "tailscale"), self.compose_calls("rm"))
+        rm = self.compose_calls("rm")
+        self.assertIn(("rm", "-s", "-f", "tailscale"), rm)
+        logout = ("exec", "-T", "tailscale", "tailscale", "logout")
+        self.assertIn(logout, self.compose_calls("exec"))
+        verbs = [c[5:] for c in self.calls if c[:1] == ("compose",)]
+        self.assertLess(verbs.index(logout), verbs.index(("rm", "-s", "-f", "tailscale")))
         self.assertIn(("volume", "rm", "tailscale-" + IDENTITY), self.calls)
         self.assertFalse((self.folder / "tailscale").exists())
         self.assertNotIn("tailscale", self.running)
@@ -511,7 +534,8 @@ class RemoteActions(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.act("private-commit", origin=ORIGIN, invites_only=True)
         self.enable()
-        for origin in ("http://" + DOMAIN, "https://pond.example", ORIGIN + "/path", "https://" + DOMAIN + ".evil"):
+        for origin in ("http://" + DOMAIN, "https://pond.example", ORIGIN + "/path", "https://" + DOMAIN + ".evil",
+                       "https://tailnet-name.ts.net"):
             with self.subTest(origin=origin), self.assertRaises(ValueError):
                 self.act("private-commit", origin=origin, invites_only=True)
 
@@ -528,6 +552,40 @@ class RemoteActions(unittest.TestCase):
         with self.assertRaises(ValueError):
             pond_host.dispatch({"action": "status", "folder": "~/pond", "url": ORIGIN, "installation": IDENTITY})
         self.identify_compose_check()
+
+    def test_commit_requires_the_nodes_own_name(self):
+        self.enable()
+        self.calls.clear()
+        for domains in ([], ["pond-1.tailnet-name.ts.net"]):
+            status = peer_status()
+            status["CertDomains"] = domains
+            self.status_json = json.dumps(status)
+            with self.subTest(domains=domains), self.assertRaisesRegex(ValueError, "not the Pond's name"):
+                self.act("private-commit", origin=ORIGIN, invites_only=True)
+            self.assertNotIn("inviteOrigin", self.saved())
+        self.assertEqual(self.compose_calls("up"), [])
+        self.act("private-commit", origin="https://pond-1.tailnet-name.ts.net", invites_only=True)
+        self.assertEqual(self.saved()["inviteOrigin"], "https://pond-1.tailnet-name.ts.net")
+
+    def test_disable_survives_a_failed_logout(self):
+        self.enable()
+        self.running.pop("tailscale")  # exec fails: the logout is best effort
+        self.assertEqual(self.act("private-disable"), {"disabled": True})
+        self.assertNotIn("tailscale", self.spec()["services"])
+
+    def test_interrupted_enable_then_another_name_says_to_rerun(self):
+        started = dict(self.state, private={"name": "pond", "extra_args": "", "image": TAILSCALE_IMAGE})
+        pond_host.save(self.folder / "compose.yaml", pond_host.compose(started, CURRENT, False))
+        with self.assertRaisesRegex(ValueError, "with the name you started with: pond"):
+            self.enable(name="harbor", extra_args="")
+        self.enable(extra_args="")
+        self.assertEqual(self.saved()["private"]["name"], "pond")
+        spec = self.spec()
+        spec["services"]["tailscale"]["environment"]["TS_HOSTNAME"] = "harbor"
+        spec["services"]["tailscale"]["restart"] = "always"
+        pond_host.save(self.folder / "compose.yaml", spec)
+        with self.assertRaisesRegex(ValueError, "Managed Compose configuration changed"):
+            self.act("private-forget-key")
 
     def test_private_changes_wait_for_an_unfinished_update(self):
         pond_host.save(self.folder / "operation.json", {"id": "x", "phase": "testing"})
