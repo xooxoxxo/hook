@@ -107,9 +107,22 @@ def connection_error(reason: object) -> str:
     return "unreachable"
 
 
+SERVER_RESULTS = ("ok", "cert-pending", "busy", "unreachable", "failed", "no-route")
+
+
 def server_https_check(remote: Callable, origin: str, installation: str) -> str:
-    """The check from inside the Pond's Tailscale container, for a Mac with no route. Task 2.5."""
-    return "no-route"
+    """The check from inside the Pond's Tailscale container, for a Mac with no route.
+
+    The host verifies the certificate chain and name with the container's ssl_client and
+    compares the installation itself; only the classification comes back. A refusal (an
+    older host, no private section, another name) means no check ran: no-route.
+    """
+    try:
+        reply = remote("private-https-check", origin=origin)
+    except ValueError:
+        return "no-route"
+    value = reply.get("https") if isinstance(reply, dict) else None
+    return value if value in SERVER_RESULTS else "failed"
 
 
 class Pond:
@@ -352,7 +365,11 @@ def bring_up(pond: Pond, data: dict, wait: int, printer: Printer, commit: str) -
     commit: "never" (report the address only), "invites" (invites_only true) or "url" (the
     Pond's own address; only for a Pond whose url is None or already the private origin).
     """
-    adopt_url(pond, pond.remote("private-enable", **data))
+    enabled = pond.remote("private-enable", **data)
+    adopt_url(pond, enabled)
+    # With an auth key (sent now, or a key file the host still holds) NeedsLogin only flashes
+    # before tailscaled uses it: no browser line, no login link.
+    key = "authkey" in data or (isinstance(enabled, dict) and enabled.get("key") is True)
     if pond.url is None:
         # The host has no address (also after a lost reply to private-disable --confirm).
         commit = "url"
@@ -370,7 +387,7 @@ def bring_up(pond: Pond, data: dict, wait: int, printer: Printer, commit: str) -
             forgot = True
         origin = cert_origin(summary)
         https, verified, pending_since, late = https_state(pond, summary, origin, pending_since)
-        steps = pond_private.steps(summary, https)
+        steps = pond_private.steps(summary, https, key=key, verified=verified)
         printer.steps(steps, summary, origin if https == "ok" else None)
         sign = steps[0]
         if sign.problem in ("tag-refused", "key-rejected"):
@@ -430,15 +447,15 @@ def show(args, path, out, err) -> int:
         rebind(path, pond)
     summary = parse_summary(reply)
     origin = cert_origin(summary)
-    https, _, _, late = https_state(pond, summary, origin, None)
-    steps = pond_private.steps(summary, https)
+    https, verified, _, late = https_state(pond, summary, origin, None)
+    steps = pond_private.steps(summary, https, verified=verified)
     if args.json:
         printer.steps(steps, summary, origin if https == "ok" else None)
     else:
         for step in steps:
             printer.write("%s: %s.%s" % (step.step, step.state, " " + step.message if step.message else ""))
     if https == "ok":
-        outcome = Outcome(0, "ready", "The private address works: " + origin, origin)
+        outcome = Outcome(0, "ready", "The private address works: " + origin, origin, verified)
     elif https == "failed":
         outcome = Outcome(1, "failed", late or WRONG_POND)
     else:

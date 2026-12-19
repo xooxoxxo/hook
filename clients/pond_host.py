@@ -283,7 +283,7 @@ class Docker:
     def identify(self, state):
         current = read(self.folder / "compose.yaml")
         if current != compose(state, state["current"], False):
-            if not state.get("private") and started_private(current, state):
+            if not state.get("private") and started_private(current, state) is not None:
                 raise ValueError(RERUN_ON)
             raise ValueError("Managed Compose configuration changed")
         self.check_volume_users(state["current"]["volume"])
@@ -357,9 +357,13 @@ class Docker:
                 self.inspect(descriptor)
                 report = json.loads(self.admin("status", "--json"))
                 check_status(report, state["installation"], descriptor, fenced)
-                # No HTTPS route yet (url None), or only a tailnet one this host can't reach.
+                # No HTTPS route yet (url None) skips the check. The private origin is checked
+                # from inside the tailscale container: this host may have no route to it.
                 url = state.get("url")
-                if url and url != (state.get("private") or {}).get("origin"):
+                if url and url == (state.get("private") or {}).get("origin"):
+                    if self.private_https(url[len("https://"):], state["installation"], fenced) != "ok":
+                        raise ValueError("The HTTPS route did not reach the expected healthy Pond")
+                elif url:
                     routed_health(url, state["installation"], fenced)
                 break
             except (ValueError, OSError):
@@ -369,6 +373,17 @@ class Docker:
         if fenced:
             return json.loads(self.admin("maintenance", "probe"))
         return report
+
+    def private_https(self, domain, installation, fenced=False):
+        """GET https://<domain>/health from inside the tailscale container: ok, failed, busy,
+        cert-pending, unreachable or no-route. The domain is an argument, never script text."""
+        try:
+            result = subprocess.run(["docker", *self.compose_args, "exec", "-T", "tailscale",
+                                     "sh", "-c", HTTPS_CHECK, "sh", domain],
+                                    cwd=self.folder, stdin=subprocess.DEVNULL, capture_output=True, timeout=40)
+        except subprocess.TimeoutExpired:
+            return "unreachable"
+        return https_result(result.returncode, result.stdout, installation, fenced)
 
 # The private connection (`hook pond private`): a tailscale/tailscale container beside the
 # mailbox in this Compose project, with Tailscale Serve and Funnel off. The auth key arrives
@@ -388,11 +403,95 @@ def private_folder(folder):
     return path
 
 
+# Runs as `sh -c HTTPS_CHECK sh DOMAIN` in the tailscale container (BusyBox and Alpine's
+# ssl_client, no curl). ssl_client needs one socket on a descriptor, so a loopback nc
+# relays to `tailscale nc DOMAIN 443`, the node's own Serve listener. ssl_client verifies
+# the chain and the name. Prints "response" and the raw reply (parsed on the host, never
+# returned), "tls" after a certificate or handshake error, or "none". Exit 127: tools missing.
+HTTPS_CHECK = r"""for tool in nc timeout usleep mktemp ssl_client tailscale; do
+  command -v "$tool" >/dev/null 2>&1 || exit 127
+done
+T=$(mktemp -d) || exit 1
+trap 'rm -rf "$T"' EXIT
+printf 'GET /health HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$1" >"$T/req"
+P=$((20000 + RANDOM % 20000))
+(timeout 25 nc -l -p "$P" -e tailscale nc "$1" 443 >/dev/null 2>&1 &)
+usleep 250000
+timeout 20 nc 127.0.0.1 "$P" -e sh -c 'ssl_client -s 3 -n "$1" 3<&0 <"$2/req" >"$2/resp" 2>"$2/err"' sh "$1" "$T" >/dev/null 2>&1
+if [ -s "$T/resp" ]; then
+  echo response
+  head -c 65536 "$T/resp"
+elif grep -qiE 'verif|alert|certificate|handshake' "$T/err" 2>/dev/null; then
+  echo tls
+else
+  echo none
+fi
+"""
+HTTP_STATUS = re.compile(rb"HTTP/1\.[01] ([1-5][0-9][0-9])(?: .*)?")
+
+
+def dechunk(data):
+    out = b""
+    while True:
+        line, sep, data = data.partition(b"\r\n")
+        try:
+            size = int(line.split(b";")[0].strip(), 16) if sep else -1
+        except ValueError:
+            size = -1
+        if size < 0 or len(data) < size:
+            return None
+        if size == 0:
+            return out
+        out, data = out + data[:size], data[size + 2:]
+
+
+def https_result(returncode, stdout, installation, fenced=False):
+    """Classify the script's output. Reads only the status line, two headers and the JSON body."""
+    if returncode in (126, 127):
+        return "no-route"
+    marker, _, raw = (stdout or b"").partition(b"\n")
+    if returncode or marker not in (b"response", b"tls") or (marker == b"response" and not raw):
+        return "unreachable"
+    if marker == b"tls":
+        return "cert-pending"
+    head, sep, body = raw.partition(b"\r\n\r\n")
+    lines = head.split(b"\r\n")
+    match = HTTP_STATUS.fullmatch(lines[0])
+    if not match:
+        return "failed"
+    code = int(match.group(1))
+    if code >= 500:
+        return "busy"
+    if code != 200 or not sep:
+        return "failed"
+    headers = {}
+    for line in lines[1:]:
+        name, _, value = line.partition(b":")
+        headers[name.strip().lower()] = value.strip().lower()
+    if headers.get(b"transfer-encoding") == b"chunked":
+        body = dechunk(body)
+    elif headers.get(b"content-length", b"").isdigit():
+        body = body[:int(headers[b"content-length"])]
+    try:
+        result = json.loads(body.decode("utf-8"))
+    except (AttributeError, UnicodeDecodeError, ValueError):
+        return "failed"
+    if (isinstance(result, dict) and result.get("ok") is True and result.get("installation") == installation
+            and bool(result.get("fenced")) == fenced):
+        return "ok"
+    return "failed"
+
+
 RERUN_ON = "Run hook pond private on again"
 
 
+def started_options(private):
+    tags = private["extra_args"].partition("=")[2]
+    return "%s, %s" % (tags or "--no-tag", "with an auth key" if private.get("authkey") else "browser sign-in")
+
+
 def started_private(current, state):
-    """The node name an interrupted enable wrote to compose.yaml before state.json, or None.
+    """The private section an interrupted enable wrote to compose.yaml before state.json, or None.
 
     Only a file that is exactly the private render of `state` with that service counts;
     a hand-edited file stays "Managed Compose configuration changed"."""
@@ -408,7 +507,7 @@ def started_private(current, state):
         private["authkey"] = True
     retry = dict(state, private=private)
     try:
-        return name if compose(retry, retry["current"], False) == current else None
+        return private if compose(retry, retry["current"], False) == current else None
     except (ValueError, KeyError, TypeError):
         return None
 
@@ -425,9 +524,14 @@ def private_check(folder, before, after):
         started = started_private(current, base)
         if started is None:
             continue
-        if after.get("private") and started != after["private"]["name"]:
+        wanted = after.get("private")
+        if wanted and started["name"] != wanted["name"]:
             # An enable with another name was interrupted after writing compose.yaml.
-            raise ValueError("Run hook pond private on again with the name you started with: " + started)
+            raise ValueError("Run hook pond private on again with the name you started with: " + started["name"])
+        if wanted and (started["extra_args"], bool(started.get("authkey"))) != (
+                wanted["extra_args"], bool(wanted.get("authkey"))):
+            # Rerunning with this request's options would only find the same file again.
+            raise ValueError(RERUN_ON + " with the options you started with: " + started_options(started))
         # A first enable was interrupted after writing compose.yaml, before state.json.
         raise ValueError(RERUN_ON)
     raise ValueError("Managed Compose configuration changed")
@@ -479,7 +583,8 @@ def private_enable(folder, docker, state, request):
         os.chmod(tailscale / "authkey", 0o600)
     private_save(folder, docker, after)
     private_up(docker)
-    return {"enabled": True, "url": after["url"]}
+    # The Mac shows no browser sign-in while a key (sent now or left from a run) signs the node in.
+    return {"enabled": True, "url": after["url"], "key": bool(private.get("authkey"))}
 
 
 def private_status(docker, state):
@@ -591,6 +696,24 @@ def private_disable(folder, docker, state, request):
     return {"disabled": True, "url": after["url"]}
 
 
+def private_https_check(docker, state, request):
+    """The private address checked from the Pond's own server, for a Mac with no route to it."""
+    origin = request.get("origin")
+    if not state.get("private"):
+        raise ValueError("The private connection is off")
+    if not isinstance(origin, str) or not TAILNET_ORIGIN.fullmatch(origin):
+        raise ValueError("Use the Pond's private https address ending in .ts.net")
+    try:
+        status = json.loads(docker.docker(*docker.compose_args, "exec", "-T", "tailscale", "tailscale",
+                                          "status", "--json"))
+    except ValueError:
+        return {"https": "unreachable"}  # the container is starting or was just recreated
+    domains = status.get("CertDomains") if isinstance(status, dict) else None
+    if not domains or origin != "https://" + domains[0]:
+        raise ValueError("That address is not the Pond's name in the tailnet")
+    return {"https": docker.private_https(domains[0], state["installation"])}
+
+
 PRIVATE_ACTIONS = {"private-enable": private_enable, "private-commit": private_commit,
                    "private-forget-key": private_forget_key, "private-disable": private_disable}
 
@@ -598,6 +721,8 @@ PRIVATE_ACTIONS = {"private-enable": private_enable, "private-commit": private_c
 def private_action(folder, docker, action, request):
     if action == "private-status":
         return private_status(docker, read(folder / "state.json"))
+    if action == "private-https-check":
+        return private_https_check(docker, read(folder / "state.json"), request)
     if action not in PRIVATE_ACTIONS:
         raise ValueError("Unknown Pond management action")
     with lock(folder):

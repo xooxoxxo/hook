@@ -40,6 +40,7 @@ MSG_CERT_PENDING = "Waiting for Tailscale to issue the certificate."
 MSG_NO_ROUTE = "Set up, not yet checked from this Mac."
 MSG_FUNNEL_ON = "Funnel is on for the Pond. Turn it off in the admin console."
 MSG_HTTPS_DONE = "The certificate checks out and the Pond answers."
+MSG_HTTPS_SERVER = "Checked from the Pond's server; this Mac is not on the tailnet."
 MSG_TIMEOUT = "Hook stopped waiting. Check Again when the step above is done."
 
 
@@ -142,7 +143,9 @@ def summarize(status: dict, serve: dict) -> Summary:
     )
 
 
-def steps(summary: Summary, https: str) -> List[Step]:
+def steps(summary: Summary, https: str, key: bool = False, verified: Optional[str] = None) -> List[Step]:
+    """key: an auth key signs the node in, so NeedsLogin is only a moment before it is used.
+    verified: "server" when the check ran from the Pond's server, not this Mac."""
     if https not in HTTPS_VALUES:
         raise ValueError("unknown https value: %r" % (https,))
     name = summary.name or "pond"
@@ -156,6 +159,8 @@ def steps(summary: Summary, https: str) -> List[Step]:
         sign = Step("sign-in", "problem", "tag-refused", MSG_TAG_REFUSED)
     elif summary.auth_error == "key-rejected":
         sign = Step("sign-in", "problem", "key-rejected", MSG_KEY_REJECTED)
+    elif backend == "NeedsLogin" and key:
+        sign = Step("sign-in", "current", None, MSG_STARTING)
     elif backend == "NeedsLogin":
         sign = Step("sign-in", "current", "login", MSG_LOGIN)
     else:
@@ -175,7 +180,7 @@ def steps(summary: Summary, https: str) -> List[Step]:
     elif not summary.funnel_off:
         https_step = Step("https", "problem", "funnel-on", MSG_FUNNEL_ON)
     elif https == "ok":
-        https_step = Step("https", "done", None, MSG_HTTPS_DONE)
+        https_step = Step("https", "done", None, MSG_HTTPS_SERVER if verified == "server" else MSG_HTTPS_DONE)
     elif https == "pending":
         https_step = Step("https", "current", "cert-pending", MSG_CERT_PENDING)
     elif https == "no-route":

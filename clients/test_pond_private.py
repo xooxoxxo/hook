@@ -150,6 +150,21 @@ class Helpers(unittest.TestCase):
                 x = steps(running(), https)[2]
                 self.assertEqual((x.state, x.problem, x.message), (state, problem, message))
 
+    def test_server_verified_https_says_so(self):
+        done = steps(running(), "ok", verified="server")[2]
+        self.assertEqual((done.state, done.problem, done.message),
+                         ("done", None, "Checked from the Pond's server; this Mac is not on the tailnet."))
+        self.assertEqual(steps(running(), "ok", verified="local")[2].message,
+                         "The certificate checks out and the Pond answers.")
+
+    def test_key_path_waits_instead_of_the_browser_line(self):
+        login = summarize(status(backend="NeedsLogin", auth_url=LOGIN), serve_ok())
+        self.assertEqual(steps(login, "unchecked", key=True)[0],
+                         Step("sign-in", "current", None, "Waiting for the Pond to join your tailnet."))
+        self.assertEqual(steps(login, "unchecked")[0].problem, "login")
+        rejected = summarize(status(backend="NeedsLogin", health=["auth key expired"]), serve_ok())
+        self.assertEqual(steps(rejected, "unchecked", key=True)[0].problem, "key-rejected")
+
     def test_unknown_https_value_is_refused(self):
         with self.assertRaises(ValueError):
             steps(running(), "bogus")
@@ -335,7 +350,7 @@ class RemoteActions(unittest.TestCase):
 
     def test_enable_writes_fragment(self):
         before = self.spec()["services"]["mailbox"]
-        self.assertEqual(self.enable(), {"enabled": True, "url": OLD_URL})
+        self.assertEqual(self.enable(), {"enabled": True, "url": OLD_URL, "key": False})
         spec = self.spec()
         self.assertEqual(spec["services"]["mailbox"], before)
         service = spec["services"]["tailscale"]
@@ -728,26 +743,180 @@ class RemoteActions(unittest.TestCase):
         env = pond_host.compose(state, CURRENT, False)["services"]["mailbox"]["environment"]
         self.assertEqual(env["MAILBOX_PUBLIC_ORIGIN"], "")
 
+    # Task 2.5: the private address checked from inside the tailscale container
+
+    def run_check(self, returncode=0, stdout=b"", origin=ORIGIN, timeout=False):
+        runs = []
+
+        def fake_run(argv, **kw):
+            runs.append((argv, kw))
+            if timeout:
+                raise subprocess.TimeoutExpired(argv, kw.get("timeout"))
+            return SimpleNamespace(returncode=returncode, stdout=stdout, stderr=b"")
+
+        with patch.object(pond_host.subprocess, "run", fake_run):
+            result = self.act("private-https-check", origin=origin)
+        return result, runs
+
+    def test_https_check_needs_private_and_the_nodes_own_tailnet_origin(self):
+        with self.assertRaisesRegex(ValueError, "private connection is off"):
+            self.run_check()
+        self.enable()
+        for origin in ("https://pond.example", "http://" + DOMAIN, ORIGIN + "/health", ORIGIN + ":443", None):
+            with self.subTest(origin=origin), self.assertRaisesRegex(ValueError, "ending in .ts.net"):
+                self.run_check(origin=origin)
+        with self.assertRaisesRegex(ValueError, "not the Pond's name"):
+            self.run_check(origin="https://pond-1.tailnet-name.ts.net")
+        self.status_json = json.dumps(dict(peer_status(), CertDomains=[]))
+        with self.assertRaisesRegex(ValueError, "not the Pond's name"):
+            self.run_check()
+
+    def test_https_check_runs_the_script_with_the_domain_as_an_argument(self):
+        self.enable()
+        result, runs = self.run_check(stdout=health_reply(200, {"ok": True, "installation": IDENTITY}))
+        self.assertEqual(result, {"https": "ok"})
+        self.assertEqual(len(runs), 1)
+        argv, kw = runs[0]
+        self.assertEqual(argv[:11], ["docker", "compose", "--project-name", "pond-" + IDENTITY, "--file",
+                                     str(self.folder / "compose.yaml"), "exec", "-T", "tailscale", "sh", "-c"])
+        self.assertEqual(argv[11:], [pond_host.HTTPS_CHECK, "sh", DOMAIN])
+        self.assertNotIn(DOMAIN, pond_host.HTTPS_CHECK)
+        self.assertNotIn("tailnet-name", pond_host.HTTPS_CHECK)
+        self.assertIs(kw["stdin"], subprocess.DEVNULL)
+        self.assertNotIn("input", kw)
+        self.assertLessEqual(kw["timeout"], 40)
+        self.assertEqual(kw["cwd"], self.folder)
+
+    def test_https_check_results(self):
+        self.enable()
+        ok = {"ok": True, "installation": IDENTITY}
+        cases = [
+            (0, health_reply(200, ok), "ok"),
+            (0, health_reply(200, ok, chunked=True), "ok"),
+            (0, health_reply(200, {"ok": True, "installation": "e" * 32}), "failed"),
+            (0, health_reply(200, {"ok": True}), "failed"),
+            (0, health_reply(200, dict(ok, fenced=True)), "failed"),
+            (0, health_reply(204, ok), "failed"),
+            (0, health_reply(302, ok), "failed"),
+            (0, health_reply(404, ok), "failed"),
+            (0, b"response\nnot http at all", "failed"),
+            (0, b"response\nHTTP/1.1 200 OK\r\n\r\nnot json", "failed"),
+            (0, health_reply(503, {}), "busy"),
+            (0, health_reply(502, {}), "busy"),
+            (0, b"tls\n", "cert-pending"),
+            (0, b"none\n", "unreachable"),
+            (0, b"", "unreachable"),
+            (1, b"", "unreachable"),
+            (127, b"", "no-route"),
+            (126, b"", "no-route"),
+        ]
+        for code, stdout, expected in cases:
+            with self.subTest(code=code, stdout=stdout[:40], expected=expected):
+                result, _ = self.run_check(code, stdout)
+                self.assertEqual(result, {"https": expected})
+        result, _ = self.run_check(timeout=True)
+        self.assertEqual(result, {"https": "unreachable"})
+
+    def test_https_check_never_returns_the_response(self):
+        self.enable()
+        body = {"ok": True, "installation": "e" * 32, "marker": "raw-body-marker"}
+        result, _ = self.run_check(stdout=health_reply(200, body) + b"\r\nX-Marker: raw-header-marker")
+        self.assertEqual(result, {"https": "failed"})
+        self.assertNotIn("marker", json.dumps(result))
+
+    def test_https_check_when_tailscale_status_fails_is_unreachable(self):
+        self.enable()
+        self.running.pop("tailscale")
+        result, runs = self.run_check()
+        self.assertEqual((result, runs), ({"https": "unreachable"}, []))
+
+    def test_rerun_on_names_the_options_it_started_with(self):
+        cases = [
+            ({"name": "pond", "extra_args": "", "image": TAILSCALE_IMAGE},
+             {"extra_args": "--advertise-tags=tag:pond"}, "--no-tag, browser sign-in"),
+            ({"name": "pond", "extra_args": "--advertise-tags=tag:pond", "image": TAILSCALE_IMAGE, "authkey": True},
+             {"extra_args": ""}, "tag:pond, with an auth key"),
+            ({"name": "pond", "extra_args": "--advertise-tags=tag:pond", "image": TAILSCALE_IMAGE},
+             {"authkey": FAKE_KEY}, "tag:pond, browser sign-in"),
+        ]
+        for private, rerun, words in cases:
+            with self.subTest(words=words):
+                started = dict(self.state, private=private)
+                pond_host.save(self.folder / "compose.yaml", pond_host.compose(started, CURRENT, False))
+                with self.assertRaises(ValueError) as caught:
+                    self.enable(**rerun)
+                self.assertEqual(str(caught.exception),
+                                 "Run hook pond private on again with the options you started with: " + words)
+                self.assertNotIn("private", self.saved())
+                self.assertFalse((self.folder / "tailscale" / "authkey").exists())
+        # Following the advice finishes the setup.
+        self.enable(extra_args="--advertise-tags=tag:pond")
+        self.assertEqual(self.saved()["private"]["extra_args"], "--advertise-tags=tag:pond")
+        # A hand-edited file is still refused.
+        self.write_state(self.state)
+        started = dict(self.state, private={"name": "pond", "extra_args": "", "image": TAILSCALE_IMAGE})
+        spec = pond_host.compose(started, CURRENT, False)
+        spec["services"]["tailscale"]["restart"] = "always"
+        pond_host.save(self.folder / "compose.yaml", spec)
+        with self.assertRaisesRegex(ValueError, "Managed Compose configuration changed"):
+            self.enable()
+
+    def test_enable_reports_whether_a_key_is_in_use(self):
+        self.assertIs(self.enable()["key"], False)
+        self.assertIs(self.enable(authkey=FAKE_KEY)["key"], True)
+        self.assertIs(self.enable()["key"], True)  # the key file is still there
+        self.act("private-forget-key")
+        self.assertIs(self.enable()["key"], False)
+
 
 class VerifyRoutes(unittest.TestCase):
-    def run_verify(self, state):
+    def run_verify(self, state, private=("ok",), fenced=False):
         docker = pond_host.Docker(Path(tempfile.gettempdir()), state)
         report = {"installation": IDENTITY}
+        self.checks, self.sleeps, now = [], [], [0.0]
+        answers = list(private)
+
+        def check(docker_self, domain, installation, fenced):
+            self.checks.append((domain, installation, fenced))
+            return answers.pop(0) if len(answers) > 1 else answers[0]
+
+        def sleep(seconds):
+            self.sleeps.append(seconds)
+            now[0] += seconds
+
         with patch.object(pond_host.Docker, "inspect"), \
              patch.object(pond_host.Docker, "admin", return_value=json.dumps(report)), \
+             patch.object(pond_host.Docker, "private_https", check), \
+             patch.object(pond_host.time, "monotonic", lambda: now[0]), \
+             patch.object(pond_host.time, "sleep", sleep), \
              patch.object(pond_host, "check_status"), \
              patch.object(pond_host, "routed_health") as routed:
-            docker.verify(state, CURRENT, False)
+            docker.verify(state, CURRENT, fenced)
         return routed
 
     def test_verify_without_url_skips_routed_health(self):
         self.run_verify({"installation": IDENTITY, "url": None}).assert_not_called()
+        self.assertEqual(self.checks, [])
 
-    def test_verify_skips_the_private_origin_but_checks_others(self):
+    def test_verify_checks_the_private_origin_from_the_container_and_others_routed(self):
         private = {"name": "pond", "extra_args": "", "image": TAILSCALE_IMAGE, "origin": ORIGIN}
         self.run_verify({"installation": IDENTITY, "url": ORIGIN, "private": private}).assert_not_called()
+        self.assertEqual(self.checks, [(DOMAIN, IDENTITY, False)])
+        self.run_verify({"installation": IDENTITY, "url": ORIGIN, "private": private}, fenced=True)
+        self.assertEqual(self.checks, [(DOMAIN, IDENTITY, True)])
         self.run_verify({"installation": IDENTITY, "url": OLD_URL, "private": private}).assert_called_once_with(
             OLD_URL, IDENTITY, False)
+        self.assertEqual(self.checks, [])
+
+    def test_verify_retries_the_private_check_then_fails_like_a_routed_check(self):
+        private = {"name": "pond", "extra_args": "", "image": TAILSCALE_IMAGE, "origin": ORIGIN}
+        state = {"installation": IDENTITY, "url": ORIGIN, "private": private}
+        self.run_verify(state, private=("unreachable", "cert-pending", "ok"))
+        self.assertEqual((len(self.checks), self.sleeps), (3, [1, 1]))
+        for answer in ("cert-pending", "failed", "busy", "no-route"):
+            with self.subTest(answer=answer), self.assertRaisesRegex(ValueError, "HTTPS route did not reach"):
+                self.run_verify(state, private=(answer,))
+            self.assertEqual(sum(self.sleeps), 100)
 
 
 class Bundling(unittest.TestCase):
@@ -803,6 +972,7 @@ import pond_private
 import pond_private_cli
 import relay_cli
 
+REAL_SERVER_CHECK = pond_private_cli.server_https_check
 SSH_TARGET = "operator@server.example"
 LOGIN_B = "https://login.tailscale.com/a/y"
 NO_TERMINAL = "A controlling terminal is required to show the sign-in link"
@@ -825,7 +995,10 @@ READY = snap("Running")
 class FakeSSH:
     """Stands in for subprocess.run inside pond_ssh.request: records argv and the stdin JSON."""
 
-    def __init__(self, statuses, url=OLD_URL, installed=True, claimed=False, refuse_disable=False, stale=()):
+    def __init__(self, statuses, url=OLD_URL, installed=True, claimed=False, refuse_disable=False, stale=(),
+                 server=None, key=False):
+        self.server = list(server) if server is not None else None  # private-https-check answers
+        self.key = key  # the host's key flag: a key file left by an earlier run
         self.stale = set(stale)  # urls a Mac that missed a reply may still send to private-* actions
         self.calls = []
         self.statuses = list(statuses)
@@ -868,7 +1041,11 @@ class FakeSSH:
                 p["url"] != self.url and not (action.startswith("private-") and p["url"] in self.stale)):
             raise ValueError("The SSH installation does not match this Mac's saved origin and identity")
         if action == "private-enable":
-            return {"enabled": True, "url": self.url}
+            return {"enabled": True, "url": self.url, "key": self.key or "authkey" in p}
+        if action == "private-https-check":
+            if self.server is None:
+                raise ValueError("Unknown Pond management action")
+            return {"https": self.server.pop(0) if len(self.server) > 1 else self.server[0]}
         if action == "private-status":
             return {"summary": self.statuses.pop(0) if len(self.statuses) > 1 else self.statuses[0], "url": self.url}
         if action == "private-forget-key":
@@ -951,6 +1128,7 @@ class Cli(unittest.TestCase):
         self.keychain = []
         self.tty = None  # None: there is no /dev/tty
         self.routed = []
+        self.real_server = False  # True: the real server_https_check over FakeSSH
 
     def manage(self, url=OLD_URL):
         pond_install.bind_config(self.path, SSH_TARGET, "~/pond", url, IDENTITY)
@@ -961,6 +1139,8 @@ class Cli(unittest.TestCase):
 
     def server_check(self, remote, origin, installation):
         self.server_calls.append(origin)
+        if self.real_server:
+            return REAL_SERVER_CHECK(remote, origin, installation)
         return "no-route"
 
     def read_keychain(self, service):
@@ -1531,6 +1711,111 @@ class Cli(unittest.TestCase):
                 self.assertEqual(code, 2)
                 self.assertEqual(fake.calls, [])
 
+    # Task 2.5: the check from the Pond's server
+
+    def test_server_check_commits_when_this_mac_has_no_route(self):
+        self.manage(None)
+        self.https = ["no-route"]
+        self.real_server = True
+        fake = FakeSSH([READY], url=None, server=["ok"])
+        code, out, err = self.run_cli(fake, "private", "on", "--json")
+        self.assertEqual((code, err), (0, ""))
+        lines = self.lines(out)
+        https = [line for line in lines if line.get("step") == "https"][-1]
+        self.assertEqual(https, {"v": 1, "step": "https", "state": "done", "problem": None,
+                                 "message": pond_private.MSG_HTTPS_SERVER, "address": ORIGIN})
+        self.assertEqual(set(lines[-1]), {"v", "result", "message", "address"})
+        self.assertEqual([p["origin"] for p in fake.sent("private-https-check")], [ORIGIN])
+        self.assertEqual(fake.sent("private-commit")[0]["origin"], ORIGIN)
+        self.assertEqual(self.config()["mailboxURL"], ORIGIN)
+        self.assertEqual(self.server_calls, [ORIGIN])
+
+    def test_install_private_checked_from_the_server_prints_the_invite(self):
+        self.path.write_text('{"source":"local"}')
+        self.https = ["no-route"]
+        self.real_server = True
+        fake = FakeSSH([NEEDS_LOGIN, READY], installed=False, url=None, server=["ok"])
+        code, out, err = self.run_cli(fake, "install", SSH_TARGET, "--private", stdout=Terminal())
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(pond_private.MSG_HTTPS_SERVER, out.splitlines())
+        self.assertNotIn(pond_private.MSG_HTTPS_DONE, out)
+        actions = [a for a in fake.actions() if a not in ("private-status", "private-forget-key")]
+        self.assertEqual(actions, ["preflight", "install", "private-enable", "private-https-check",
+                                   "private-commit", "status", "invite"])
+        self.assertEqual(self.routed, [])  # this Mac has no route: the server's check stands
+        link = [line for line in out.splitlines() if line.startswith("hook://join")][0]
+        from urllib.parse import parse_qs, urlsplit
+        self.assertEqual(parse_qs(urlsplit(link).query)["pond"], [ORIGIN])
+        self.assertEqual(self.config()["mailboxURL"], ORIGIN)
+        self.assertEqual(self.receipt(), {"installation": IDENTITY, "url": ORIGIN})
+
+    def test_server_cert_pending_then_ok_within_the_window(self):
+        self.manage()
+        self.https = ["no-route"]
+        self.real_server = True
+        fake = FakeSSH([READY], server=["cert-pending", "busy", "unreachable", "ok"])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--use-for-invites")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.clock.now, 9)
+        self.assertEqual(len(fake.sent("private-https-check")), 4)
+        self.assertEqual(len(fake.sent("private-commit")), 1)
+
+    def test_server_unreachable_for_three_minutes_fails(self):
+        self.manage()
+        self.https = ["no-route"]
+        self.real_server = True
+        fake = FakeSSH([READY], server=["unreachable"])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--use-for-invites")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.lines(out)[-1]["message"], pond_private_cli.BUSY_LATE)
+        self.assertGreaterEqual(self.clock.now, 180)
+        self.assertLess(self.clock.now, 190)
+        self.assertNotIn("private-commit", fake.actions())
+
+    def test_server_check_refused_or_missing_tools_is_no_route(self):
+        for server in (None, ["no-route"]):
+            with self.subTest(server=server):
+                self.manage(None)
+                self.https = ["no-route"]
+                self.real_server = True
+                fake = FakeSSH([READY], url=None, server=server)
+                code, out, err = self.run_cli(fake, "private", "on", "--json")
+                self.assertEqual(code, 3)
+                self.assertEqual(self.lines(out)[-1]["message"], pond_private.MSG_NO_ROUTE)
+                self.assertNotIn("private-commit", fake.actions())
+
+    def test_key_path_shows_waiting_not_the_browser_line(self):
+        self.manage()
+        self.tty = Terminal()
+        fake = FakeSSH([NEEDS_LOGIN, NEEDS_LOGIN, READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", "--auth-key-keychain", "Hook Pond Tailscale",
+                                      stdout=self.pipe_out())
+        self.assertEqual((code, err), (0, ""))
+        first = self.lines(out)[0]
+        self.assertEqual((first["step"], first["state"], first["problem"], first["message"]),
+                         ("sign-in", "current", None, pond_private.MSG_STARTING))
+        self.assertNotIn(LOGIN, out + err + self.tty.getvalue())
+        self.assertNotIn("loginURL", out)
+        self.assertNotIn(pond_private.MSG_LOGIN, out)
+        fake = FakeSSH([NEEDS_LOGIN, READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--auth-key-keychain", "Hook Pond Tailscale",
+                                      stdout=Terminal())
+        self.assertEqual(code, 0)
+        self.assertEqual(out.splitlines()[0], pond_private.MSG_STARTING)
+        self.assertNotIn(LOGIN, out + self.tty.getvalue())
+        self.assertNotIn(pond_private.MSG_LOGIN, out)
+        # A key file left by an earlier run: the host says a key is in use.
+        fake = FakeSSH([NEEDS_LOGIN, READY], key=True)
+        code, out, err = self.run_cli(fake, "private", "on", "--json", stdout=self.pipe_out())
+        self.assertEqual(code, 0)
+        self.assertEqual(self.lines(out)[0]["message"], pond_private.MSG_STARTING)
+        self.assertNotIn(LOGIN, out)
+        # Without a key the browser line and the link stay.
+        fake = FakeSSH([NEEDS_LOGIN, READY])
+        code, out, err = self.run_cli(fake, "private", "on", "--json", stdout=self.pipe_out())
+        self.assertEqual(code, 0)
+        self.assertEqual((self.lines(out)[0]["problem"], self.lines(out)[0]["loginURL"]), ("login", LOGIN))
+
 
 def contextlib_closing(stream):
     import contextlib
@@ -1591,8 +1876,123 @@ class HttpsCheck(unittest.TestCase):
         import http.client
         self.assertEqual(self.check(http.client.BadStatusLine("x")), "failed")
 
-    def test_server_check_is_not_built_yet(self):
-        self.assertEqual(pond_private_cli.server_https_check(lambda *a, **k: None, ORIGIN, IDENTITY), "no-route")
+    def test_server_check_maps_the_hosts_answer(self):
+        calls = []
+
+        def remote(reply):
+            def call(action, **data):
+                calls.append((action, data))
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+            return call
+
+        for value in ("ok", "cert-pending", "busy", "unreachable", "failed", "no-route"):
+            with self.subTest(value=value):
+                self.assertEqual(pond_private_cli.server_https_check(remote({"https": value}), ORIGIN, IDENTITY), value)
+        for reply in ({"https": "weird"}, {}, None, {"https": None}):
+            with self.subTest(reply=reply):
+                self.assertEqual(pond_private_cli.server_https_check(remote(reply), ORIGIN, IDENTITY), "failed")
+        # A host refusal (an older host, no private section, another name) means no check ran.
+        refused = remote(ValueError("Unknown Pond management action"))
+        self.assertEqual(pond_private_cli.server_https_check(refused, ORIGIN, IDENTITY), "no-route")
+        self.assertEqual(calls[0], ("private-https-check", {"origin": ORIGIN}))
+
+
+def health_reply(code, body, chunked=False):
+    """What the in-container script prints: a marker line, then the raw HTTP response."""
+    data = json.dumps(body).encode()
+    reason = {200: b"OK", 204: b"No Content", 302: b"Found", 404: b"Not Found", 502: b"Bad Gateway",
+              503: b"Service Unavailable"}[code]
+    head = b"HTTP/1.1 %d %s\r\nContent-Type: application/json\r\n" % (code, reason)
+    if chunked:
+        half = len(data) // 2
+        payload = b"".join(b"%x\r\n%s\r\n" % (len(part), part) for part in (data[:half], data[half:])) + b"0\r\n\r\n"
+        return b"response\n" + head + b"Transfer-Encoding: chunked\r\n\r\n" + payload
+    return b"response\n" + head + b"Content-Length: %d\r\n\r\n" % len(data) + data
+
+
+import re
+
+
+class HttpsScript(unittest.TestCase):
+    """The in-container script under /bin/sh with fake nc, ssl_client, timeout, usleep and tailscale."""
+
+    FAKES = {
+        "nc": r'''#!/bin/sh
+if [ "$1" = "-l" ]; then echo "listen $*" >>"$LOG"; exit 0; fi
+host=$1; port=$2; shift 3
+echo "connect $host $port $*" >>"$LOG"
+exec "$@" </dev/null
+''',
+        "ssl_client": r'''#!/bin/sh
+echo "ssl_client $*" >>"$LOG"
+cat >"$LOG.req"
+case "$MODE" in
+  ok) printf 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}' ;;
+  tls) echo "SSL error: certificate verify failed" >&2; exit 1 ;;
+  alert) echo "tlsv1 alert internal error" >&2; exit 1 ;;
+  none) echo "connection closed" >&2; exit 1 ;;
+esac
+''',
+        "timeout": '#!/bin/sh\nshift\nexec "$@"\n',
+        "usleep": "#!/bin/sh\nexit 0\n",
+        "tailscale": "#!/bin/sh\nexit 0\n",
+    }
+
+    def run_script(self, mode, missing=()):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        bin_dir = root / "bin"
+        bin_dir.mkdir()
+        for name, text in self.FAKES.items():
+            if name in missing:
+                continue
+            (bin_dir / name).write_text(text)
+            (bin_dir / name).chmod(0o755)
+        log = root / "log"
+        env = {"PATH": str(bin_dir) + ":/usr/bin:/bin", "LOG": str(log), "MODE": mode, "TMPDIR": str(root)}
+        out = subprocess.run(["/bin/sh", "-c", pond_host.HTTPS_CHECK, "sh", DOMAIN], env=env,
+                             stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+        return out, (log.read_text() if log.exists() else ""), root
+
+    def test_right_name_returns_the_response(self):
+        out, log, root = self.run_script("ok")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(out.stdout, b"response\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+        self.assertIn("ssl_client -s 3 -n " + DOMAIN, log)
+        self.assertRegex(log, r"listen -l -p [0-9]+ -e tailscale nc " + DOMAIN.replace(".", r"\.") + " 443")
+        # The fake nc logs what follows -e: the inner sh gets the domain and folder as arguments.
+        inner = re.search(r"connect 127\.0\.0\.1 [0-9]+ sh -c (.*) sh (\S+) (\S+)\n", log)
+        self.assertIsNotNone(inner, log)
+        self.assertNotIn(DOMAIN, inner.group(1))
+        self.assertEqual(inner.group(2), DOMAIN)
+        request = Path(str(root / "log") + ".req").read_bytes()
+        self.assertEqual(request, b"GET /health HTTP/1.1\r\nHost: " + DOMAIN.encode() + b"\r\nConnection: close\r\n\r\n")
+        self.assertFalse(Path(inner.group(3)).exists())  # the trap removed the temporary folder
+
+    def test_tls_errors_and_no_answer(self):
+        for mode, marker in (("tls", b"tls\n"), ("alert", b"tls\n"), ("none", b"none\n")):
+            with self.subTest(mode=mode):
+                out, log, _ = self.run_script(mode)
+                self.assertEqual((out.returncode, out.stdout), (0, marker), out.stderr)
+                folder = re.search(r" sh \S+ (\S+)\n", log).group(1)
+                self.assertFalse(Path(folder).exists())
+
+    def test_missing_tools_exit_127(self):
+        for tool in ("ssl_client", "usleep", "tailscale"):  # macOS has its own nc and timeout
+            with self.subTest(tool=tool):
+                out, log, _ = self.run_script("ok", missing=(tool,))
+                self.assertEqual((out.returncode, out.stdout, log), (127, b"", ""))
+
+    def test_reply_parsing(self):
+        ok = {"ok": True, "installation": IDENTITY}
+        self.assertEqual(pond_host.https_result(0, health_reply(200, ok), IDENTITY), "ok")
+        self.assertEqual(pond_host.https_result(0, health_reply(200, dict(ok, fenced=True)), IDENTITY, True), "ok")
+        self.assertEqual(pond_host.https_result(0, health_reply(200, ok), IDENTITY, True), "failed")
+        self.assertEqual(pond_host.https_result(0, b"response\nHTTP/1.1 200 OK\r\n\r\n\xff\xfe", IDENTITY), "failed")
+        self.assertEqual(pond_host.https_result(0, b"response\n", IDENTITY), "unreachable")
 
 
 class Keychain(unittest.TestCase):
