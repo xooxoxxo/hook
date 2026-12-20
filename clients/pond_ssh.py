@@ -13,24 +13,47 @@ def host_name(value):
     return value
 
 
+# Helper modules the fixed program imports for some actions, sent in the same `-c` text.
+BUNDLED = (("adopt-", "pond_adoption"), ("private-", "pond_private"))
+
+
+def program(action):
+    """The source run on the host: pond_host.py, after the helper module its action needs."""
+    here = Path(__file__).parent
+    source = (here / "pond_host.py").read_text()
+    for prefix, module in BUNDLED:
+        if action.startswith(prefix):
+            helper = (here / (module + ".py")).read_text()
+            source = ("import sys, types\nm=types.ModuleType(" + repr(module) + ")\n"
+                      "sys.modules[m.__name__]=m\nexec(" + repr(helper) + ",m.__dict__)\nexec(" + repr(source) + ")")
+    return source
+
+
+def payload_with_files(payload):
+    here = Path(__file__).parent
+    return dict(payload, template=(here / "pond-compose.json").read_text(),
+                private_template=(here / "pond-compose-private.json").read_text(),
+                private_serve=(here / "pond-serve-private.json").read_text())
+
+
+class TransportError(ValueError):
+    """SSH itself failed or the reply was unreadable: the host may not have answered at all."""
+
+
 def request(host, payload):
-    source = Path(__file__).with_name("pond_host.py").read_text()
-    if payload.get("action", "").startswith("adopt-"):
-        adoption = Path(__file__).with_name("pond_adoption.py").read_text()
-        source = ("import sys, types\nm=types.ModuleType('pond_adoption')\n"
-                  "sys.modules[m.__name__]=m\nexec(" + repr(adoption) + ",m.__dict__)\nexec(" + repr(source) + ")")
+    source = program(payload.get("action", ""))
     command = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
                "-o", "ConnectTimeout=12", "--", host_name(host), "python3 -c " + shlex.quote(source)]
     try:
-        process = subprocess.run(command, input=json.dumps(dict(payload, template=Path(__file__).with_name("pond-compose.json").read_text())), capture_output=True, text=True, timeout=1100)
+        process = subprocess.run(command, input=json.dumps(payload_with_files(payload)), capture_output=True, text=True, timeout=1100)
     except (OSError, subprocess.SubprocessError):
-        raise ValueError("SSH did not complete. Check the host, then run pond status") from None
+        raise TransportError("SSH did not complete. Check the host, then run pond status") from None
     if process.returncode:
-        raise ValueError("SSH failed. Check the host key, SSH access and remote Python 3")
+        raise TransportError("SSH failed. Check the host key, SSH access and remote Python 3")
     try:
         envelope = json.loads(process.stdout)
     except ValueError:
-        raise ValueError("The SSH host returned an unreadable reply") from None
+        raise TransportError("The SSH host returned an unreadable reply") from None
     if "error" in envelope:
         raise ValueError(envelope["error"])
     return envelope["result"]

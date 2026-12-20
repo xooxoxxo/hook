@@ -122,14 +122,34 @@ def terminal_for(out):
 
 def install(args, path, stdin, out):
     host, folder = pond_ssh.host_name(args.host), args.folder
-    if not args.url and stdin.isatty():
-        out.write("HTTPS Pond origin: ")
-        out.flush()
-        args.url = stdin.readline().strip()
-    url = origin(args.url)
+    private = getattr(args, "private", False)
+    if private:
+        import pond_private_cli
+        if args.url:
+            raise MissingConfig("Use either --url or --private, not both")
+        if args.telegram_owner_id:
+            raise MissingConfig("Turn on Telegram after the private address is set, not with --private")
+        settings = pond_private_cli.options(args, host)
+        url = None
+    else:
+        if getattr(args, "name", None) or getattr(args, "auth_key_keychain", None) or getattr(args, "no_tag", False):
+            raise MissingConfig("Use --name, --auth-key-keychain and --no-tag with --private")
+        if not args.url and stdin.isatty():
+            out.write("HTTPS Pond origin: ")
+            out.flush()
+            args.url = stdin.readline().strip()
+        url = origin(args.url)
     def remote(action, **data):
         return pond_ssh.request(host, dict(action=action, folder=folder, url=url, **data))
     existing = remote("preflight")
+    if private and existing["installed"] and existing["url"] is not None:
+        # An earlier install --private got as far as its commit: resume with that address.
+        try:
+            url = pond_private_cli.tailnet_origin(existing["url"])
+        except ValueError:
+            raise ValueError("The Pond already has an address. Use hook pond private on") from None
+        if url != existing["url"]:
+            raise ValueError("The Pond already has an address. Use hook pond private on")
     known = receipt(path, host, folder)
     if known.exists():
         prior = pond_host.read(known)
@@ -145,10 +165,22 @@ def install(args, path, stdin, out):
     identity = state["installation"]
     if not re.fullmatch("[0-9a-f]{32}", identity):
         raise ValueError("Invalid managed installation ID")
+    checked = True
+    if private:
+        pond = pond_private_cli.Pond(host, folder, url, identity)
+        printer = pond_private_cli.Printer(out, False)
+        outcome = pond_private_cli.bring_up(pond, settings, pond_private_cli.DEFAULT_WAIT, printer, "url")
+        printer.result(outcome)
+        if outcome.code:
+            return outcome.code
+        url = pond.url
+        # A check from the server proves the name works, but this Mac may have no route to it.
+        checked = outcome.verified == "local"
     status = remote("status", installation=identity)
     report = status["report"]
     pond_host.check_status(report, identity, descriptor, False)
-    pond_host.routed_health(url, identity, False)
+    if checked:
+        pond_host.routed_health(url, identity, False)
     if report["admission"] != "native":
         raise ValueError("The installer requires native admission")
     if report["claimed"]:
@@ -302,6 +334,9 @@ class MissingConfig(ValueError):
 def run(args, stdin, out, err, env):
     path = relay_client.config_path(env)
     try:
+        if args.action == "private":
+            import pond_private_cli
+            return pond_private_cli.run(args, path, out, err)
         if args.action == "adopt":
             return adoption(args, path, out)
         if args.action == "install":
@@ -320,6 +355,8 @@ def arguments(sub):
     new.add_argument("--url", help="reachable HTTPS origin")
     new.add_argument("--folder", default="~/pond", help="installation directory on the SSH host")
     new.add_argument("--telegram-owner-id", help="enable Telegram using the bot token in Keychain")
+    import pond_private_cli
+    pond_private_cli.install_arguments(new)
     adopt = commands.add_parser("adopt", help="adopt a verified stopped legacy Compose stack")
     adopt.add_argument("operation", choices=("prepare", "inspect", "fence", "abort", "open", "attach"))
     adopt.add_argument("host")
@@ -331,3 +368,4 @@ def arguments(sub):
     status.add_argument("--json", action="store_true")
     commands.add_parser("update", help="update to the newest verified compatible release")
     commands.add_parser("rollback", help="restore the previous verified release if its data is still current")
+    pond_private_cli.arguments(commands)
