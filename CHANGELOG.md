@@ -3,6 +3,23 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
+## [0.21.0] - 2026-12-20
+
+### Added
+
+- The fishing game grows a market and a gear cabinet. Choose Market from the menu in the fisherman scene and walk to the stall: a price board shows what each fish sells for, Deliver pays coins, and a cash book keeps every sale and purchase, with a few seconds to undo. The Gear tab sells bigger buckets, and a fish that lands on a full bucket goes to the keep net. The world now runs open water, Willow pier, Fishing house, Market.
+- Weather behind the fisherman scene: Settings › Panel › Weather is **Off** by default, **Random** makes up weather on your Mac, and **Real** follows a place you pick. Real shows the forecast, the real sunrise and sunset, and warnings from MeteoAlarm and the national weather service that issued them. Only a point rounded to about 10 km is stored or sent. See [Privacy](docs/privacy.md#weather).
+- A new Settings window with a sidebar, search, and back and forward buttons (⌘[ and ⌘]). Every setting works as before.
+- A private address for a Pond that Hook installed: `hook pond private on` gives it an HTTPS address on your Tailscale tailnet, and Settings › Queue › Pond has a **Private connection** row. Funnel stays off, and every device still needs an invite, a code and your approval. See [Run your own Pond](docs/run-your-own-pond.md#a-private-address-on-your-tailnet).
+
+### Fixed
+
+- The selected ask in the queue stays on one you can see. It no longer lands on an ask inside a collapsed group, and it no longer jumps when that ask closes elsewhere.
+- Queue rows wrap at the largest text size instead of cutting the text.
+
+<!-- hook:pond=^1.1.0 -->
+<!-- hook:mailbox-protocol=5 -->
+
 ## [0.20.2] - 2026-12-02
 
 ### Added
