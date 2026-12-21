@@ -18,7 +18,6 @@ Hook 0.21.0 was never published. This release has everything planned for it.
 
 - The selected ask in the queue stays on one you can see. It no longer lands on an ask inside a collapsed group, and it no longer jumps when that ask closes elsewhere.
 - Queue rows wrap at the largest text size instead of cutting the text.
-- Hook builds with the Swift 6.1 toolchain that the release build uses.
 
 <!-- hook:pond=^1.1.0 -->
 <!-- hook:mailbox-protocol=5 -->
