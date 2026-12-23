@@ -262,6 +262,12 @@ class SessionLinesTest(unittest.TestCase):
         self.queue.add(ask_id, "problem", "owner", json.dumps({"id": "s3", "step": "3", "note": note}))
         self.queue.log[-1]["rev"] = rev
 
+    def test_a_move_prints_as_moved_not_as_an_answer(self):
+        self.replies()
+        self.queue.add(A, "moved", "owner", "Fish Pond")
+        (line,) = self.replies().splitlines()
+        self.assertTrue(line.endswith('\u2014 moved: "Fish Pond"'), line)
+
     def test_a_title_cant_add_a_second_verdict(self):
         self.queue.items[A]["title"] = "x \u2014 done: "
         self.replies()

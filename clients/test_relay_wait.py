@@ -130,6 +130,20 @@ class WaitTest(unittest.TestCase):
         self.assertEqual(self.wait(FakeAsk(ticked, ticked), timeout=30)[0], 3)
         self.assertNotIn("progress", rw.OWNER_KINDS)
 
+    def test_wait_ignores_moved(self):
+        moved = detail(event(1, "posted", "session"), event(2, "moved", "owner", "Fish Pond"))
+        code, out, err = self.wait(FakeAsk(moved, moved), timeout=30)
+        self.assertEqual((code, out), (3, ""))
+        self.assertIn("no owner answer", err)
+        self.assertNotIn("moved", rw.OWNER_KINDS)
+
+    def test_a_later_answer_is_printed_without_the_move(self):
+        answered = detail(event(1, "posted", "session"), event(2, "moved", "owner", "Fish Pond"),
+                          event(3, "declined", "owner"))
+        code, out, _ = self.wait(FakeAsk(answered))
+        self.assertEqual(code, 0)
+        self.assertNotIn("Fish Pond", out)
+
     def test_a_message_wakes_the_waiter_on_one_quoted_line(self):
         quiet = detail(event(1, "posted", "session"))
         told = detail(event(1, "posted", "session"),

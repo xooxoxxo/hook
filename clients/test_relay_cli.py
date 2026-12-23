@@ -210,6 +210,25 @@ class CliTest(unittest.TestCase):
                          '2026-10-11T09:02:00+00:00 reply: "line one ⏎ line two"\n'
                          "2026-10-11T09:03:00+00:00 skipped\n")
 
+    def test_status_prints_moved(self):
+        self.client.detail = {"item": dict(ITEM), "events": [
+            event(1, "posted", "session"), event(2, "moved", "owner", "Fish Pond"),
+            event(3, "reply", "owner", "ok")]}
+        self.assertEqual(self.run_cli("status", ITEM_ID)[1],
+                         'open · Acme · "Check Node"\n'
+                         "2026-10-11T09:02:00+00:00 Moved to Fish Pond by the owner\n"
+                         '2026-10-11T09:03:00+00:00 reply: "ok"\n')
+        data = json.loads(self.run_cli("status", ITEM_ID, "--json")[1])
+        self.assertEqual(data["ownerEvents"][0],
+                         {"kind": "moved", "text": "Fish Pond", "at": "2026-10-11T09:02:00+00:00"})
+        self.assertIsNone(data["resolvedBy"])
+
+    def test_a_moved_name_cant_pass_for_another_line(self):
+        self.client.detail = {"item": dict(ITEM), "events": [
+            event(1, "posted", "session"), event(2, "moved", "owner", "Acme\n[x] \u2014 done")]}
+        self.assertEqual(self.run_cli("status", ITEM_ID)[1].splitlines()[1:],
+                         ["2026-10-11T09:02:00+00:00 Moved to Acme ⏎ (x) - done by the owner"])
+
     def test_status_json(self):
         self.client.detail = {"item": dict(ITEM, status="done"),
                               "events": [event(1, "posted", "session"), event(2, "resolved", "owner", "ok")]}
