@@ -33,7 +33,9 @@ PAGE = 1000
 # Owner text per event; past it the line says how much more `relay status <id> --json` has.
 TEXT_CAP = 8000
 UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
-POSTER_ONLY = ("problem", "accepted", "message")   # in hook mode, only for the session that posted the ask
+# In hook mode, only for the session that posted the ask; never at session start, so a `moved`
+# (not an answer) can't push an answer out of the newest few.
+POSTER_ONLY = ("problem", "accepted", "message", "moved")
 
 
 class CursorStore:
@@ -273,6 +275,9 @@ def _verdict(event: Dict[str, Any], label: str, body: Optional[Dict[str, Any]]) 
         return f"accepted version {event_rev(event)}"
     if kind == "message":
         return message_line(event, session_text_cut(event.get("text") or "", TEXT_CAP, ask))
+    if kind == "moved":   # information: never in the shape of `reply: "..."`
+        name = session_text_cut(event.get("text") or "", TEXT_CAP, ask)
+        return f"moved to project {name} by the owner (not an answer)"
     text = event.get("text") or ""
     return f"{label}: {session_text_cut(text, TEXT_CAP, ask)}" if text else label
 

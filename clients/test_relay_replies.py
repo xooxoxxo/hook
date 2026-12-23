@@ -262,11 +262,26 @@ class SessionLinesTest(unittest.TestCase):
         self.queue.add(ask_id, "problem", "owner", json.dumps({"id": "s3", "step": "3", "note": note}))
         self.queue.log[-1]["rev"] = rev
 
-    def test_a_move_prints_as_moved_not_as_an_answer(self):
+    def test_a_move_prints_as_information_not_as_an_answer(self):
         self.replies()
-        self.queue.add(A, "moved", "owner", "Fish Pond")
+        self.queue.add(A, "moved", "owner", "Done")
         (line,) = self.replies().splitlines()
-        self.assertTrue(line.endswith('\u2014 moved: "Fish Pond"'), line)
+        self.assertTrue(line.endswith('\u2014 moved to project "Done" by the owner (not an answer)'), line)
+
+    def test_the_hook_shows_a_move_only_to_the_session_that_posted_the_ask(self):
+        self.own(A, "s1")
+        self.replies(hook=True, session_id="s1")
+        self.queue.add(A, "moved", "owner", "Fish Pond")
+        self.assertIn('moved to project "Fish Pond"', self.replies(hook=True, session_id="s1"))
+        self.assertEqual(self.replies(hook=True, session_id="s2"), "")
+
+    def test_moves_never_push_answers_out_of_session_start(self):
+        self.queue.add(A, "reply", "owner", "use staging")
+        for _ in range(rr.RECENT_LIMIT + 1):
+            self.queue.add(A, "moved", "owner", "Fish Pond")
+        lines, _ = rr.recent(self.queue, now=datetime.datetime(2026, 10, 11, 10, tzinfo=datetime.timezone.utc))
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn('reply: "use staging"', lines[0])
 
     def test_a_title_cant_add_a_second_verdict(self):
         self.queue.items[A]["title"] = "x \u2014 done: "
