@@ -25,6 +25,7 @@ Hook reads `~/.config/relay/config.json`, and Settings edits it. `$RELAY_CONFIG`
 | `sidebarDisplay` | display UUID string | none | The display the panel is pinned to. Dragging the panel sets it, and `sidebarEdge` too. While that display is disconnected, the main display is used. Delete the key to go back to the main display |
 | `afterClose` | `"next"` \| `"queue"` | `"next"` | After Done or Skip: open the next ask, or go back to the queue with the next row selected. Any other value means `"next"` |
 | `tinyAnimations` | bool | true | Settings › Panel › Tiny Animations: the fisherman scene at the top of the queue moves a little. `false` keeps it still. With Reduce Motion on in System Settings › Accessibility, it stays still either way |
+| `closedStepCount` | bool | true | Settings › Panel › Step count on closed steps: a closed step box shows how many of its steps are done, such as `2 / 4`, with marks under it. `false` hides them on closed boxes only. An open box keeps its count. Any other value means `true` |
 | `mailboxUpdateCommand` | string | none | Advanced override. When set, **Update Pond…** runs this command in your configured terminal. For a managed Pond with no override, Settings runs the bundled `hook pond update`. |
 | `pondSSHHost` | string | none | SSH host or alias used by the bundled installer. Set by `hook pond install` after the host and HTTPS route pass verification. |
 | `pondFolder` | string | none | Managed directory on the SSH host. The installer defaults to `~/pond`. See [Run your own Pond](run-your-own-pond.md). |
