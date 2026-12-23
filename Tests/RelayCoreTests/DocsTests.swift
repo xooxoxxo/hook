@@ -15,7 +15,8 @@ import Testing
     /// `onboarding` is the installer's one-shot flag, not a setting.
     private static let undocumentedKeys: Set<String> = ["onboarding"]
     /// Keys the app reads that these sources predate; the app's own DocsTests checks them.
-    private static let documentedAhead: Set<String> = ["tinyAnimations", "weatherMode", "weatherPlace", "warningRegion", "closedStepCount"]
+    private static let documentedAhead: Set<String> = ["tinyAnimations", "weatherMode", "weatherPlace", "warningRegion", "closedStepCount",
+                                                         "catchEffects"]
 
     @Test func everyConfigKeyHasARowInConfigurationMd() throws {
         let doc = try Self.read("docs/configuration.md")
