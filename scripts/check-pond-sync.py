@@ -49,6 +49,7 @@ SHARED = (
     "data/brief-vectors.json",
     "data/fields-vectors.json",
     "data/board-vectors.json",
+    "data/project-fold-vectors.json",
     "wire/board-wire-vectors.json",
     "wire/append-wire-vectors.json",
     "wire/doc-wire-vectors.json",
