@@ -20,7 +20,7 @@ It exits 1 and names the file when a copy differs, when a file here is not in th
 
 ## The Pond's copies
 
-Most vectors are recorded from the Pond, in the public [Pond repo](https://github.com/xooxoxxo/pond). Its generators are `mailbox/tests/gen_*.py`, and it keeps its own copy of each file it generates in `mailbox/tests/`, under the file's basename. The 26 manifest paths in `SHARED` in `scripts/check-pond-sync.py` must hold the same bytes in both repos. `POND_ONLY` lists the vector files only the Pond's tests read. The Pond runs the same check as `mailbox/tests/conformance_sync.py`, with the same two lists.
+Most vectors are recorded from the Pond, in the public [Pond repo](https://github.com/xooxoxxo/pond). Its generators are `mailbox/tests/gen_*.py`, and it keeps its own copy of each file it generates in `mailbox/tests/`, under the file's basename. The 29 manifest paths in `SHARED` in `scripts/check-pond-sync.py` must hold the same bytes in both repos. `POND_ONLY` lists the vector files only the Pond's tests read. The Pond runs the same check as `mailbox/tests/conformance_sync.py`, with the same two lists.
 
 ```bash
 python3 scripts/check-pond-sync.py --pond ../pond
@@ -34,7 +34,7 @@ To change a shared fixture:
 
 1. In a Pond branch, change the generator, run it, and commit the new files in `mailbox/tests/`.
 2. In a Hook branch, copy each changed file to its path here and over its `copies`, and run `python3 scripts/check-conformance.py`.
-3. Before moving either pin, compare the two PR head commits: check out both, then run `python3 scripts/check-pond-sync.py --pond <Pond checkout>` here and `python3 mailbox/tests/conformance_sync.py --hook <Hook checkout>/conformance` in the Pond. Both must report 28 matching files.
+3. Before moving either pin, compare the two PR head commits: check out both, then run `python3 scripts/check-pond-sync.py --pond <Pond checkout>` here and `python3 mailbox/tests/conformance_sync.py --hook <Hook checkout>/conformance` in the Pond. Both must report 29 matching files.
 4. In the same two PRs, set each pin to the other PR's commit that holds the new fixtures: `POND_REF` here, `HOOK_REF` in the Pond. It need not be the latest head, because the check reads only the fixture files. Commit the fixtures first and the pin after, so each CI checks against the other's candidate. Write both commits in both PR descriptions. Don't force-push a PR whose commit the other repo pins; if you must, update that pin.
 5. After both merge, move each pin to the other repo's merged commit (for a squash or merge commit, the commit on `main`) and check again.
 
@@ -196,3 +196,9 @@ The Swift core has no unknown-key check yet, so those cases, and the cases there
 `data/doc-vectors.json` has the shape of `instructable-vectors.json`: each case is `{name, kind: "instructable", input, valid, errors, cleaned, pyBytes}`, for a `doc` on a step, a sub-step, a link and in the places it may not go. `errors` are in the Pond's order.
 
 `wire/doc-wire-vectors.json` runs in order against one fresh Pond, as a session and a reader see it. Its cases differ from the transcript format above: `request.token` is true for the Pond token and false for none (no case uses the owner key), and `response.headers` holds `Content-Type`, plus `Cache-Control` and `X-Content-Type-Options` where the Pond sends them. A document read answers text, not JSON: `body` is the text and `bodyBase64` its exact bytes. The file's `format` key says the rest.
+
+## Projects
+
+`wire/projects-wire-vectors.json` covers projects on the Pond (the `projects` feature, Pond 1.19.0), recorded from the Pond's `gen_projects_wire.py`. It runs in order against one fresh Pond, and its cases differ from the transcript format above: each is `{name, kind, request: {method, path, body}, status, body}`, with no `note`, `binds` or `format` key. Every request sends the Pond token and `X-Hook-Protocol: 6`, and every one but the `owner key required` case also sends an approved owner key. Ask ids in paths and bodies are the Pond's own fixed ids, so nothing is bound. In bodies every timestamp is `{time}`, except a revision's `at`. `kind` is `ask` (an answer whose item carries `projectRef`: after a rename, a merge and a move, and a detail with a `moved` event), `projects` (the listing, from `GET /projects` and from a rename or a merge) or `error` (invalid name, a secret-like name, name in use, project changed, ask is closed, owner key required).
+
+`data/project-fold-vectors.json` covers how project names are folded, keyed and compared (the same feature), recorded from the Pond. Each case has a `name` and a `kind`: a `key` case is `{input, key}`, the folded form of a name; a `slug` case is `{input, slug}`, the project key made from it; a `similar` case is `{a, b, why}`, what makes two names alike enough to suggest a merge. `slug` and `similar` cases carry `"clients": ["pond"]`, so a client runs only the `key` cases.

@@ -279,6 +279,22 @@
         "server"
       ],
       "copies": []
+    },
+    {
+      "path": "data/project-fold-vectors.json",
+      "pond": "1.19.0",
+      "feature": "projects",
+      "roles": ["reader", "server"],
+      "kinds": {"key": ["reader", "server"], "slug": ["server"], "similar": ["server"]},
+      "copies": []
+    },
+    {
+      "path": "wire/projects-wire-vectors.json",
+      "pond": "1.19.0",
+      "feature": "projects",
+      "roles": ["reader", "actor", "server"],
+      "kinds": {"ask": ["reader", "server"], "projects": ["reader", "server"], "error": ["reader", "actor", "server"]},
+      "copies": []
     }
   ]
 }
