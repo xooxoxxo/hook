@@ -177,7 +177,7 @@ hook pond update
 hook pond rollback
 ```
 
-Status reports the installed version, index digest, platform, health, admission mode, Telegram setting, last snapshot and operation. After the first claim, status also checks the enrolled credential on this Mac. A missing or revoked credential reports degraded status. Use `--json` for machine-readable output. In Hook’s Queue settings, a managed installation uses the bundled updater. An existing advanced update command takes precedence until you clear it.
+Status reports the installed version, index digest, platform, health, admission mode, Telegram setting, last snapshot and operation. After the first claim, status also checks the enrolled credential on this Mac. A missing or revoked credential reports degraded status. Use `--json` for machine-readable output. In Hook’s Queue settings, a managed installation uses the bundled updater. An existing advanced update command takes precedence until you clear it. From Hook 0.22.0, Hook asks which of the two to use.
 
 Update verifies and pulls the candidate before stopping the serving process. It snapshots the queue and credentials and probes a working copy with external writes held. A failed check before commit restores the previous verified service. If SSH disconnects, reconnect and run status. A detached operation can finish on the host. If the host itself restarted, rerun the interrupted command to recover.
 
