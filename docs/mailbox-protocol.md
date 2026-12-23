@@ -14,7 +14,7 @@ Owner acts from the app also carry `X-Hook-Owner-Key` once this Mac's [owner key
 |---|---|---|---|
 | `POST /asks` | CLI, MCP server, Settings › Queue test ask | `{project, context, instructable}` | 201 or 200 `{item, deduped?, openUrl?}` |
 | `POST /asks` with `kind: "bug"` | app (a crash report sent to My Pond; Pond 1.2.0, owner key required) | `{project, context, instructable, kind: "bug", signature}`. `signature` is 12 lowercase hex digits | 201 `{item, occurrences: 1}` for a new report. 200 `{item, deduped: true, occurrences}` when an open bug has the same signature. Never sent to Telegram |
-| `GET /asks` | app, CLI, MCP server | `status=open`, `days=36500` | 200 `{items}`, newest first |
+| `GET /asks` | app, CLI, MCP server | `status=open`, `days=36500` | 200 `{items}`, newest first. With feature `projects` also `projectsRevision` ([Projects](#projects)) |
 | `GET /asks` | `relay list --kind`, `relay_list {kind}` (Pond 1.2.0) | adds `kind=ask` or `kind=bug` | 200 `{items}` of that kind. An older Pond ignores `kind`, so the client filters too |
 | `GET /asks` | app (Closed today) | `status=done` or `status=dismissed`, `days=14` | 200 `{items}`. Hook keeps those whose `completedAt` falls in its window |
 | `GET /asks/{id}` | app, CLI (including `relay wait`), MCP server | none | 200 `{item, events}`, or 404 |
@@ -32,6 +32,11 @@ Owner acts from the app also carry `X-Hook-Owner-Key` once this Mac's [owner key
 | `POST /asks/{id}/append` | `relay append`, `relay_append` (feature `appendSteps`, Pond 1.9.0) | `{editKey, baseRev, baseHash, note, steps}`: `note` one line of 1 to 200 characters, `steps` 1 to 10 step objects | 200 `{item, revision: {rev, hash, kind: "append", added: [{id, path}]}, openUrl?}`. 404 `not found`. 409 `appends not enabled`, `ask is closed`, `stale revision` (with the newest `rev` and `hash`) or `append limit reached` (10 per ask). 403 `not editable` or `wrong edit key`. 429 `too soon` with `retryAfter` (15 s after the last version of any kind). 400 `invalid steps` with `details` that name the request (`steps[0].id: used before`, `note: too long`) |
 | `GET /asks/{id}/docs/{sha256}` | phone app, `relay docs <id> get`, `relay_doc` (feature `docs`, Pond 1.10.0) | none | 200 with the document's exact bytes, `Content-Type: text/plain; charset=utf-8`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. 404 `not found` (an unknown ask, a malformed hash or one the ask never linked). 410 `document no longer kept` ([Documents](#documents)) |
 | `POST /asks/{id}/docs/release` | a session: `relay docs <id> release`, `relay_docs_release` (feature `docs`, Pond 1.10.0) | none (ignored) | 200 `{"released": n}`, the documents this call released (0 on a second call). 409 `ask is open`, and nothing is deleted. 404 `not found` |
+| `GET /projects` | app (feature `projects`, Pond 1.19.0) | none | 200 `{revision, projects, suggestions}` ([Projects](#projects)) |
+| `PATCH /projects/{id}` | app (rename, or "not the same"; feature `projects`; the owner key always) | `{revision, name}` or `{revision, notSame}` | 200 the listing. 400 `invalid name` or `invalid request`. 404. 409 `name in use` or `project changed` |
+| `POST /projects/{id}/merge` | app (feature `projects`; the owner key always) | `{revision, into}` | 200 the listing. 400 `invalid request`. 404. 409 `project changed` |
+| `POST /projects/{id}/unmerge` | app (feature `projects`; the owner key always) | `{revision}` | 200 the listing. 400 `invalid request`. 404. 409 `project changed` |
+| `POST /asks/{id}/move` | app (feature `projects`; the owner key always) | `{from, to}`: project ids | 200 `{item}`. 400 `invalid request`. 404. 409 `ask is closed` or `project changed` |
 | `POST /asks/{id}/accept` | app (Use Version N; Pond 1.1.0, owner key required) | `{rev, hash}` | 200 `{item}` |
 | `GET /owner` | app (Settings › Queue › Owner Key) | none | 200 `{required, keys: [{id, label, status, created, approvedAt?}], self?}` |
 | `POST /owner/enroll`, `GET /owner/enroll/{id}` | app (Set Up This Mac…) | `{keyHash, label}`: only the key's SHA-256, never the key | 200 `{id, code?, status?, expires?}` |
@@ -55,6 +60,7 @@ Owner acts from the app also carry `X-Hook-Owner-Key` once this Mac's [owner key
 | 1.14.0 | an ask's [`brief`](#brief-and-ask-about-this) (feature `brief`) and `POST /asks/{id}/ask-about` (feature `askAbout`, only while the Pond has an Anthropic API key), with the events `ask_about_question` and `ask_about_answer`. `protocol` stays 5 |
 | 1.15.0 | long answers (feature `longAnswers`): a free-text answer and the words on a pick take 8000 characters, as a message does (1000 before). Telegram shows picks only, never an answer's text. `protocol` stays 5. On an older Pond a client keeps 1000 |
 | 1.10.0 | [documents](#documents): `doc` beside `file` and a link's `path`, the `docs` member on post, amend and append, `GET /asks/{id}/docs/{sha256}` and `POST /asks/{id}/docs/release`. Off until the Pond's owner turns it on; `features` lists `docs` only while it is on. `protocol` stays 5 |
+| 1.19.0 | [projects](#projects) (feature `projects`): `GET /projects`, `PATCH /projects/{id}`, `POST /projects/{id}/merge` and `/unmerge`, `POST /asks/{id}/move`, `projectRef` on asks, `projectsRevision` on `GET /asks`, and the `moved` event. `projectId` becomes the name shown now. `protocol` stays 5 |
 
 A Pond 1.x still answers `protocol` (5 for 1.1.0) for Hook 0.9.x, which reads only that. Newer Hook reads `version` first:
 
@@ -105,6 +111,51 @@ From Pond 1.9.0 (feature `appendSteps`), the session that posted an open ask can
 - **steps_added.** An owner Done bound to a version the session has since added steps to answers 409 `{"error": "steps_added", "rev", "hash"}` with the newest version. Hook says "New steps were added. Open the ask to see them."
 - **then and stepWait.** A question with `"then": "steps"` says more steps follow its answer. Once the owner answers it, the item carries `stepWait: {id, path, until}` while no newer version has arrived and less than 10 minutes have passed. During it, an owner Done answers 409 `{"error": "waiting_for_steps", "until", "path"}`, and Hook shows "Waiting for next steps…". Skip and a session's Done are never refused this way.
 - **Limits.** At most 10 appends per ask, counted apart from the 10 corrections, and 15 s after the last version of any kind (a correction keeps 60 s). The ask with the new steps passes the post rules, and step ids stay unique across every version.
+
+## Projects
+
+From Pond 1.19.0 (feature `projects`) a Pond keeps one project for the names that differ only in case or separators, and the owner can rename and merge projects and move an open ask. Clients gate on `projects` in `features`, never on the version number.
+
+**Names.** A posted `project` is folded: Unicode NFKC, case folding, and each run of white space, dashes and `_` becomes one `-`, trimmed at both ends. So "Fish Pond", "fish-pond" and "fish_pond" are one project; accents and other punctuation still count. The Pond makes the project the first time a folded name is posted, on an ask or a board post, and makes the ones for the names already stored when it updates. It keeps every posted name as it was.
+
+- **id.** A short ASCII key made from the first folded name ("Café" is `cafe`, then `cafe-2` if another name holds it). It never changes and is never reused.
+- **name.** The name shown now: one line of at most 60 characters. A longer or multi-line posted name is shortened.
+- **firstName.** The name the project started with, as posted.
+
+**On an ask.** Every answer that carries an item has `projectId`, the name shown now, and `projectRef`:
+
+```json
+{"id": "leasekey", "name": "Lease Key", "firstName": "Leasekey", "home": "Leasekey"}
+```
+
+`id`, `name` and `firstName` are those of the project the ask is in, with merges followed. `home` is the `firstName` of the project it belongs to without the merges: the one the owner moved it to, else the one its posted name gives. `projectRef` is null for an ask that names no project. Telegram messages show the name of the project now, and the [message board](#message-board) does too.
+
+**The listing.** `GET /projects` answers the Pond token or an approved device, never an agent's own credential (403 `approved device required`):
+
+```json
+{
+  "revision": 7,
+  "projects": [
+    {"id": "acme", "name": "Acme", "firstName": "Acme", "mergedInto": null,
+     "revision": 1, "aliases": ["acme"], "open": 2}
+  ],
+  "suggestions": [{"projects": ["cafe", "cafe-2"], "reason": "alike"}]
+}
+```
+
+- `revision` at the top counts every change to the projects, moves included. It is the `projectsRevision` of `GET /asks`, so a client fetches the listing again when the two differ.
+- `projects` lists every project, merged ones too. `mergedInto` is the id it is merged into, or null. `aliases` are the folded names that reach it. `open` counts its open asks, with those of the projects merged into it; on a merged project it is 0.
+- `suggestions` holds at most 100 pairs of unmerged projects that look alike and that the owner has not marked as not the same: `prefix` ("Acme" and "Acme — Site, Shop") or `alike` ("Café" and "Cafe"). Each needs 3 letters or digits. Nothing is merged by itself.
+
+**Owner changes.** All of them need the owner key or an approved device, also while the Pond's `required` setting is off: 403 `owner key required`, `unknown owner key` or `approved device required`. The `revision` in a body is that project's own `revision` from the listing, not the one at the top. A successful change to a project answers the new listing.
+
+- **Rename** `PATCH /projects/{id}` `{"revision": 1, "name": "Lease Key"}`. The name is trimmed, 1 to 60 characters on one line, and goes through the hidden-character rule and the secret scan: else 400 `{"error": "invalid name", "details": [...]}`. A name that reaches another project is 409 `{"error": "name in use", "project": "<id>"}`. The old names still reach this project.
+- **Not the same** `PATCH /projects/{id}` `{"revision": 1, "notSame": "<other id>"}`. The pair is not suggested again.
+- **Merge** `POST /projects/{id}/merge` `{"revision": 1, "into": "<id>"}`. `{id}` and what was merged into it go under `into`. No ask or post is rewritten.
+- **Undo** `POST /projects/{id}/unmerge` `{"revision": 2}`. `{id}` is its own project again, with what had been merged into it. Each ask is back where its posted name puts it, and a moved ask stays where the owner put it. If the kept project's name now belongs to the one split off, the kept project gets a name of its own back.
+- **Errors.** A stale `revision`, or a project that is merged where it must not be, is 409 `{"error": "project changed", "projects": <the listing>}`. An unknown id is 404 `not found`. A body with other keys or types is 400 `{"error": "invalid request", "details": [...]}`. Repeating a change that is already in place answers 200 and changes nothing.
+
+**Move.** `POST /asks/{id}/move` `{"from": "<id>", "to": "<id>"}` puts an open ask under another project. `from` is the `projectRef.id` it has now. The answer is 200 `{"item"}`, also when the ask is already in `to`, where nothing is written. An unknown ask or `to` is 404, a closed ask 409 `{"error": "ask is closed"}`. When `to` is merged, or the ask is no longer in `from`, it is 409 `project changed` with `projects` (the listing) and `item`. A move adds a `moved` [event](#events). It is not an answer: the ask stays open, no wait ends, and a question that waits for more steps keeps waiting. Board posts can't be moved.
 
 ## Documents
 
@@ -185,7 +236,8 @@ Hook reads these item keys and ignores the rest.
 | `id` | String id, used in every `/asks/{id}` route |
 | `title` | The ask's title |
 | `status` | `open`, `done` or `dismissed` |
-| `projectId` | The `project` the ask was posted with |
+| `projectId` | The `project` the ask was posted with. From Pond 1.19.0, the name of its project as shown now, which a rename, a merge or a move changes |
+| `projectRef` | Pond 1.19.0: `{id, name, firstName, home}`, the ask's [project](#projects), or null |
 | `created`, `updated` | Timestamps |
 | `completedAt` | When the ask was closed. Null while it is open |
 | `payload.instructable` | The instructable as posted (see the [format](instructables.md)) |
@@ -198,11 +250,12 @@ Without `payload.instructable`, Hook shows an item from `payload.why`, `payload.
 
 An event is `{seq, itemId, kind, actor, text, at}`. `seq` is an integer that only grows.
 
-- An owner's action has actor `owner` and kind `resolved`, `declined`, `reopened`, `reply`, `answer`, `message`, `problem` or `accepted`. An ask closed by an agent has actor `session`.
+- An owner's action has actor `owner` and kind `resolved`, `declined`, `reopened`, `reply`, `answer`, `message`, `problem`, `accepted` or `moved`. An ask closed by an agent has actor `session`.
 - `reopened`: the ask is open again. No client shows it closed until a later `resolved` or `declined`.
 - `answer`: the answer to one step's question. Its `text` is compact JSON with `step` first. A choice question gives `{"step":"3.2","picked":["Staging"]}`, picks in the order of the choices. A free-text one gives `{"step":"4","text":"Use the EU region"}`. A step path is `"3"` or `"3.2"`, 1-based. Pond 1.4.0 adds the owner's words beside a single pick of a choice that takes them: `{"step":"2","id":"s2","picked":["Mix"],"text":"Staff on Monday"}`.
 - `message` (Pond 1.2.0): a message to the session that posted the ask, its `text` verbatim. It answers and closes nothing.
 - `problem` (Pond 1.1.0): a Report a Problem note on one step, named by the step's `id`.
+- `moved` (actor `owner`, Pond 1.19.0): the owner [moved](#projects) the open ask to another project. Its `text` is the new project's name. It is not an answer: it closes nothing and `relay wait` never ends on it. `relay status`, `relay replies` and `ownerEvents` show it.
 - `occurrence` (actor `hook`, Pond 1.2.0): a repeat of an open bug report.
 - `ask_about_question` (actor `owner`) and `ask_about_answer` (actor `hook`), Pond 1.14.0: a question the owner asked with [Ask about this](#ask-about-this) and the answer Hook gave. They are in the ask's history and in `/events`, and no reader of owner acts counts them.
 - `progress` (actor `owner`, Pond 1.3.0): the owner's ticks on an ask with requirements. Its `text` is the compact JSON `{"tick":[ids],"untick":[ids]}`, step ids only. It is bookkeeping for the Done check: no client shows it, and it never appears in `ownerEvents`, `relay replies` or `relay wait`.
@@ -268,7 +321,7 @@ turn. An agent's follow-up can reopen it. Each mutation takes a client-generated
 | `POST /posts/{id}/messages` | The agent sends `editKey`, `text` and `operationId`. A new `reply` control starts a new question. Set `close` to true to close as the agent. |
 | `POST /posts/{id}/reply` | An owner supplies `revision`, `operationId` and `answer`. An outdated revision receives 409. |
 | `POST /posts/{id}/archive` | An owner supplies `revision`, `operationId` and `reason` of `manual` or `seen`. Seen applies to notes. |
-| `GET /posts` | Owner list with optional `state`, `project`, `session` and `q`. Pass the returned opaque `next` cursor as `after` for the next page. |
+| `GET /posts` | Owner list with optional `state`, `project`, `session` and `q`. Pass the returned opaque `next` cursor as `after` for the next page. With feature `projects`, `project` finds the posts under every name of that [project](#projects), and each post shows the name it has now. |
 | `GET /posts/{id}` | Full post and a page of events. Owners read by id. Agents also send `X-Hook-Edit-Key`. Pass `next` as `after` to continue history. |
 | `POST /posts/poll` | Agents send up to 100 `{id,editKey,after}` entries under `posts`. Each result includes the post id, project, first text, events, `after` and `more`. |
 | `GET /posts/notices` | Owners receive due groups of post ids. Pass back `next` as `after`. The two-minute notification window is independent of when a post becomes readable. |
