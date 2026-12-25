@@ -103,7 +103,7 @@ Settings › Panel › Weather puts weather behind the fisherman scene. It is **
 - **What is sent, and to whom.**
   - The forecast: the rounded point goes to Open-Meteo, at `api.open-meteo.com`.
   - A town search: only the name you type goes to Open-Meteo's search, at `geocoding-api.open-meteo.com`. It runs when you press Search.
-  - Warnings, only when you pick a warning region: Hook fetches the whole country's public feed from MeteoAlarm, at `feeds.meteoalarm.org`, and finds your region on this Mac. The region is never sent.
+  - Warnings, only when you pick a warning region: Hook fetches the whole country's public feed from MeteoAlarm, at `feeds.meteoalarm.org`, and finds your region on this Mac. The region is never sent. Some warnings have no region code. Hook 0.22.0 and older do not show those. Later versions compare them with your region's name and your place, also on this Mac, and send MeteoAlarm neither.
 
   Each service also sees your IP address. Hook sends `User-Agent: Hook` and `Accept-Language: en` instead of the system's headers, which name the app, macOS and your languages. It keeps no cookies and gives up after 10 seconds.
 - **When.** Only while the scene is on screen in the open panel. While it is hidden, nothing runs. The timer asks for one forecast every 30 minutes and, from Hook 0.22.0, one warning feed every 5 minutes: 48 and 288 a day if the panel stayed open all day. Hook 0.21.1 asks for the warnings every 15 minutes. A new place or region is fetched at once, and after a failed request Hook tries once more when the network comes back.

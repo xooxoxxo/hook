@@ -3,6 +3,15 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Fixed
+
+- **Weather warnings that have no region code now show**, such as coastal warnings for France. Hook finds them by the name of your region, or by their drawn area when it touches the square of about 10 km around your place. If you choose another place in the same region, Hook fetches the warnings again at once.
+
+<!-- hook:pond=^1.1.0 -->
+<!-- hook:mailbox-protocol=5 -->
+
 ## [0.22.0] - 2026-12-24
 
 **Update Hook on every Mac before you update any Pond to 1.19.0.** From that version on, a Pond keeps the names of your projects. An older Hook still works with it, but does not group your asks by project.
