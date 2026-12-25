@@ -45,8 +45,10 @@ let mailboxIdentity = SourceIdentity(
     key: "mailbox:mailbox.example#personal",
     mailbox: MailboxSettings(url: URL(string: "https://mailbox.example")!, tokenFile: "/tmp/relay-example-token", context: "personal"))
 
-/// Polls `condition` every 10 ms for up to `seconds` (2 s by default).
-@MainActor func eventually(seconds: Int = 2, _ condition: @MainActor () async -> Bool) async -> Bool {
+/// Polls `condition` every 10 ms for up to `seconds` and returns as soon as it holds.
+/// The 20 s default is long enough for a busy CI runner; a passing check still returns at
+/// once. Don't use it to show that something never happens: that would wait the full time.
+@MainActor func eventually(seconds: Int = 20, _ condition: @MainActor () async -> Bool) async -> Bool {
     let end = ContinuousClock.now + .seconds(seconds)
     while ContinuousClock.now < end {
         if await condition() { return true }

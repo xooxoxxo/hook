@@ -184,7 +184,7 @@ private let three = [item("a", urgency: "now", created: stamp(minutesAgo: 10), s
         #expect(store.queue.content == .loading(stillTrying: false))
         // The timer's task needs the main actor, which the parallel rendering suites keep busy
         // for seconds at a time; wait on the flip itself, with room for that.
-        #expect(await eventually(seconds: 15) { store.queue.content == .loading(stillTrying: true) })
+        #expect(await eventually { store.queue.content == .loading(stillTrying: true) })
         #expect(store.stateTick >= 1)
         store.swap(to: nil, identity: localIdentity, pollSeconds: 3600)
     }
