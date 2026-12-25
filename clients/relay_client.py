@@ -88,9 +88,10 @@ _ASK_ID = re.compile(r"[0-9A-Za-z][0-9A-Za-z-]{0,63}")
 
 # Owner event kinds as the CLI and the hook print them.
 OWNER_LABELS = {"resolved": "done", "declined": "skipped", "reply": "reply", "reopened": "reopened",
-                "problem": "problem", "accepted": "accepted", "message": "message"}
+                "problem": "problem", "accepted": "accepted", "message": "message", "moved": "moved"}
 # The owner events a session reads (status --json and relay_status ownerEvents). Pond 1.3.0's
 # `progress` events (the owner's ticks, ids only) are bookkeeping for the Done gate, never an act.
+# `moved` (feature `projects`; its text is the new project's name) is in it, but is never an answer.
 OWNER_EVENT_KINDS = tuple(OWNER_LABELS) + ("answer",)
 # `list(kind=)`: plain asks, or the bug reports Hook files on a Pond 1.2.0 or later.
 LIST_KINDS = ("ask", "bug")

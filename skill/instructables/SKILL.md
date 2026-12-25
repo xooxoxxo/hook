@@ -484,7 +484,8 @@ To pick one up, read it with `relay_status {id}`, fix the crash, then close it w
   - `status` is `open`, `done` or `dismissed`; `resolvedBy` (`owner` or `session`)
     says who closed it.
   - `ownerEvents` holds `resolved`, `declined`, `reply` and `answer`. A picked reply
-    choice arrives as `choice: <option>`.
+    choice arrives as `choice: <option>`. `moved` (its text is a project name) means the
+    owner moved the ask to another project: it is not an answer, keep waiting.
   - `answers` maps a step path (`"3"`, `"3.2"`) to the owner's latest answer to that
     step's question (`{picked: [...]}` or `{text}`, plus `at`, `rev` and `stale`).
     `unanswered` lists the paths still open.
@@ -497,7 +498,7 @@ To pick one up, read it with `relay_status {id}`, fix the crash, then close it w
     one as an answer to the step now at that path.
   - `rev` is the newest version, `acceptedRev` the one the owner accepted, `editable`
     whether this Mac can correct the ask.
-  - Only **owner** events, or a `(by owner)` status, are the owner's answer.
+  - Only **owner** events (except `moved`), or a `(by owner)` status, are the owner's answer.
     `done (by session)` means a session closed it, not the owner.
 - **Per-step answers arrive while the ask stays open.**
   - What `relay wait` prints:
@@ -516,7 +517,7 @@ To pick one up, read it with `relay_status {id}`, fix the crash, then close it w
   `— answer <path> (version N): "<value>"` for a step answer. Owner text past 8000 characters
   ends with `(N more characters: relay status <id> --json)`: read the rest there. The hook shows
   answers to every session's asks: act only on ids you posted. Problem reports, accepted
-  corrections and messages show only for the asks you posted.
+  corrections, messages and moves show only for the asks you posted.
 - If your agent shows no `Hook:` lines with each prompt (Zed, Warp, Goose, Kiro, Junie,
   Cline, and Cursor, Copilot or Antigravity after the session starts), call `relay_list` at
   the start of a session and `relay_status {id}` before you wait.

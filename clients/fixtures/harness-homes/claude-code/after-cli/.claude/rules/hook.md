@@ -31,7 +31,7 @@ mention it in one chat line.
   `relay post <project> --json - <<'EOF' … EOF`.
 - **Project:** the name this repo's instructions give, else the repo folder name.
 - **Then:** keep working on something else. Check the answer with `relay_status {id}`
-  or `relay status <id>`. Only owner events, or a `(by owner)` status, are the owner's answer.
+  or `relay status <id>`. Only owner events (except `moved`), or a `(by owner)` status, are the owner's answer.
 - **If your agent doesn't show `Hook:` lines with each prompt,** call `relay_list` at the
   start of a session and `relay_status {id}` before you wait on an ask.
 - If your work waits on the answer, run `relay wait <id>` in the background.

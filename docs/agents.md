@@ -219,6 +219,10 @@ These need Pond 1.2.0 or newer.
 
 Reopen adds a `reopened` owner event to `relay status`, `replies`, `wait` and `relay_status`. The ask counts as open until a later Done or Skip.
 
+## Moved asks
+
+On a Pond with the `projects` feature the owner can move an open ask to another project. `relay status`, `relay replies` and `relay_status` show a `moved` owner event with the project's name. It is not an answer: the ask stays open and `relay wait` keeps waiting. The replies hook shows it only to the session that posted the ask.
+
 ## Short messages from an unattended session
 
 Use `hook say demo --yesno "Should I keep the draft?"` or MCP `hook_say` on a

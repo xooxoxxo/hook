@@ -32,6 +32,8 @@ The body format and the `project` rule are in [Instructable format](instructable
 
 This Mac's queue takes no requirements before Done (Pond 1.3.0's `required` step key and `done` list). `relay post` and `relay_post` refuse them before posting: "Hook's This Mac queue (Pond 1.0.0) can't take `required` yet." `POST /asks` answers 400 `invalid instructable` for either one, as an unknown key. Post without them, and say in the step's `warning` that it must be done before Done.
 
+This Mac's queue has no projects (the Pond's `projects` feature): no `/projects` routes, no `POST /asks/{id}/move`, no `projectRef` on an item and no `moved` event. `projectId` is the `project` as it was posted.
+
 ## Owner answers
 
 Only the app records owner answers: replies, Done and Skip, and answers to step questions. The API has no reply or answers route and refuses actor `owner`. `GET /asks/{id}` and `GET /events` include the app's `answer` events (shape in [Pond protocol](mailbox-protocol.md#events)).

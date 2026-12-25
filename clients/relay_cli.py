@@ -272,6 +272,9 @@ def format_status(detail: dict) -> list:
         if event.get("kind") == "message" and not is_verified(event):
             lines.append(f"{at} {UNVERIFIED_MESSAGE}: {session_text_cut(event.get('text') or '', OWNER_TEXT_CAP, ask)}")
             continue
+        if event.get("kind") == "moved":
+            lines.append(f"{at} Moved to {session_label(event.get('text') or '?', 60)} by the owner")
+            continue
         label = OWNER_LABELS.get(event.get("kind"))
         if label is None:
             continue

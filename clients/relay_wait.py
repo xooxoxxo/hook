@@ -30,6 +30,7 @@ MIN_INTERVAL_S = 1.0
 TIMEOUT_EXIT = 3
 SETTLE_S = 10.0                   # after an answer, wait this long for the next one
 SETTLE_INTERVAL_S = 2.0           # poll at least this often while settling
+# `moved` (the owner put the ask under another project) is left out: it is not an answer, so it never wakes.
 OWNER_KINDS = ("reply", "resolved", "declined", "reopened", "answer", "problem", "message")
 TEXT_CAP = 8000                   # owner text per event; past it the line names the rest
 

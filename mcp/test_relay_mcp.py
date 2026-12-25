@@ -960,6 +960,23 @@ class ResolvedByTest(unittest.TestCase):
         self.assertIsNone(result["resolvedBy"])
         self.assertEqual(result["ownerEvents"], [{"kind": "reply", "text": "ok", "at": "2026-10-11T09:00:02+00:00"}])
 
+    def test_status_lists_moved(self):
+        result = self.status("open", [event(1, "posted", "session"), event(2, "moved", "owner", "Fish Pond")])
+        self.assertEqual(result["ownerEvents"],
+                         [{"kind": "moved", "text": "Fish Pond", "at": "2026-10-11T09:00:02+00:00"}])
+        self.assertIsNone(result["resolvedBy"])
+        self.assertEqual(result["answers"], {})
+
+    def test_list_gives_the_project_name_shown(self):
+        item = {"id": ITEM_ID, "projectId": "Fish Pond", "title": "Check Node", "status": "open",
+                "projectRef": {"id": "fish-pond", "name": "Fish Pond", "firstName": "Acme", "home": "Acme"}}
+        self.assertEqual(relay_mcp._listed(item)["project"], "Fish Pond")
+
+    def test_descriptions_say_a_move_is_not_an_answer(self):
+        tool = next(t for t in relay_mcp.tool_list() if t["name"] == "relay_status")
+        self.assertIn("kind moved", tool["description"])
+        self.assertIn("not an answer", tool["description"])
+
     def test_answers_and_unanswered(self):
         from answers_fixture import answer, detail
         events = [event(1, "posted", "session"), answer(2, "3.2", ["Staging"]), answer(3, "4", text="EU"),
