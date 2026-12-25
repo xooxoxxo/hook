@@ -99,21 +99,21 @@ When you ask a question with **Ask about this**, your Pond sends the ask's text,
 
 Settings › Panel › Weather puts weather behind the fisherman scene. It is **Off** by default, and **Off** and **Random** send nothing. Random makes up its weather on this Mac from a seed made once per install. Only **Real** goes online.
 
-- **What is stored.** The place in [config.json](configuration.md) (`weatherPlace`): a name and a point rounded to 0.1°, about 10 km. A finer point is never stored or sent. **Use This Mac’s Location** asks Location Services for one fix, rounds it and saves it as "This Mac (≈10 km)". Nothing keeps watching the location, and the point is not looked up to find a town. The warning region (`warningRegion`) is a country, a region id and its name.
+- **What is stored.** The place in [config.json](configuration.md) (`weatherPlace`): a name and a point rounded to 0.1°, about 10 km. A finer point is never stored or sent. **Use This Mac’s Location** asks Location Services for one fix, rounds it and saves it as "This Mac (≈10 km)". Nothing keeps watching the location, and the point is not looked up to find a town. The warning region (`warningRegion`) is a country, a region id and its name. From Hook 0.22.0, a place from a town search also keeps its country code and its province or state.
 - **What is sent, and to whom.**
   - The forecast: the rounded point goes to Open-Meteo, at `api.open-meteo.com`.
   - A town search: only the name you type goes to Open-Meteo's search, at `geocoding-api.open-meteo.com`. It runs when you press Search.
   - Warnings, only when you pick a warning region: Hook fetches the whole country's public feed from MeteoAlarm, at `feeds.meteoalarm.org`, and finds your region on this Mac. The region is never sent.
 
   Each service also sees your IP address. Hook sends `User-Agent: Hook` and `Accept-Language: en` instead of the system's headers, which name the app, macOS and your languages. It keeps no cookies and gives up after 10 seconds.
-- **When.** Only while the scene is on screen in the open panel. While it is hidden, nothing runs. The timer asks for one forecast every 30 minutes and one warning feed every 15 minutes: 48 and 96 a day if the panel stayed open all day. A new place or region is fetched at once, and after a failed request Hook tries once more when the network comes back.
-- **The cache.** The last forecast and warnings, with their times, stay in Hook's preferences on this Mac (`weather.cache`). A new place or region drops the old one's data. The Random seed is kept there too (`weather.seed`).
+- **When.** Only while the scene is on screen in the open panel. While it is hidden, nothing runs. The timer asks for one forecast every 30 minutes and, from Hook 0.22.0, one warning feed every 5 minutes: 48 and 288 a day if the panel stayed open all day. Hook 0.21.1 asks for the warnings every 15 minutes. A new place or region is fetched at once, and after a failed request Hook tries once more when the network comes back.
+- **The cache.** The last forecast and warnings, with their times, stay in Hook's preferences on this Mac (`weather.cache`). From Hook 0.22.0, warnings fetched more than 10 minutes ago are not shown (in 0.21.1, an hour). A new place or region drops the old one's data. The Random seed is kept there too (`weather.seed`).
 - **Location permission.** macOS asks the first time you choose **Use This Mac’s Location**, with this text: "Hook uses your location once to show the weather outside in its scene. It keeps only a point rounded to about 10 km." If you say no, type a town instead.
 - **Links.** A warning's link and the credits open in your browser only when you click them.
 
 ### Credits
 
 - Weather data by [Open-Meteo.com](https://open-meteo.com/).
-- Warnings from [MeteoAlarm](https://meteoalarm.org/en/live/) (EUMETNET) and the national weather service that issued them, such as KNMI for the Netherlands. Hook reuses them under MeteoAlarm's terms: equivalent to CC BY 4.0, with extra conditions for redistribution.
+- Warnings from [MeteoAlarm](https://meteoalarm.org/en/live/) (EUMETNET) and the national weather service that issued them, such as KNMI for the Netherlands. Copyright © 2026 MeteoAlarm.Org. Hook reuses them under [MeteoAlarm's terms](https://meteoalarm.org/en/live/page/terms-and-conditions): equivalent to CC BY 4.0 ([licence](https://creativecommons.org/licenses/by/4.0/)), with extra conditions for redistribution. Hook shortens each warning and links to the original.
 
 > Time delays between this website and the www.meteoalarm.org website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to www.meteoalarm.org.

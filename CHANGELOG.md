@@ -3,6 +3,47 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
+## [0.22.0] - 2026-12-24
+
+**Update Hook on every Mac before you update any Pond to 1.19.0.** From that version on, a Pond keeps the names of your projects. An older Hook still works with it, but does not group your asks by project.
+
+### Added
+
+- **A new look for an open ask.** The title, the reason, the fish you get and your progress share one wooden board. A step with sub-steps is a wooden box, and the step you are on is one card. The board and each closed box show how many steps are done, such as 3/8, with a mark for each step or one bar when there are more than ten. The top bar shows the count too.
+- **Done plays the catch.** The fish of the ask flies into the bucket, and then the panel moves on. It takes 1.3 seconds. Any click or key skips it, and **Undo** or ⌘Z takes the Done back.
+- **Two settings for this in Settings › Panel.** **Catches and rewards** shows the fish with animation, without animation, or not at all; you catch the same fish either way. **Step count on closed steps** hides the count and the marks on closed boxes.
+- **Fold the game scene** with the arrow button below it, or with ⌃⌘S.
+- **See how an update is going.** The menu bar shows the download, the check and the installation. If an update stops halfway, Hook says so and offers **Try Again** and **Show Log**.
+
+### Changed
+
+- **Asks are grouped by project, however the name is written.** "Print Shop" and "print-shop" are now one project, on any Pond and on This Mac. Your project filter and folded groups carry over.
+- **Their buckets join too.** Every fish keeps its kind, size and price. A joined bucket can hold more than its size, for example 11 of 8. Nothing is lost: new fish go to the keep net at half price until you sell some, as with any full bucket.
+- **Weather warnings are more up to date.** With **Real** weather, Hook asks for them every 5 minutes instead of every 15, and shows none that it fetched more than 10 minutes ago. If you choose another place, choose its warning region again. See [Privacy](docs/privacy.md#weather).
+- **The weather card is smaller.** It shows the temperature, the place and the time. Turn on wind, relative humidity or the condition in Settings › Panel › **Weather card**.
+- The queue shows the fish an ask gives and its price, such as "Medium perch · sells for 8 coins".
+- Links in a step look like buttons, and the copy button of a command is an icon.
+- While Done waits for a session's next steps, it shows until what time. **Skip** still works.
+- The panel shows no scroll bar and no longer bounces at its ends.
+- The game scene is a little taller where there is room, and clouds now color the water.
+- **Update Pond…** offers Hook's own updater first on a Pond that Hook manages. A command you saved runs only if you choose it.
+- If the `hook` command points to a developer copy, Hook asks before an update switches it to the release. Your files and branches stay.
+
+### Fixed
+
+- A failed copy during an update could leave your Mac without a working Hook. The new copy is now checked before the old one is replaced, and the old one comes back if the swap fails.
+- Opening a project, or going back from one, could open an ask you didn't click.
+- The notice about a corrected ask goes away as soon as you accept the correction.
+- If someone else closes an ask just before your Done is sent, Hook tells you that there is no fish this time.
+- **The fisherman walks on the pier.** He gets up from his seat and walks along the planks. Before, his feet were below the deck.
+- **Rain and snow fall over the whole scene.** Before, the right side stayed dry. Every place now has rain rings on its own water, more of them in heavy rain, and a storm makes the water choppy.
+- **The sky stays where it is when he walks.** Clouds, stars, the sun and the moon no longer slide along with the scenery.
+- **Clouds hide the sun, the moon and the stars.** Before, they showed through a closed sky as grey shapes.
+- **The text on a step's card is easier to read.** Everything starts at the same edge as the title, the text under it has one size, and a long setting name no longer breaks into three lines beside its value.
+
+<!-- hook:pond=^1.1.0 -->
+<!-- hook:mailbox-protocol=5 -->
+
 ## [0.21.1] - 2026-12-21
 
 Hook 0.21.0 was never published. This release has everything planned for it.
