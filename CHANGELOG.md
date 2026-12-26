@@ -5,6 +5,14 @@ and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Mark an answer now, send it later.** **Mark** ticks a question's step and opens the next one, and the session hears nothing yet. **Send 2** at the bottom sends everything that waits. Hold ⌥ to send one answer at once. Marked answers survive a restart. See [Answer an ask](docs/using.md#answer-an-ask).
+
+### Changed
+
+- **Answers look like the rest of the boathouse.** Choices are wooden planks, and your pick turns to brass. Where a step said "Not sent", a small letter now shows that its answer still waits.
+
 ### Fixed
 
 - **Weather warnings that have no region code now show**, such as coastal warnings for France. Hook finds them by the name of your region, or by their drawn area when it touches the square of about 10 km around your place. If you choose another place in the same region, Hook fetches the warnings again at once.

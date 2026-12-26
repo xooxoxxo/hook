@@ -91,6 +91,15 @@ Hook links no crash-reporting service. A future one would start only with your c
 
 Report a Problem and Messages go to your Pond, and from there only to the session that posted the ask. The Pond refuses a note or a message that looks like a secret. Hook never writes them to the activity log.
 
+## Marked answers
+
+An answer you **Mark** waits on this Mac until you send it. Hook 0.22.0 and older have no **Mark** and keep none of this. Hook keeps it in `~/Library/Application Support/Relay/answers/`, one file per Pond, and one for This Mac.
+
+- **Who can read it.** Only your macOS user: the folder has mode 0700 and the file 0600. The file's name is a hash, so it doesn't give the Pond's address away. The text inside is not encrypted.
+- **What is in it.** The ask's and the step's ids, a hash of the step's text, your picks or your text, and when you marked it. An answer that you typed but didn't mark is never written.
+- **When it goes.** Once the Pond has the answer, you take the mark back, a correction changes the step, or the step is answered on another device. Otherwise it goes when the ask leaves the queue and **Recently closed**. The last one takes the file with it.
+- It never goes into the activity log, Save Diagnostics or a crash report.
+
 ## Ask about this
 
 When you ask a question with **Ask about this**, your Pond sends the ask's text, its brief, your answers so far and your question to Anthropic's API, and Claude Haiku 5.5 answers. If your sessions run on Claude, no new party sees them. Nothing is sent while nobody asks, and nothing at all unless your Pond's owner gave it an Anthropic API key. The question and the answer stay in the ask's history on your Pond; the session that posted the ask is not told.
