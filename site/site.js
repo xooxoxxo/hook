@@ -1,5 +1,7 @@
-// The Copy buttons. Without clipboard access the text is selected, ready to copy by hand.
+// The Copy buttons, hidden in the page because they only work from here. Without clipboard access
+// the text is selected, ready to copy by hand.
 document.querySelectorAll("[data-copy]").forEach(function (button) {
+  button.hidden = false;
   button.addEventListener("click", function () {
     var source = document.getElementById(button.dataset.copy);
     function select() {

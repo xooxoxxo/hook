@@ -157,8 +157,10 @@ class Homepage(unittest.TestCase):
         self.assertEqual(self.page.text.get("cmd", "").strip(), documented.strip())
 
     def test_the_version_is_stamped(self):
-        self.assertTrue(docs_site.VERSION_SPOT.search(self.html))
-        self.assertEqual(docs_site.stamp(self.html, docs_site.version()), self.html)
+        # The deploy stamps the page, so no real version is compared: a release PR would fail on the old one.
+        spots = self.html.count("data-hook-version")
+        self.assertGreater(spots, 0)
+        self.assertEqual(docs_site.stamp(self.html, "9.8.7").count("9.8.7"), spots)
 
 
 if __name__ == "__main__":

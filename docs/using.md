@@ -154,8 +154,8 @@ The key goes only over https, or plain http to this Mac itself, and only to the 
 A fisherman sits on a pier at the top of the queue. He is part of a small game around your asks. No ask depends on it.
 
 - **Every ask gives a fish.** The more there is to do, the bigger the fish: small, medium, large or trophy. The queue names it and what it sells for, such as "Medium perch · sells for 8 coins".
-- **Done lands it** in the project's bucket. **Skip** lets it go.
-- **The market** buys your fish. Open the menu in the scene, choose **Market**, and press **Deliver**. The **Gear** tab sells bigger buckets. When a bucket is full, new fish go to the keep net and sell for half.
+- **Done lands it** in the project's bucket. **Skip** lets it go, and an ask that the session closes gives no fish.
+- **The market** buys your fish. Open the menu below the scene, choose **Market**, and press **Deliver**. The **Gear** tab sells bigger buckets. When a bucket is full, new fish go to the keep net and sell for half.
 
 To have less of it:
 

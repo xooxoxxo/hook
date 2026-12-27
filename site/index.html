@@ -63,10 +63,11 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 .scene img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; image-rendering: pixelated; }
 
 /* Top bar */
-.top { min-height: var(--bar); display: flex; align-items: center; gap: 28px; color: var(--ink); }
+/* It wraps when text is enlarged. Its right padding keeps it in the room left of the panel, as .pitch is kept. */
+.top { min-height: var(--bar); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; padding-right: max(var(--gutter), var(--panel) + var(--gutter) - max(0px, (100vw - 1280px) / 2)); color: var(--ink); }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 400 40.5px/1 var(--pixel); text-decoration: none; }
 .brand img { border-radius: 9px; }
-.top nav { display: flex; gap: 22px; font-size: 16px; font-weight: 550; }
+.top nav { display: flex; flex-wrap: wrap; gap: 0 22px; font-size: 16px; font-weight: 550; }
 .top nav a { text-decoration: none; padding-block: 8px; }
 .top nav a:hover { text-decoration: underline; }
 
@@ -152,6 +153,7 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
   .dockline { display: none; }
 }
 @media (max-width: 1080px) {
+  .top { padding-right: var(--gutter); }
   .pitch { max-width: 700px; }
   .day { background: var(--lake); }
   .day > .wrap { background: var(--sky); padding-bottom: 8px; }
@@ -184,8 +186,8 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
   body { font-size: 17px; }
   h1 { font-size: 45px; }
   h2 { font-size: 36px; }
-  .top { flex-wrap: wrap; gap: 6px 20px; padding-block: 14px; }
-  .top nav { gap: 18px; width: 100%; font-size: 15.5px; }
+  .top { column-gap: 20px; padding-block: 14px; }
+  .top nav { column-gap: 18px; width: 100%; font-size: 15.5px; }
   .pitch { padding-top: 10px; }
   .pitch p { font-size: 18px; }
   .pitch .btn { flex: 1 1 auto; justify-content: center; }
@@ -277,7 +279,7 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
         <h2 id="t-catch">Every ask you finish is a fish</h2>
         <p>While you work, a fisherman sits on the pier above your queue. A bigger ask brings a bigger fish. Press Done and it goes into the project's bucket.</p>
         <p>Sell your fish at the market and buy a bigger bucket. It is a small reward for the boring part of the job.</p>
-        <img class="frame market" src="img/app/market.avif" width="760" height="780" alt="The market: a stall by the lake and a price board with four kinds of fish" loading="lazy">
+        <img class="frame market" src="img/app/market.avif" width="760" height="780" alt="The market: a stall by the lake, and a price board for perch and salmon in different sizes" loading="lazy">
       </div>
       <div>
         <img class="frame" src="img/app/caught.avif" width="760" height="1424" alt="A finished ask, Set up the new office printer: every step ticked, the fish marked Caught, and the project's bucket" loading="lazy">
@@ -329,7 +331,7 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
       <p>Drag Hook to Applications and open it. It sets up the agents it finds.</p>
       <div class="btn-row"><a class="btn go" href="https://github.com/xooxoxxo/hook/releases/latest">Download for Mac</a></div>
       <p>Or in Terminal:</p>
-      <div class="cmd"><pre id="cmd">curl -fsSL https://raw.githubusercontent.com/<wbr>xooxoxxo/hook/<wbr>main/scripts/get.sh | bash</pre><button type="button" data-copy="cmd" aria-live="polite">Copy</button></div>
+      <div class="cmd"><pre id="cmd">curl -fsSL https://raw.githubusercontent.com/<wbr>xooxoxxo/hook/<wbr>main/scripts/get.sh | bash</pre><button type="button" data-copy="cmd" aria-live="polite" hidden>Copy</button></div>
       <p class="small">Hook <span data-hook-version>0.22.0</span>, public beta. macOS 14 or later, Apple silicon or Intel, and Python 3.9 or later. Signed and notarized.</p>
       <p class="small">Hook checks for updates once a day. You choose when to install. <a href="docs/install.html">Install, update and uninstall</a></p>
     </div>

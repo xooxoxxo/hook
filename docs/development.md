@@ -80,7 +80,7 @@ A pull request that changes `Sources/RelayUI/` attaches:
 
 1. **Version.** Bump it in the three places that carry it: `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`, `VERSION` in `clients/relay_client.py`, and the `relay --version` row in [docs/agents.md](agents.md). Hook's version stays 0.x.
 2. **CHANGELOG.** Rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`. Read it as release notes: one line per change a user would notice, under Added, Changed and Fixed.
-3. **Homepage pictures.** Redraw `site/img/app/` from the release build with the script in the app's private repo, and look at each picture once. `clients/test_homepage.py` fails if a size in `site/index.html` no longer fits.
+3. **Homepage pictures.** Redraw `site/img/app/` with the script in the app's private repo, from a gallery built from the code being released, and look at each picture once. `clients/test_homepage.py` fails if a size in `site/index.html` no longer fits.
 4. **Privacy scan.** The repository is public. Check the diff since the last tag (`git diff vX.Y.Z-1..HEAD`) and remove personal names, home-folder paths (`/Users/<name>`), host names, internal ticket ids and tokens.
 5. **CI.** Push the release commit and wait for [CI](../.github/workflows/ci.yml) to pass on it.
 6. **Pond markers.** The version's CHANGELOG section ends with the two hidden markers its release notes need:
