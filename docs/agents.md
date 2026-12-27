@@ -20,7 +20,7 @@ Every config points to a stable path, never a versioned folder: `~/.local/share/
 
 ## The agents
 
-"Your steps" are what only you can do; each arrives once as an ask in your queue. In "Tested on a Mac", **not yet** means a real-Mac check before release. **from docs** means the entry follows the agent's documentation and passes the fixture tests only. `~/.codex`, `~/.copilot` and `~/.pi/agent` follow `CODEX_HOME`, `COPILOT_HOME` and `PI_CODING_AGENT_DIR`.
+"Your steps" are what only you can do; each arrives once as an ask in your queue. In "Tested on a Mac", **not yet** means that nobody has recorded a check of every piece on a real Mac. Claude Code and Codex are in regular use with Hook all the same. **from docs** means the entry follows the agent's documentation and passes the fixture tests only. `~/.codex`, `~/.copilot` and `~/.pi/agent` follow `CODEX_HOME`, `COPILOT_HOME` and `PI_CODING_AGENT_DIR`.
 
 | Agent | MCP server | Skill | Instructions | Replies | Your steps | Tested on a Mac |
 |---|---|---|---|---|---|---|

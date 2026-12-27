@@ -1,11 +1,12 @@
 name: Pages
 
 # Deploys site/ (the homepage and the product guide) to GitHub Pages, with docs/*.md
-# rendered into site/docs/ first. The rendered pages are not committed.
+# rendered into site/docs/ first. The rendered pages are not committed. The same step writes the
+# version from clients/relay_client.py into the homepage.
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/**", "scripts/build-docs-site.py", "scripts/docs-site/**", "Resources/Info.plist"]
+    paths: ["site/**", "docs/**", "scripts/build-docs-site.py", "scripts/docs-site/**", "clients/relay_client.py"]
   workflow_dispatch:
 
 permissions:
@@ -26,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-      - name: Render the docs pages
+      - name: Render the docs pages and set the version
         run: python3 scripts/build-docs-site.py
 
       - uses: actions/configure-pages@v6
