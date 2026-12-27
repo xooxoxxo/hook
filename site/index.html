@@ -59,8 +59,11 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 .btn-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
 
 /* The lake, one picture per light. On very wide windows the band grows, so the top is never cropped. */
-.scene { height: var(--h); }
+.scene { position: relative; height: var(--h); }
 .scene img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; image-rendering: pixelated; }
+/* Each sky rises into the section above in three ragged steps, as the skies in the pictures do.
+   The mask has the pictures' own pixels: 22 rows of the 151 a picture has. */
+.dusk .scene::before, .dark .scene::before, .dawn .scene::before { --steps: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='22' viewBox='0 0 240 22' shape-rendering='crispEdges'%3E%3Cpath fill-opacity='0.333' d='M0 3h240v19H0zM3 1h13v1h-13zM75 1h12v1h-12zM128 1h14v1h-14zM179 1h13v1h-13zM1 2h15v1h-15zM28 2h16v1h-16zM53 2h37v1h-37zM130 2h32v1h-32zM179 2h24v1h-24z'/%3E%3Cpath fill-opacity='0.5' d='M0 10h240v12H0zM4 8h15v1h-15zM58 8h5v1h-5zM85 8h6v1h-6zM105 8h8v1h-8zM150 8h14v1h-14zM195 8h12v1h-12zM4 9h38v1h-38zM66 9h19v1h-19zM102 9h27v1h-27zM142 9h14v1h-14zM167 9h20v1h-20zM202 9h29v1h-29z'/%3E%3Cpath fill-opacity='1.0' d='M0 18h240v4H0zM0 16h16v1h-16zM62 16h8v1h-8zM99 16h5v1h-5zM116 16h6v1h-6zM142 16h9v1h-9zM180 16h5v1h-5zM208 16h5v1h-5zM227 16h5v1h-5zM3 17h25v1h-25zM41 17h32v1h-32zM93 17h33v1h-33zM148 17h14v1h-14zM172 17h12v1h-12zM197 17h36v1h-36z'/%3E%3C/svg%3E"); content: ""; position: absolute; inset: auto 0 calc(100% - 1px); height: calc(var(--h) * 22 / 151 + 1px); background: inherit; -webkit-mask: var(--steps) 0 0 / auto 100% repeat-x; mask: var(--steps) 0 0 / auto 100% repeat-x; }
 
 /* Top bar */
 /* It wraps when text is enlarged. Its right padding keeps it in the room left of the panel, as .pitch is kept. */
@@ -109,7 +112,8 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 .replies figure + figure img { grid-column: 3; }
 
 /* Sunset: the game, and how to have less of it */
-.dusk .scene { --h: max(453px, 16.97vw); background: #6a4a78; }
+/* Tall enough on very wide windows to keep the willow at the far left out: its top is cut off */
+.dusk .scene { --h: max(453px, 20.6vw); background: #6a4a78; }
 .dusk .under { background: linear-gradient(var(--dusk), var(--dusk-deep)); padding-block: 84px 104px; }
 .dusk p, .dusk li { color: #f0e6f2; }
 .catch { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--gap); align-items: center; }
@@ -133,8 +137,8 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 
 /* Dawn: install, and the foot */
 .dawn { background: var(--dawn); color: #1d1f3d; }
-.dawn .scene { --h: max(302px, 16.97vw); background: #8e93c4; }
-.dawn .scene img { object-position: 83% 100%; }
+.dawn .scene { --h: max(302px, 20.6vw); background: #8e93c4; }
+.dawn .scene img { object-position: max(var(--h) * -1.06, 100%) 100%; } /* starts right of the willow */
 .install { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: var(--gap); align-items: baseline; padding-block: 76px 64px; }
 .install > div { display: grid; gap: 20px; align-content: start; }
 .cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 3px; background: var(--slate); color: #f5ede4; border: 3px solid var(--brass); outline: 3px solid var(--ink); }
@@ -147,7 +151,6 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 .foot p { color: #3a3d63; max-width: none; }
 
 /* The dawn picture has a house and a stall. Where both do not fit whole, only the house shows. */
-@media (max-width: 1296px) { .dawn .scene img { object-position: 0 100%; } }
 @media (max-width: 1279px) {
   h1 { font-size: 54px; }
   .dockline { display: none; }
@@ -170,7 +173,6 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
   .catch, .trust { grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; }
   .catch .market { width: 100%; }
   .less { grid-template-columns: 320px minmax(0, 1fr); gap: 36px; }
-  .dawn .scene img { object-position: 28% 100%; }
   .install { grid-template-columns: minmax(0, 1fr); }
 }
 /* Below this the terminal would be taller than the ask next to it, so the two stack */
@@ -199,6 +201,7 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
   .replies { gap: 44px; margin-top: 52px; }
   .dusk .scene, .dark .scene { --h: 302px; }
   .dusk .scene img { object-position: 93% 100%; }
+  .dawn .scene img { object-position: 28% 100%; }
   .dusk .under, .dark .under { padding-block: 60px 72px; }
   .less, .trust { margin-top: 68px; }
   .install { padding-block: 60px 52px; }

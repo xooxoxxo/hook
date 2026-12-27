@@ -139,7 +139,8 @@ class Homepage(unittest.TestCase):
                     self.assertTrue(img["alt"].strip())
 
     def test_nothing_loads_from_another_site(self):
-        self.assertEqual([u for u in self.page.loads() if ELSEWHERE.match(u)], [])
+        away = [u for u in self.page.loads() if ELSEWHERE.match(u) and not u.startswith("data:")]   # data: is in the page
+        self.assertEqual(away, [])
 
     def test_the_page_stays_light(self):
         files = {PAGE} | {SITE / u for u in self.page.loads() if not ELSEWHERE.match(u)}
