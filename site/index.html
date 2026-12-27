@@ -171,6 +171,15 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
   .dawn .scene img { object-position: 28% 100%; }
   .install { grid-template-columns: minmax(0, 1fr); }
 }
+/* Below this the terminal would be taller than the ask next to it, so the two stack */
+@media (max-width: 760px) {
+  .compare { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .term::before { content: none; }
+  .lines .earlier { position: relative; bottom: auto; }
+  .side .frame { width: 100%; max-width: 400px; }
+  .side .term { max-width: none; }
+  .dusk .scene img { object-position: 95% 100%; }
+}
 @media (max-width: 680px) {
   body { font-size: 17px; }
   h1 { font-size: 45px; }
@@ -181,12 +190,9 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
   .pitch p { font-size: 18px; }
   .pitch .btn { flex: 1 1 auto; justify-content: center; }
   .lake { padding-block: 64px 72px; }
-  .compare, .steps, .replies, .catch, .less, .trust, .away { grid-template-columns: minmax(0, 1fr); }
-  .compare { gap: 32px; margin-top: 28px; }
-  .term::before { content: none; }
-  .lines .earlier { position: relative; bottom: auto; }
-  .side .frame, .replies .frame, .catch .frame, .less .frame, .trust .frame { width: 100%; max-width: 400px; }
-  .side .term { max-width: none; }
+  .steps, .replies, .catch, .less, .trust, .away { grid-template-columns: minmax(0, 1fr); }
+  .compare { margin-top: 28px; }
+  .replies .frame, .catch .frame, .less .frame, .trust .frame { width: 100%; max-width: 400px; }
   .start { margin-top: 72px; }
   .replies { gap: 44px; margin-top: 52px; }
   .dusk .scene, .dark .scene { --h: 302px; }
@@ -307,7 +313,7 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
         <dl>
           <div><dt>A changed ask waits for you</dt><dd>When an agent corrects an ask, Hook shows what changed and why. A changed command needs Touch ID or your password.</dd></div>
           <div><dt>Secrets stay out</dt><dd>Hook refuses an ask that looks like it holds a key or a token. The steps have you store it in the Keychain instead.</dd></div>
-          <div><dt>No analytics</dt><dd>Hook looks for updates on GitHub once a day. A crash report is sent only when you send it, unless you set Hook to send reports to your own Pond. <a href="docs/privacy.html">What Hook sends, and when</a></dd></div>
+          <div><dt>No analytics</dt><dd>Hook looks for updates on GitHub once a day. Crash reports are sent only when you send them, unless you set Hook to send them to your own Pond automatically. <a href="docs/privacy.html">What Hook sends, and when</a></dd></div>
         </dl>
       </div>
       <img class="frame" src="img/app/ask-review.webp" width="760" height="1076" alt="Reviewing a corrected ask: the agent's reasons and the changed commands, with a new host flagged" loading="lazy">
