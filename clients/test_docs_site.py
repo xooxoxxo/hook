@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("build_docs_site", ROOT / "scripts" / "build-docs-site.py")
 site = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(site)
+VERSION = re.search(r'^VERSION = "([^"]+)"', (ROOT / "clients" / "relay_client.py").read_text("utf-8"), re.M).group(1)
 
 
 def render(md: str) -> str:
@@ -57,6 +58,24 @@ class ConverterTests(unittest.TestCase):
     def test_explicit_anchors_pass_through(self):
         self.assertIn('<a id="old-name"></a>', render('<a id="old-name"></a>\n## New name\n'))
         self.assertIn("&lt;script&gt;", render("A <script> tag."))
+
+
+class VersionTests(unittest.TestCase):
+    """One place holds the version: VERSION in clients/relay_client.py."""
+
+    def test_the_build_reads_the_clients_version(self):
+        self.assertEqual(site.version(), VERSION)
+
+    def test_stamp_fills_the_full_and_the_short_spot(self):
+        page = '<b>0.1</b><span data-hook-version>old</span> <span data-hook-version="minor">old</span>'
+        self.assertEqual(site.stamp(page, "1.20.3"),
+                         '<b>0.1</b><span data-hook-version>1.20.3</span> <span data-hook-version="minor">1.20</span>')
+
+    def test_the_homepage_names_the_version_only_in_stamped_spots(self):
+        page = (ROOT / "site" / "index.html").read_text("utf-8")
+        self.assertEqual(len(site.VERSION_SPOT.findall(page)), 2)
+        text = re.sub(r"<(style|script|svg)\b.*?</\1>", "", site.VERSION_SPOT.sub("", page), flags=re.S)
+        self.assertEqual(re.findall(r"(?<![\d.])0\.\d+(?:\.\d+)?(?![\d.])", re.sub(r"<[^>]+>", " ", text)), [])
 
 
 class BuildTests(unittest.TestCase):
@@ -105,6 +124,11 @@ class BuildTests(unittest.TestCase):
                 if "<h2" in text:
                     self.assertIn('class="toc-side"', text)
                     self.assertRegex(text, r'class="toc-side"[^>]*><p>On this page</p><ul>')
+
+    def test_every_page_shows_the_released_version(self):
+        for name, text in self.pages.items():
+            with self.subTest(name):
+                self.assertIn(f"Hook {VERSION}</span>", text)
 
     def test_the_nav_lists_every_doc_in_the_readme(self):
         groups = site.navigation((ROOT / "docs" / "README.md").read_text("utf-8"))

@@ -4,6 +4,8 @@ How to build Hook, run its tests and find your way around the code.
 
 ## Build from source
 
+The app's source moved to a private repo after 0.18.0. This repo still builds that version, so a build from here is older than the [release](install.md). The command, the MCP server and the skill in this repo are current.
+
 A clone you build yourself is a developer checkout:
 
 ```bash

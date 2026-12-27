@@ -8,12 +8,12 @@ headings, paragraphs, `-` and `1.` lists with one nested level, pipe tables, fen
 inline code, links, bold, italic and `<a id="…"></a>` anchors. Heading ids follow GitHub's
 rule, so a link like `privacy.md#crash-reports` works on GitHub and on the site alike.
 The navigation comes from docs/README.md: each `## Group` and its `- [Title](file.md)` lines.
+It also writes the released version into site/index.html, so the homepage can't fall behind.
 """
 from __future__ import annotations
 
 import argparse
 import html
-import plistlib
 import re
 import shutil
 import sys
@@ -287,8 +287,20 @@ def navigation(readme: str) -> list[tuple[str, list[tuple[str, str, str]]]]:
 
 
 def version() -> str:
-    with open(ROOT / "Resources" / "Info.plist", "rb") as f:
-        return plistlib.load(f)["CFBundleShortVersionString"]
+    """The released Hook version. Every release PR sets it in clients/relay_client.py; the app's
+    own Info.plist is in another repo, and the copy here stays at 0.18.0."""
+    m = re.search(r'^VERSION = "(\d+\.\d+\.\d+)"$', (ROOT / "clients" / "relay_client.py").read_text("utf-8"), re.M)
+    if not m:
+        raise SystemExit('clients/relay_client.py has no VERSION = "X.Y.Z" line')
+    return m.group(1)
+
+
+VERSION_SPOT = re.compile(r'(<span data-hook-version(?:="(\w+)")?>)[^<]*(</span>)')
+
+
+def stamp(page: str, ver: str) -> str:
+    """Puts the version in a page's `<span data-hook-version>` spots; ="minor" shows 0.22 for 0.22.0."""
+    return VERSION_SPOT.sub(lambda m: m.group(1) + (ver.rsplit(".", 1)[0] if m.group(2) == "minor" else ver) + m.group(3), page)
 
 
 def esc(s: str) -> str:
@@ -396,6 +408,8 @@ def main(argv=None) -> int:
     ap.add_argument("--layout", default="sidebar", choices=LAYOUTS)
     args = ap.parse_args(argv)
     pages = build(args.out, args.layout)
+    home = ROOT / "site" / "index.html"
+    home.write_text(stamp(home.read_text("utf-8"), version()), "utf-8")
     print(f"{len(pages)} pages in {args.out}")
     return 0
 

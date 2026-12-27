@@ -292,12 +292,12 @@ kbd { font: 500 12px/1 var(--mono); border: 1px solid var(--line); border-bottom
 
   <!-- Page 1: cover -->
   <section class="page cover" aria-labelledby="t-cover">
-    <div class="cover-meta"><span>Product guide</span><span>Hook 0.13 · public beta</span><span>macOS 14 and later</span></div>
+    <div class="cover-meta"><span>Product guide</span><span>Hook 0.22 · public beta</span><span>macOS 14 and later</span></div>
     <h1 id="t-cover">Hook</h1>
     <div class="cover-split">
       <div class="cover-text">
         <p class="thesis">Everything your coding agents need from you, in <mark>one calm queue</mark> on your Mac.</p>
-        <p class="lead">When a session needs a key, a decision or a manual step, it lands in Hook as numbered steps with exact commands and a Copy button. You follow them, press Done or reply, and the session that asked carries on with your answer.</p>
+        <p class="lead">When a session needs a key, a decision or a manual step, it lands in Hook as numbered steps with exact commands and a Copy button. You follow them, answer, press Send or Done, and the session that asked carries on.</p>
         <ul class="cover-facts">
           <li><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><span>One queue for Claude Code, Codex, Cursor and 15 more agents</span></li>
           <li><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><span>Steps you can follow without stopping to think</span></li>
@@ -343,7 +343,7 @@ kbd { font: 500 12px/1 var(--mono); border: 1px solid var(--line); border-bottom
             <svg class="p-icon" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2"/><path d="M7 1.5v1.6M7 10.9v1.6M1.5 7h1.6M10.9 7h1.6M3.1 3.1l1.1 1.1M9.8 9.8l1.1 1.1M3.1 10.9l1.1-1.1M9.8 4.2l1.1-1.1"/></svg>
           </div>
         </div>
-        <figcaption>The hook in the menu bar turns into a caught fish when an ask is waiting; ⌃⌥⌘R shows the panel from any app. The status bar names the queue you're looking at.</figcaption>
+        <figcaption>The hook in the menu bar turns into a caught fish when an ask is waiting; ⌃⌥⌘R shows the panel from any app. The status bar names the queue you're looking at. Pictures in this guide still show the look before Hook 0.21; the app now adds a fishing scene on top and wooden boards.</figcaption>
       </figure>
     </div>
   </section>
@@ -385,7 +385,7 @@ kbd { font: 500 12px/1 var(--mono); border: 1px solid var(--line); border-bottom
           <text x="455" y="188" class="d-label-sub">fish icon, notification, card</text>
           <text x="122" y="206" class="d-note">keeps working meanwhile</text>
           <path d="M570 232H344" class="d-msg" marker-end="url(#arr)"/>
-          <text x="455" y="222" class="d-label">3 · Done, Skip or Reply</text>
+          <text x="455" y="222" class="d-label">3 · Send, Done or Skip</text>
           <text x="455" y="248" class="d-label-sub">after following the steps</text>
           <path d="M340 292H114" class="d-msg" marker-end="url(#arr)"/>
           <text x="225" y="282" class="d-label">4 · Reads your answer</text>
@@ -399,7 +399,7 @@ kbd { font: 500 12px/1 var(--mono); border: 1px solid var(--line); border-bottom
       </figure>
       <div class="two">
         <div class="box"><h3>This Mac only</h3><p>The default. The queue lives inside Hook, in a file in your Library folder, served only on 127.0.0.1. Asks never leave the Mac.</p></div>
-        <div class="box"><h3>Pond</h3><p>A small server you run holds the queue, and Hook checks it every 15 seconds. Asks can then reach you away from the Mac, on Telegram. Hook ships no Pond server.</p></div>
+        <div class="box"><h3>Pond</h3><p>A small server you run holds the queue, and Hook checks it every 15 seconds. Several Macs and agents can share it, and Telegram can reach you away from the Mac. <code>hook pond install</code> sets one up over SSH on a Linux host with Docker.</p></div>
       </div>
     </div>
   </section>
@@ -446,9 +446,9 @@ kbd { font: 500 12px/1 var(--mono); border: 1px solid var(--line); border-bottom
         </figure>
         <dl class="fields">
           <div><dt>title</dt><dd>One line that says what to do. The same title isn't posted twice within 24 hours.</dd></div>
-          <div><dt>why</dt><dd>One sentence on what it unblocks.</dd></div>
+          <div><dt>why</dt><dd>One sentence on what it unblocks. A longer <b>brief</b> folds under it as Background.</dd></div>
           <div><dt>urgency</dt><dd><span class="u now">now</span> notifies and slides the panel in, <span class="u today">today</span> notifies, <span class="u whenever">whenever</span> waits quietly. You can change which ones notify.</dd></div>
-          <div><dt>steps</dt><dd>One to twenty, with sub-steps. Each says what to do and where, with an exact command to copy, a page or a document to open, what you should see, or a question to answer.</dd></div>
+          <div><dt>steps</dt><dd>One to twenty, with sub-steps. Each says what to do and where, with an exact command to copy, a table of settings, a page or a document to open, what you should see, or a question to answer.</dd></div>
           <div><dt>verify</dt><dd>A last check that proves it worked.</dd></div>
           <div><dt>reply</dt><dd>A typed answer, or one of up to six choices.</dd></div>
           <div><dt>done</dt><dd>What must be finished before Done turns on. See section 04.</dd></div>
@@ -520,10 +520,10 @@ Left before Done: step 2, step 3, the reply</pre>
     <div class="blk">
       <header class="sec-head"><span class="sec-num">05</span><span class="eyebrow">Day to day</span><h2 id="t-use">Using Hook</h2></header>
       <div class="two">
-        <div class="box"><h3>The menu-bar icon</h3><p>An outline hook while nothing is new; a caught fish when an ask arrived that you haven't seen. Hover for a summary of what's waiting. Right-click for Presence, Refresh, Panel, Settings, About, Check for Updates and Quit.</p></div>
-        <div class="box"><h3>The panel</h3><p>Docked to the left or right edge of any display, full height. Drag it by its top bar to move it. A “now” ask slides it in without taking focus from the app you're typing in.</p></div>
+        <div class="box"><h3>The menu-bar icon</h3><p>An outline hook while nothing is new; a caught fish when an ask arrived that you haven't seen. Hover for a summary of what's waiting. Right-click for Presence, Refresh, Panel, Settings, About, Check for Updates, Update Pond and Quit.</p></div>
+        <div class="box"><h3>The panel</h3><p>Docked to the left or right edge of any display, full height. Drag it by its top bar to move it. A “now” ask slides it in without taking focus from the app you're typing in. The arrow below the fishing scene, or ⌃⌘S, folds the scene away.</p></div>
         <div class="box"><h3>The queue</h3><p>Group by project or urgency, filter to one project, and find the last 24 hours under Recently closed, each with Reopen. The status bar shows This Mac or your Pond; click it to switch.</p></div>
-        <div class="box"><h3>An ask</h3><p>Tick steps as you go. Copy takes a command exactly as shown, with no trailing newline, so a paste never runs by itself. Questions on a step each have their own Send.</p></div>
+        <div class="box"><h3>An ask</h3><p>Tick steps as you go. Copy takes a command exactly as shown, with no trailing newline, so a paste never runs by itself. Each question has its own Send. The main button reads Send while something is unsent; once nothing is left, it reads Done, which closes the ask.</p></div>
       </div>
       <div class="tbl-wrap">
         <table class="tbl">
@@ -531,12 +531,13 @@ Left before Done: step 2, step 3, the reply</pre>
           <tbody>
             <tr><td><kbd>⌃⌥⌘R</kbd></td><td>Show, focus or hide the panel from any app. Change or turn off the shortcut in Settings › General.</td></tr>
             <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>↩</kbd></td><td>Move through the list and open an ask.</td></tr>
-            <tr><td><kbd>⌘↩</kbd> <kbd>⌘⌫</kbd></td><td>Done or Skip. With something unsent, Done warns first.</td></tr>
+            <tr><td><kbd>⌘↩</kbd> <kbd>⌘⌫</kbd></td><td>The main button, Send or Done; Skip.</td></tr>
             <tr><td><kbd>⌘T</kbd> <kbd>⇧⌘C</kbd></td><td>Tick the current step; copy its code.</td></tr>
             <tr><td><kbd>⌘S</kbd></td><td>Send every unsent step answer and keep the ask open.</td></tr>
             <tr><td><kbd>⌘L</kbd></td><td>Focus the reply field, or the Messages field on an ask without a reply prompt.</td></tr>
             <tr><td><kbd>⌃⌘G</kbd> <kbd>⌃⌘P</kbd></td><td>Switch grouping; show only this project.</td></tr>
             <tr><td><kbd>⌘Z</kbd></td><td>Undo the latest Done or Skip.</td></tr>
+            <tr><td><kbd>⌃⌘S</kbd></td><td>Fold or unfold the fishing scene.</td></tr>
             <tr><td><kbd>Esc</kbd></td><td>Back to the list, then hide the panel.</td></tr>
           </tbody>
         </table>
@@ -548,20 +549,22 @@ Left before Done: step 2, step 3, the reply</pre>
   <!-- Page 6: settings, setup and away -->
   <section class="page" aria-labelledby="t-set">
     <div class="blk">
-      <header class="sec-head"><span class="sec-num">06</span><span class="eyebrow">Settings</span><h2 id="t-set">Five tabs, one config file</h2></header>
+      <header class="sec-head"><span class="sec-num">06</span><span class="eyebrow">Settings</span><h2 id="t-set">Seven pages, one config file</h2></header>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th scope="col">Tab</th><th scope="col">What you set there</th></tr></thead>
+          <thead><tr><th scope="col">Page</th><th scope="col">What you set there</th></tr></thead>
           <tbody>
-            <tr><td>General</td><td>The shortcut, presence and away time, start at login, the badge count, where documents open, the terminal for Resume Session, Privacy (crash reports and the activity log), appearance and updates.</td></tr>
-            <tr><td>Panel</td><td>The edge and display, Re-dock Now, whether “now” asks slide the panel in, and what happens after Done or Skip.</td></tr>
-            <tr><td>Queue</td><td>This Mac only or Pond, how long closed asks stay, the Pond's address and token file, its connection and version, Send a Test Ask, and the owner key.</td></tr>
+            <tr><td>General</td><td>The shortcut, presence and away time, start at login, the terminal for Resume Session, appearance and updates.</td></tr>
+            <tr><td>Panel</td><td>The edge and display, Re-dock Now, whether “now” asks slide the panel in, and what happens after Done or Skip. For the fishing scene: Tiny Animations, Catches and rewards, and Weather.</td></tr>
+            <tr><td>Queue</td><td>This Mac only or Pond, how long closed asks stay, the Pond's address, devices and updates, its connection and version, Send a Test Ask, and the owner key.</td></tr>
             <tr><td>Notifications</td><td>Which urgencies notify, sound, permission and a test notification.</td></tr>
             <tr><td>Agents</td><td>Every coding agent on this Mac and what Hook set up in it, Reinstall All, and Set up new agents automatically.</td></tr>
+            <tr><td>Documents</td><td>Which app opens a document, and the theme, colours and reading width of Hook’s viewer.</td></tr>
+            <tr><td>Privacy</td><td>Crash reports and where they go, the activity log, and Save Diagnostics.</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="intro ink-2">Every “?” button explains its row. Settings writes <code>~/.config/relay/config.json</code>, and Hook applies an edit to that file without a restart.</p>
+      <p class="intro ink-2">Settings has a search field, and every “?” button explains its row. Settings writes <code>~/.config/relay/config.json</code>, and Hook applies an edit to that file without a restart.</p>
       <div class="two">
         <div class="box"><h3>First run</h3><p>A new install opens Set Up Hook: where asks come from, your agents, notifications, the shortcut and login item, and a test ask. Anything you skip is in Settings. Run it again from About Hook.</p></div>
         <div class="box"><h3>Away mode</h3><p>When the screen locks, the displays sleep or you've been idle for 10 minutes, Hook marks you away: no slide-ins, no notifications. When you're back, one notification counts what arrived.</p></div>
@@ -579,7 +582,7 @@ Left before Done: step 2, step 3, the reply</pre>
       <div class="pair">
         <figure>
           <img class="shot shot-print-s" src="img/ask-report-light.png" width="760" height="1590" alt="An open step with the Report box docked above the bottom bar, reading Problem with step 2, What went wrong?" loading="lazy">
-          <figcaption>Report on step 2: one line, Return sends, Esc cancels.</figcaption>
+          <figcaption>Report on step 2: ⌘↩ sends, Return adds a line, Esc cancels.</figcaption>
         </figure>
         <figure>
           <img class="shot shot-print-s" src="img/ask-messages-light.png" width="760" height="1264" alt="The Messages section of an ask, with two earlier messages and a new one being typed" loading="lazy">
@@ -587,7 +590,7 @@ Left before Done: step 2, step 3, the reply</pre>
         </figure>
       </div>
       <ul class="points">
-        <li><b>Report a Problem</b><span class="ink-2">An open step with code or a tick ends with a Report button. Type what went wrong in one line, up to 300 characters. The session gets it as a quoted report about that step, never as an instruction, and the step shows a filled icon until the session corrects it. Needs this Mac's owner key.</span></li>
+        <li><b>Report a Problem</b><span class="ink-2">An open step with code or a tick ends with a Report button. Type what went wrong or paste the error, up to 8,000 characters (300 on a Pond older than 1.4.0). The session gets it as a quoted report about that step, never as an instruction, and the step shows a filled icon until the session corrects it. Needs this Mac's owner key.</span></li>
         <li><b>Messages</b><span class="ink-2">With a Pond 1.2.0 or newer, an open ask has a Messages section. A message answers, closes and changes nothing; only the session that posted the ask sees it. ⌘↩ sends.</span></li>
         <li><b>Verified or not</b><span class="ink-2">A message counts as yours only when Hook signed it with this Mac's owner key. Sessions treat an unsigned one as data and tell you about it.</span></li>
       </ul>
@@ -621,7 +624,7 @@ Left before Done: step 2, step 3, the reply</pre>
         <li><span>The Pond sends a request to your Telegram. Check it shows the same code, then tap Approve. If it doesn't, or you didn't start this, tap Refuse.</span></li>
         <li><span>Once two Macs are approved, <b>Require Owner Key…</b> stops sessions and scripts from answering, pressing Done or reopening as you.</span></li>
       </ol>
-      <p class="intro ink-2">The Pond stores only the key's hash. Corrections and the owner key need a Pond 1.1.0 or newer at an https address.</p>
+      <p class="intro ink-2">The Pond stores only the key's hash. Corrections and the owner key need a Pond 1.1.0 or newer at an https address. If you join a Pond 1.16.0 or newer with an invite, the Mac gets its own key that way: compare the code, then approve the device on one you already use.</p>
     </div>
   </section>
 
@@ -647,21 +650,21 @@ Left before Done: step 2, step 3, the reply</pre>
   <section class="page" aria-labelledby="t-table">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">11</span><span class="eyebrow">Supported agents</span><h2 id="t-table">Eighteen agents, one queue</h2></header>
-      <p class="intro ink-2"><b>Replies</b> says when your answers show in a session: before each prompt, at session start (the last 24 hours), or not at all, in which case the session checks with <code>relay_list</code>. <b>Tested</b> says whether the entry has been tried on a real Mac yet, or follows the agent's docs and Hook's fixture tests only.</p>
+      <p class="intro ink-2"><b>Replies</b> says when your answers show in a session: before each prompt, at session start (the last 24 hours), or not at all, in which case the session checks with <code>relay_list</code>. <b>Tested</b> says <b>In use</b> where we work with the agent and Hook ourselves. The others are set up the way their own docs say, and covered by Hook's tests.</p>
       <div class="tbl-wrap">
         <table class="tbl dense">
           <thead><tr><th scope="col">Agent</th><th scope="col">Set up through</th><th scope="col">Replies</th><th scope="col">Your step</th><th scope="col">Tested</th></tr></thead>
           <tbody>
-            <tr><td>Claude Code</td><td>Hook plugin, user MCP server, rules file</td><td>per prompt</td><td>none</td><td><span class="state pending">Not yet</span></td></tr>
-            <tr><td>Codex</td><td><code>codex mcp add</code>, AGENTS.md block, hooks</td><td>per prompt</td><td>Trust the hook in /hooks, once</td><td><span class="state pending">Not yet</span></td></tr>
-            <tr><td>Gemini CLI</td><td>extension</td><td>per prompt</td><td>none</td><td><span class="state pending">Not yet</span></td></tr>
+            <tr><td>Claude Code</td><td>Hook plugin, user MCP server, rules file</td><td>per prompt</td><td>none</td><td><span class="state machine">In use</span></td></tr>
+            <tr><td>Codex</td><td><code>codex mcp add</code>, AGENTS.md block, hooks</td><td>per prompt</td><td>Trust the hook in /hooks, once</td><td><span class="state machine">In use</span></td></tr>
+            <tr><td>Gemini CLI</td><td>extension</td><td>per prompt</td><td>none</td><td><span class="state docs">From docs</span></td></tr>
             <tr><td>Antigravity CLI</td><td>plugin</td><td>session start</td><td>none</td><td><span class="state docs">From docs</span></td></tr>
-            <tr><td>Copilot CLI</td><td><code>copilot mcp add</code>, instructions file, hooks</td><td>session start</td><td>none</td><td><span class="state pending">Not yet</span></td></tr>
+            <tr><td>Copilot CLI</td><td><code>copilot mcp add</code>, instructions file, hooks</td><td>session start</td><td>none</td><td><span class="state docs">From docs</span></td></tr>
             <tr><td>VS Code Copilot</td><td>Copilot CLI's files</td><td>session start</td><td>none</td><td><span class="state docs">From docs</span></td></tr>
-            <tr><td>Cursor</td><td>local plugin</td><td>session start</td><td>Reload Window after an update</td><td><span class="state pending">Not yet</span></td></tr>
-            <tr><td>OpenCode</td><td><code>opencode.json</code>, plugin</td><td>per prompt</td><td>none</td><td><span class="state pending">Not yet</span></td></tr>
-            <tr><td>Zed</td><td><code>settings.json</code>, AGENTS.md block</td><td>none</td><td>none</td><td><span class="state pending">Not yet</span></td></tr>
-            <tr><td>pi</td><td><code>mcp.json</code>, AGENTS.md block, extension</td><td>per prompt</td><td>none</td><td><span class="state pending">Not yet</span></td></tr>
+            <tr><td>Cursor</td><td>local plugin</td><td>session start</td><td>Reload Window after an update</td><td><span class="state docs">From docs</span></td></tr>
+            <tr><td>OpenCode</td><td><code>opencode.json</code>, plugin</td><td>per prompt</td><td>none</td><td><span class="state docs">From docs</span></td></tr>
+            <tr><td>Zed</td><td><code>settings.json</code>, AGENTS.md block</td><td>none</td><td>none</td><td><span class="state docs">From docs</span></td></tr>
+            <tr><td>pi</td><td><code>mcp.json</code>, AGENTS.md block, extension</td><td>per prompt</td><td>none</td><td><span class="state docs">From docs</span></td></tr>
             <tr><td>Devin</td><td><code>devin mcp add</code>, rules file</td><td>per prompt</td><td>none</td><td><span class="state docs">From docs</span></td></tr>
             <tr><td>Factory Droid</td><td><code>droid mcp add</code>, AGENTS.md block</td><td>per prompt</td><td>none</td><td><span class="state docs">From docs</span></td></tr>
             <tr><td>Kiro</td><td><code>kiro-cli mcp add</code>, steering file</td><td>none</td><td>none</td><td><span class="state docs">From docs</span></td></tr>
@@ -689,7 +692,9 @@ Left before Done: step 2, step 3, the reply</pre>
             <tr><td><code>relay_status</code></td><td>Reads an ask: its status, who closed it, your answers and messages, and what's left before Done.</td></tr>
             <tr><td><code>relay_list</code></td><td>Lists every open ask.</td></tr>
             <tr><td><code>relay_amend</code></td><td>Corrects an open ask this Mac posted, with a one-line reason.</td></tr>
-            <tr><td>The <code>relay</code> command</td><td>The same from any terminal or script: <code>post</code>, <code>status</code>, <code>list</code>, <code>done</code>, <code>skip</code>, <code>replies</code>, <code>wait</code>, <code>amend</code>. It is also linked as <code>hook</code>.</td></tr>
+            <tr><td><code>relay_append</code></td><td>Adds steps to the end of an open ask after your answer, with no new review. Needs a Pond 1.9.0 or newer.</td></tr>
+            <tr><td><code>relay_docs</code>, <code>relay_doc</code></td><td>List and read the documents an ask carries on the Pond.</td></tr>
+            <tr><td>The <code>relay</code> command</td><td>The same from any terminal or script: <code>post</code>, <code>status</code>, <code>list</code>, <code>done</code>, <code>skip</code>, <code>replies</code>, <code>wait</code>, <code>amend</code>, <code>append</code>, <code>docs</code>. It is also linked as <code>hook</code>.</td></tr>
             <tr><td>The instructables skill</td><td>Teaches the agent when to ask and how to write steps a person can follow.</td></tr>
             <tr><td>The replies hook</td><td>Shows your new answers in the session, before each prompt or at session start.</td></tr>
           </tbody>
@@ -711,20 +716,20 @@ last seq: 41</pre>
   <section class="page" aria-labelledby="t-install">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">13</span><span class="eyebrow">Install</span><h2 id="t-install">One command, nothing to compile</h2></header>
-      <p class="intro ink-2">You need macOS 14 or later and Python 3.9 or later, for the <code>relay</code> command and the MCP server. Hook has no third-party Python dependencies.</p>
+      <p class="intro ink-2">You need a Mac with macOS 14 or later, Apple silicon or Intel, and Python 3.9 or later for the <code>relay</code> command and the MCP server. Hook has no third-party Python dependencies.</p>
       <pre class="codeblock">curl -fsSL https://raw.githubusercontent.com/xooxoxxo/hook/main/scripts/get.sh | bash</pre>
       <ol class="steps">
         <li><span>The script downloads the latest release and its <code>SHA256SUMS</code>, and refuses a zip that doesn't match.</span></li>
         <li><span>It installs Hook.app to <code>~/Applications</code>, and the <code>relay</code> command, MCP server and skill to <code>~/.local/share/hook</code>. It starts Hook and adds it to your login items.</span></li>
         <li><span>Last, it sets up the agents it finds. Open Settings › Agents to see what it did.</span></li>
-        <li><span>In Settings › Queue, click Send a Test Ask. A badge appears on the menu-bar icon; open the ask and press Done.</span></li>
+        <li><span>In Settings › Queue, click Send a Test Ask. A fish appears on the hook in the menu bar; open the ask, tick the step and press Done.</span></li>
       </ol>
       <div class="note"><b>Or download the DMG.</b>Releases are signed and notarized. Download <code>Hook-&lt;version&gt;.dmg</code> from <a href="https://github.com/xooxoxxo/hook/releases/latest">github.com/xooxoxxo/hook/releases</a>, drag Hook to Applications and open it. On first launch Hook installs the <code>relay</code> command, MCP server and skill itself, then opens setup. The zip and <code>SHA256SUMS</code> are on the same page.</div>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr><th scope="col">To</th><th scope="col">Do this</th></tr></thead>
           <tbody>
-            <tr><td>Update</td><td>Check for Updates… in the menu-bar menu or Settings › General. Hook downloads, checks and installs the release in the background, and restarts. Running the one-liner again does the same. Your settings are kept.</td></tr>
+            <tr><td>Update</td><td>Hook looks for a release once a day; Check for Updates… looks now. When you choose to update, Hook downloads, checks and installs the release in the background, and restarts. Running the one-liner again does the same. Your settings are kept.</td></tr>
             <tr><td>Keep it local</td><td>Add <code>| bash -s -- --local</code> to the one-liner to use This Mac only.</td></tr>
             <tr><td>Go back</td><td>A failed update links the version before back in place. Nothing is removed until a new version installs.</td></tr>
             <tr><td>Uninstall</td><td><code>~/.local/share/hook/current/scripts/install.sh --uninstall</code> removes what Hook set up in your agents, then the app, login item and command links. It keeps your config and queue, and prints their paths.</td></tr>
@@ -748,7 +753,7 @@ last seq: 41</pre>
           <ul class="points">
             <li><b>GitHub</b><span class="ink-2">The default. Hook opens a prefilled issue in your browser for you to submit, or the existing issue for the same crash. Before that it makes one search for the crash's 12-character signature, a hash.</span></li>
             <li><b>My Pond</b><span class="ink-2">Files the report on your own Pond as a Hook bug, signed with the owner key.</span></li>
-            <li><b>Your choice</b><span class="ink-2">Settings › General › Privacy: Ask Each Time, Send Automatically (to your Pond) or Off.</span></li>
+            <li><b>Your choice</b><span class="ink-2">Settings › Privacy: Ask Each Time, Send Automatically (to your Pond) or Off.</span></li>
           </ul>
         </div>
       </div>
@@ -756,7 +761,7 @@ last seq: 41</pre>
         <div class="box"><h3>A report holds</h3><p>Hook and macOS versions, CPU type, the queue source and Pond version, the exception and Hook's own frames, and the last 40 lines of the activity log, redacted twice. Never the macOS crash file itself.</p></div>
         <div class="box"><h3>The activity log never holds</h3><p>Ask ids, titles, step text, replies, answers, messages, file paths inside asks, tokens, the owner key or your Pond's address. It records typed events only, and stays on this Mac.</p></div>
       </div>
-      <p class="intro ink-2">No crash-reporting service is linked into Hook. The log is <code>~/Library/Logs/Hook/hook.log</code>; it rolls at 512 KB, so the two files stay under 1 MB.</p>
+      <p class="intro ink-2">Real weather is off by default. Turned on, it sends a point rounded to about 10 km to Open-Meteo while the scene shows. No crash-reporting service is linked into Hook. The log is <code>~/Library/Logs/Hook/hook.log</code>; it rolls at 512 KB, so the two files stay under 1 MB.</p>
     </div>
   </section>
 
@@ -776,7 +781,7 @@ last seq: 41</pre>
       </ul>
       <p class="intro ink-2">The threat model and what Hook doesn't defend against are in <a href="https://github.com/xooxoxxo/hook/blob/main/SECURITY.md">SECURITY.md</a> in the repository. Report a vulnerability privately, from the repository's Security tab, never in a public issue.</p>
     </div>
-    <div class="colophon"><span>Hook 0.13.0</span><span>Public beta</span><span><a href="https://github.com/xooxoxxo/hook/blob/main/LICENSE">MIT License</a></span><span><a href="https://github.com/xooxoxxo/hook">github.com/xooxoxxo/hook</a></span><span>Swift app; Python standard library for the command and MCP server</span></div>
+    <div class="colophon"><span>Written for Hook 0.22</span><span>Public beta</span><span><a href="https://github.com/xooxoxxo/hook/blob/main/LICENSE">MIT</a> for the command, MCP server and skill; the app is closed source</span><span><a href="https://github.com/xooxoxxo/hook">github.com/xooxoxxo/hook</a></span><span>Swift app; Python standard library for the command and MCP server</span></div>
   </section>
 
 </main>
