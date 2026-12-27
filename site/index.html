@@ -36,9 +36,10 @@ html { background: var(--sky); -webkit-text-size-adjust: 100%; scroll-behavior: 
 body { position: relative; margin: 0; font: 18px/1.55 var(--body); color: #fff; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 h1, h2, h3, p, ul, ol, dl, dd, figure, pre { margin: 0; padding: 0; }
 h1, h2, h3, dt { font-family: var(--pixel); font-weight: 400; text-wrap: balance; }
-h1 { font-size: clamp(42px, 5vw, 68px); line-height: .98; }
-h2 { font-size: clamp(38px, 4.2vw, 56px); line-height: 1; }
-h3 { font-size: 27px; line-height: 1.1; }
+/* The pixel font has 27 dots to the em: it is crisp at 27, 54 and 81 px, and on Retina at half steps too */
+h1 { font-size: 81px; line-height: 1; }
+h2 { font-size: 54px; line-height: 1; }
+h3, dt { font-size: 27px; line-height: 30px; }
 p { max-width: 58ch; }
 p, li, dd { text-wrap: pretty; }
 a { color: inherit; text-underline-offset: 3px; }
@@ -49,7 +50,7 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 
 /* Frames as the app draws them: a dark outline with square corners */
 .frame { box-shadow: 0 0 0 3px var(--ink), 0 14px 34px rgba(8, 12, 26, .35); }
-.btn { display: inline-flex; align-items: center; min-height: 50px; padding: 0 22px; font: 400 23px/1 var(--pixel); text-decoration: none; border: 3px solid var(--ink); }
+.btn { display: inline-flex; align-items: center; min-height: 54px; padding: 0 22px; font: 400 27px/1 var(--pixel); text-decoration: none; border: 3px solid var(--ink); }
 .btn.go { background: var(--plum); color: #fff; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .22), inset 0 -3px 0 rgba(0, 0, 0, .25); }
 .btn.alt { background: var(--paper); color: var(--ink); box-shadow: inset 0 -3px 0 var(--card); }
 .btn:hover { filter: brightness(1.08); }
@@ -57,13 +58,13 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 .btn:focus-visible { box-shadow: 0 0 0 6px var(--ink); }
 .btn-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
 
-/* The lake, one picture per light. It is wider than most windows: the right end always shows. */
+/* The lake, one picture per light. On very wide windows the band grows, so the top is never cropped. */
 .scene { height: var(--h); }
 .scene img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; image-rendering: pixelated; }
 
 /* Top bar */
 .top { min-height: var(--bar); display: flex; align-items: center; gap: 28px; color: var(--ink); }
-.brand { display: inline-flex; align-items: center; gap: 10px; font: 400 34px/1 var(--pixel); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 400 40.5px/1 var(--pixel); text-decoration: none; }
 .brand img { border-radius: 9px; }
 .top nav { display: flex; gap: 22px; font-size: 16px; font-weight: 550; }
 .top nav a { text-decoration: none; padding-block: 8px; }
@@ -71,9 +72,9 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 
 /* Day: the first screen */
 .day { position: relative; background: var(--sky); color: var(--ink); }
-.pitch { position: relative; z-index: 1; display: grid; gap: 18px; max-width: min(700px, 100vw - var(--panel) - 2 * var(--gutter)); padding-top: 24px; }
+.pitch { position: relative; z-index: 1; display: grid; gap: 22px; max-width: min(700px, 100vw - var(--panel) - 2 * var(--gutter)); padding-top: 24px; }
 .pitch p { font-size: 20px; line-height: 1.45; max-width: 50ch; }
-.day .scene { --h: 453px; margin: -56px var(--panel) 0 0; }
+.day .scene { --h: max(453px, (100vw - var(--panel)) * .1996); margin: -24px var(--panel) 0 0; }
 /* The panel starts at the top of the window, above the section it belongs to */
 .dock { position: absolute; z-index: 2; top: calc(-1 * var(--bar)); right: 0; bottom: 0; width: var(--panel); background: var(--wood); border-left: 3px solid var(--ink); box-shadow: -14px 0 40px rgba(20, 40, 60, .35); clip-path: inset(0 0 0 -60px); }
 .dock img { width: 100%; }
@@ -85,17 +86,20 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 .lake p { color: #e8f4f4; }
 .compare { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 22px clamp(28px, 4vw, 56px); margin-top: 36px; }
 .side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 16px; }
-/* The terminal is as tall as the ask next to it. Lines that do not fit leave at the top, as in a real one. */
-.term { position: relative; contain: size; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding: 22px 24px; background: var(--slate); border: 3px solid var(--brass); font: 14.5px/1.6 var(--mono); overflow-wrap: anywhere; }
-.term::before { content: ""; position: absolute; inset: 0 0 auto; height: 30px; background: linear-gradient(var(--slate) 20%, transparent); }
-.term p { flex: none; color: #f5ede4; }
-.term .tool { color: #b3a598; }
-.term mark { background: var(--straw); color: var(--ink); padding: 2px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* The terminal is as tall as the ask next to it, or taller when its text is enlarged. Only the
+   earlier lines hang above the rest, so only they can leave at the top, as in a real terminal. */
+.term { position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: 22px 24px; background: var(--slate); border: 3px solid var(--brass); font: 14.5px/1.6 var(--mono); overflow-wrap: anywhere; }
+.term::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 30px; background: linear-gradient(var(--slate) 20%, transparent); }
+.lines { --line-gap: 16px; position: relative; display: grid; gap: var(--line-gap); width: 100%; }
+.lines p { position: relative; z-index: 2; color: #f5ede4; }
+.lines .earlier { position: absolute; z-index: auto; bottom: calc(100% + var(--line-gap)); }
+.lines .tool { color: #b3a598; }
+.lines mark { background: var(--straw); color: var(--ink); padding: 2px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .compare > p { grid-column: 1 / -1; max-width: none; }
 .start { margin-top: 104px; }
 .steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px clamp(28px, 4vw, 56px); margin-top: 36px; }
 .steps li { counter-increment: step; display: grid; gap: 10px; align-content: start; }
-.steps li::before { content: counter(step); width: 44px; height: 44px; margin-bottom: 6px; display: grid; place-items: center; background: var(--paper); color: var(--plum); border: 3px solid var(--ink); font: 400 28px/1 var(--pixel); }
+.steps li::before { content: counter(step); width: 44px; height: 44px; margin-bottom: 6px; display: grid; place-items: center; background: var(--paper); color: var(--plum); border: 3px solid var(--ink); font: 400 27px/1 var(--pixel); }
 /* The texts share the first column, each picture has its own */
 .replies { display: grid; grid-template-columns: minmax(210px, 1fr) repeat(2, minmax(0, 400px)); grid-template-rows: auto 1fr; gap: 34px clamp(28px, 3vw, 40px); align-items: start; margin-top: 68px; }
 .replies figure { display: contents; }
@@ -104,7 +108,7 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 .replies figure + figure img { grid-column: 3; }
 
 /* Sunset: the game, and how to have less of it */
-.dusk .scene { --h: 453px; background: #6a4a78; }
+.dusk .scene { --h: max(453px, 16.97vw); background: #6a4a78; }
 .dusk .under { background: linear-gradient(var(--dusk), var(--dusk-deep)); padding-block: 84px 104px; }
 .dusk p, .dusk li { color: #f0e6f2; }
 .catch { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--gap); align-items: center; }
@@ -112,11 +116,11 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 .catch .market { width: 380px; margin-top: 10px; }
 .less { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: var(--gap); align-items: center; margin-top: 88px; }
 .less ul { list-style: none; display: grid; gap: 14px; margin-block: 22px; }
-.less li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 16px; max-width: 58ch; }
-.less li::before { content: ""; width: 20px; height: 20px; margin-top: 4px; background: var(--plum); border: 3px solid var(--ink); box-shadow: inset 0 0 0 3px var(--paper); }
+.less li { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 16px; max-width: 58ch; }
+.less li::before { content: ""; height: 10px; margin-top: calc((1.55em - 10px) / 2); background: #d8a24a; }
 
 /* Night: where the queue lives, and what is checked */
-.dark .scene { --h: 453px; background: #0f1734; }
+.dark .scene { --h: max(453px, 19.87vw); background: #0f1734; }
 .dark .under { background: linear-gradient(var(--night), var(--night-deep)); padding-block: 84px 110px; }
 .dark p, .dark dd { color: #cfd9ef; }
 .away { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px var(--gap); }
@@ -124,23 +128,29 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 .away > div { display: grid; gap: 10px; align-content: start; border-top: 3px solid #35507f; padding-top: 18px; }
 .trust { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--gap); align-items: center; margin-top: 88px; }
 .trust dl { display: grid; gap: 22px; margin-top: 26px; }
-.trust dt { font-size: 27px; line-height: 1.1; }
 .trust dd { margin-top: 6px; max-width: 56ch; }
 
 /* Dawn: install, and the foot */
 .dawn { background: var(--dawn); color: #1d1f3d; }
-.dawn .scene { --h: 302px; background: #8e93c4; }
+.dawn .scene { --h: max(302px, 16.97vw); background: #8e93c4; }
+.dawn .scene img { object-position: 83% 100%; }
 .install { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: var(--gap); align-items: baseline; padding-block: 76px 64px; }
 .install > div { display: grid; gap: 20px; align-content: start; }
 .cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 3px; background: var(--slate); color: #f5ede4; border: 3px solid var(--brass); outline: 3px solid var(--ink); }
 .cmd pre { padding: 16px 18px; font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.cmd button { border: 0; border-left: 3px solid #3a302c; background: transparent; color: inherit; font: 400 21px/1 var(--pixel); padding: 0 20px; min-width: 104px; cursor: pointer; }
+.cmd button { border: 0; border-left: 3px solid #3a302c; background: transparent; color: inherit; font: 400 27px/1 var(--pixel); padding: 0 14px; min-width: 132px; cursor: pointer; }
 .cmd button:hover { background: #382f2b; }
 .small { font-size: 16px; color: #3a3d63; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; border-top: 3px solid #a9aed6; padding-block: 28px 40px; font-size: 16px; }
 .foot .brand { margin-right: 12px; }
 .foot p { color: #3a3d63; max-width: none; }
 
+/* The dawn picture has a house and a stall. Where both do not fit whole, only the house shows. */
+@media (max-width: 1296px) { .dawn .scene img { object-position: 0 100%; } }
+@media (max-width: 1279px) {
+  h1 { font-size: 54px; }
+  .dockline { display: none; }
+}
 @media (max-width: 1080px) {
   .pitch { max-width: 700px; }
   .day { background: var(--lake); }
@@ -149,19 +159,22 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
   /* The page's lake is the panel's lake here: the panel starts below its own, and ends at a shelf */
   .dock { position: static; width: min(400px, 100%); aspect-ratio: 400 / 533; margin: 0 auto; border: 0; box-shadow: 0 0 0 3px var(--ink); clip-path: none; overflow: hidden; }
   .dock img { margin-top: -39.74%; }
-  .dockline { display: none; }
   .compare { grid-template-columns: minmax(0, 1fr) 320px; }
-  .term { gap: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.5; }
+  .term { padding: 14px 16px; font-size: 13px; line-height: 1.5; }
+  .lines { --line-gap: 12px; }
   .replies { grid-template-columns: repeat(2, minmax(0, 400px)); grid-template-rows: none; }
   .replies figure { display: grid; gap: 22px; }
   .replies img, .replies figure + figure img { grid-area: 1 / 1; }
   .catch, .trust { grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; }
   .catch .market { width: 100%; }
   .less { grid-template-columns: 320px minmax(0, 1fr); gap: 36px; }
+  .dawn .scene img { object-position: 28% 100%; }
   .install { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 680px) {
   body { font-size: 17px; }
+  h1 { font-size: 45px; }
+  h2 { font-size: 36px; }
   .top { flex-wrap: wrap; gap: 6px 20px; padding-block: 14px; }
   .top nav { gap: 18px; width: 100%; font-size: 15.5px; }
   .pitch { padding-top: 10px; }
@@ -170,13 +183,14 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
   .lake { padding-block: 64px 72px; }
   .compare, .steps, .replies, .catch, .less, .trust, .away { grid-template-columns: minmax(0, 1fr); }
   .compare { gap: 32px; margin-top: 28px; }
-  .term { contain: none; }
   .term::before { content: none; }
+  .lines .earlier { position: relative; bottom: auto; }
   .side .frame, .replies .frame, .catch .frame, .less .frame, .trust .frame { width: 100%; max-width: 400px; }
   .side .term { max-width: none; }
   .start { margin-top: 72px; }
   .replies { gap: 44px; margin-top: 52px; }
   .dusk .scene, .dark .scene { --h: 302px; }
+  .dusk .scene img { object-position: 93% 100%; }
   .dusk .under, .dark .under { padding-block: 60px 72px; }
   .less, .trust { margin-top: 68px; }
   .install { padding-block: 60px 52px; }
@@ -214,11 +228,13 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
       <div class="side">
         <h3>In the terminal</h3>
         <div class="term frame">
-          <p class="tool">Read deploy/staging.yml<br>Read scripts/release.sh<br>Edited scripts/release.sh<br>Ran the tests</p>
-          <p>The release script now uses the staging deploy key, but that key expires on Friday. <mark>I can't rotate it myself. Could you generate a new one, confirm the old one is revoked, and paste the public key into the job settings?</mark></p>
-          <p>I'll go on with the changelog in the meantime.</p>
-          <p class="tool">Read CHANGELOG.md<br>Edited CHANGELOG.md<br>Read docs/release.md<br>Edited docs/release.md<br>Ran the tests<br>Edited package.json<br>Read .github/workflows/release.yml</p>
-          <p>The changelog and the release notes are ready.</p>
+          <div class="lines">
+            <p class="tool earlier">Read deploy/staging.yml<br>Read scripts/release.sh<br>Edited scripts/release.sh<br>Ran the tests</p>
+            <p>The release script now uses the staging deploy key, but that key expires on Friday. <mark>I can't rotate it myself. Could you generate a new one, confirm the old one is revoked, and paste the public key into the job settings?</mark></p>
+            <p>I'll go on with the changelog in the meantime.</p>
+            <p class="tool">Read CHANGELOG.md<br>Edited CHANGELOG.md<br>Read docs/release.md<br>Edited docs/release.md<br>Ran the tests<br>Edited package.json<br>Read .github/workflows/release.yml</p>
+            <p>The changelog and the release notes are ready.</p>
+          </div>
         </div>
       </div>
       <div class="side">
@@ -229,8 +245,8 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
     </div>
 
     <h2 class="start">One ask, from start to finish</h2>
-    <ol class="steps">
-      <li><h3>The agent writes down what it needs</h3><p>Numbered steps, the exact command, and what you should see. It keeps working on something else.</p></li>
+    <ol class="steps" role="list">
+      <li><h3>The agent writes it down</h3><p>Numbered steps, the exact command, and what you should see. It keeps working on something else.</p></li>
       <li><h3>You do the steps</h3><p>Copy a command, open a link, tick the step. A pasted command never runs by itself.</p></li>
       <li><h3>The agent carries on</h3><p>Your answers go back to the session that asked. You never look for the right terminal.</p></li>
     </ol>
@@ -248,7 +264,7 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
 </section>
 
 <section class="dusk" aria-labelledby="t-catch">
-  <div class="scene"><img src="img/app/world-sunset.avif" width="1780" height="302" alt="The fishing house and the market at sunset" loading="lazy"></div>
+  <div class="scene"><img src="img/app/world-sunset.avif" width="1780" height="302" alt="The market by the lake at sunset" loading="lazy"></div>
   <div class="under"><div class="wrap">
     <div class="catch">
       <div>
@@ -266,7 +282,7 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
       <img class="frame" src="img/app/queue-folded.webp" width="760" height="702" alt="The queue with the fishing scene folded away" loading="lazy">
       <div>
         <h2>Not in the mood for fish?</h2>
-        <ul>
+        <ul role="list">
           <li><span>Fold the scene away with <kbd>⌃⌘S</kbd>. The queue takes its place.</span></li>
           <li><span>Hide catches and rewards in Settings.</span></li>
           <li><span>Keep the scene still, with one checkbox or your Mac's Reduce Motion.</span></li>
@@ -290,8 +306,8 @@ kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); paddi
         <h2>You see it before it counts</h2>
         <dl>
           <div><dt>A changed ask waits for you</dt><dd>When an agent corrects an ask, Hook shows what changed and why. A changed command needs Touch ID or your password.</dd></div>
-          <div><dt>Secrets stay out</dt><dd>Hook refuses an ask that holds a key or a token. The steps have you store it in the Keychain instead.</dd></div>
-          <div><dt>No analytics</dt><dd>Hook looks for updates on GitHub once a day. A crash report goes nowhere until you have read it and sent it. <a href="docs/privacy.html">What Hook sends, and when</a></dd></div>
+          <div><dt>Secrets stay out</dt><dd>Hook refuses an ask that looks like it holds a key or a token. The steps have you store it in the Keychain instead.</dd></div>
+          <div><dt>No analytics</dt><dd>Hook looks for updates on GitHub once a day. A crash report is sent only when you send it, unless you set Hook to send reports to your own Pond. <a href="docs/privacy.html">What Hook sends, and when</a></dd></div>
         </dl>
       </div>
       <img class="frame" src="img/app/ask-review.webp" width="760" height="1076" alt="Reviewing a corrected ask: the agent's reasons and the changed commands, with a new host flagged" loading="lazy">

@@ -41,7 +41,7 @@ def picture_size(path: Path) -> tuple[int, int]:
 class Page(HTMLParser):
     """The tags in order, the CSS, and the text inside every element that has an id."""
 
-    VOID = {"img", "meta", "link", "br", "wbr", "source", "input", "hr"}
+    VOID = {"img", "meta", "link", "br", "wbr", "source", "input", "hr", "embed"}
 
     def __init__(self, text: str):
         super().__init__()
@@ -59,6 +59,8 @@ class Page(HTMLParser):
             self._open.append((tag, a.get("id", "")))
 
     def handle_endtag(self, tag):
+        if tag in self.VOID:                         # "<br/>" reports an end tag too
+            return
         while self._open and self._open.pop()[0] != tag:
             pass
 
@@ -78,9 +80,8 @@ class Page(HTMLParser):
     def loads(self) -> list[str]:
         """What the browser fetches to show the page, as written."""
         found = [a["href"] for a in self.every("link") if "href" in a and a.get("rel") != "canonical"]
-        for a in self.every("img", "script", "source"):
-            if "src" in a:
-                found.append(a["src"])
+        for a in self.every("img", "script", "source", "iframe", "video", "audio", "embed", "object"):
+            found += [a[name] for name in ("src", "poster", "data") if name in a]
             found += [part.split()[0] for part in a.get("srcset", "").split(",") if part.strip()]
         return found + CSS_URL.findall(self.css) + CSS_IMPORT.findall(self.css)
 
@@ -95,6 +96,8 @@ class Homepage(unittest.TestCase):
         links = self.page.loads() + self.page.hrefs()
         local = {u.partition("#")[0] for u in links if not ELSEWHERE.match(u)} - {""}
         self.assertTrue(local)
+        outside = [u for u in sorted(local) if SITE.resolve() not in (SITE / u).resolve().parents]
+        self.assertEqual(outside, [])
         missing = [u for u in sorted(local) if not u.startswith("docs/") and not (SITE / u).is_file()]
         self.assertEqual(missing, [])
 
