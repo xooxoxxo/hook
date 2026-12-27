@@ -81,12 +81,18 @@ Hook touches the file only when you press a button, and says **File not found** 
 
 - **Send, Done or Skip.** The main button at the bottom reads **Send** while the ask holds something you haven't sent: step answers, a reply, or a message to the session. One press sends them in that order and keeps the ask open. Send never closes an ask. Once nothing is left to send, the button reads **Done**, and Done closes the ask. Done stays off until the required items are finished, and while the bar says **Waiting for next steps…**. **Skip** closes it unfinished. Skip and the main button are off while a send is out. A card's context menu names Send or Done, whichever ⌘↩ would do.
 - **For example,** step 1 asks for a region and step 2, a required step, asks you to run a command. The ask also wants a reply. Pick **Staging**, type "Go ahead" as your reply, type "I'll check the logs" in Messages and press **Send**. The session gets Staging as the answer to step 1, then your reply to the ask, then your note as a message. Step 2 opens, and **Done** stays off until you tick it. Then press **Done** to close the ask.
-- **What finishes a step.** A question step has no tick; it is done once its answer is sent. A command or settings step that asks for its output is done once you send that output. Any other step needs a tick once you've done it: **Copy** only copies.
+- **What finishes a step.** A question step is done once its answer is sent. A marked answer ticks it on this Mac only: **Done** and the shared progress wait for the sent answer. A command or settings step that asks for its output is done once you send that output. Any other step needs a tick once you've done it: **Copy** only copies.
 - **If a send fails,** the reason shows and the button still reads **Send**. What went through stays sent. Press **Send** again for the rest.
 - **A double click** on Send doesn't press Done as well: a Done right after a Send is ignored. Press Done again.
 - **A reply** is text or one of the offered choices, with its own **Send**.
 - **Change a reply.** A sent reply folds to **You replied: … · time** with **Change**. Change brings your last reply back to edit. Sending again posts a new reply, and the agent may already have acted on the first. Earlier replies are under **History**.
-- **Answer questions.** A step can ask you to pick one or more options, or type an answer. Each question has its own **Send**, and ⌘S sends all unsent answers. Unsent changes say **Not sent**, and the bar counts unanswered questions.
+- **Answer questions.** A step can ask you to pick one or more options, or type an answer. The bar counts unanswered questions.
+- **Mark now, send later.** Press **Mark** and the step gets its tick, folds, and the next step opens. The session hears nothing yet. A small letter on the folded step shows that its answer still waits. The main button counts what waits, such as **Send 2**, and one press sends it all. ⌘S sends the step answers only. The ask's card in the queue shows the letter too.
+- **Send one answer at once.** Hold ⌥ and **Mark** becomes **Send now**. It sends this answer only; the others keep waiting. In a text field, hold ⌥ a little longer or point at the button, because ⌥ also types special characters. A right-click on **Mark** offers **Send now** too.
+- **When there is no Mark.** The button says **Send** when the answer can't wait: it is the last thing left in the ask, the session sends more steps after it, or later steps stay locked until it is done. **Send** also takes the answers you marked, and says how many.
+- **Take a mark back.** Click the step's tick, or open the step and press **Change**. Nothing was sent, so nothing is recorded. A correction that changes the step takes the mark away too, and so does an answer to that step from Telegram or another device.
+- **Marked answers survive a restart** of Hook; text you only typed doesn't. **Skip** closes the ask without sending them, and the Undo bar says how many. **Undo** or **Reopen** brings them back. If the session closes the ask first, the step says that the answer was not sent, and you can still read it there. [Privacy](privacy.md#marked-answers) says where they are kept.
+- **Hook 0.22.0 and older have no Mark.** There, every answer goes out with **Send**, and a step that waits says "Not sent".
 - **Change an answer.** A sent answer folds to **You chose: …** (or **You answered: …**) with its time and **Change**. You can change answers until the ask closes. After that they are read-only until you **Reopen** the ask.
 - **A choice with a field.** With a Pond 1.4.0 or newer, a choice can have its own field ("What should change?"). Picking the choice opens the field. Send delivers the choice and your words together, up to 8,000 characters with a Pond 1.15.0 or newer (1,000 before). A free-text answer takes as many.
 - **After Done or Skip**, the panel opens the next ask, or the queue if Settings › Panel says so. An Undo bar shows for 10 seconds. Hook sends the Done or Skip only after that. Send stays on the ask and has no Undo.
@@ -166,12 +172,14 @@ The key goes only over https, or plain http to this Mac itself, and only to the 
 | Ask | ⌘↑ / ⌘↓ | Previous / next ask |
 | Ask | ⌘↩ | The main button: Send or Done |
 | Ask | ⌘S | Send the step answers |
+| Ask | Return / ⌥Return | Mark or Send the picked answer / send it now |
 | Ask | ⌘⌫ | Skip (off while a send is out) |
-| Ask | ⌘T / ⇧⌘T | Tick the current step or sub-step / untick the last |
+| Ask | ⌘T / ⇧⌘T | Tick the current step or sub-step, or mark its answer / take the last tick or mark back |
 | Ask | ⇧⌘C / ⇧⌘O | Copy the current step's code / open its link |
 | Ask | ⌘L | Focus the reply field (Change on a sent reply); on an ask without a reply prompt, the Messages field |
 | Ask | 1–6 | Pick a choice |
 | Reply field | Return / ⌥Return | Send / new line |
+| Answer field of a step | Return / ⌥Return | Mark or Send / new line |
 | Report field | ⌘↩ / Return / Esc | Send / new line / cancel |
 | Messages field | ⌘↩ / Return | Send / new line |
 | Settings | ⌘1 … ⌘7 | General, Panel, Queue, Notifications, Agents, Documents, Privacy |
