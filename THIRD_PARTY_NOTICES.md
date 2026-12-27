@@ -27,3 +27,7 @@ browser build and the licence, and update this file.
 ## QR Code generator
 
 The Pond installer includes qrcodegen 1.8.0 by Project Nayuki, distributed under the MIT License. The full notice is retained in clients/qrcodegen.py. [Upstream project](https://www.nayuki.io/page/qr-code-generator-library)
+
+## Jersey 15
+
+The homepage uses the font Jersey 15 by the Soft Type Project Authors, distributed under the SIL Open Font License 1.1. `site/fonts/jersey15.woff2` is a subset of it, saved as WOFF2. The licence is in `site/fonts/OFL-jersey15.txt`. [Upstream project](https://github.com/scfried/soft-type-jersey)

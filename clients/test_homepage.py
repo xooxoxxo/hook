@@ -1,0 +1,162 @@
+"""The homepage (site/index.html): every file, link and picture on it exists, pictures carry
+their real size and a description, nothing loads from another site, and the page stays light.
+Standard library only."""
+from __future__ import annotations
+
+import importlib.util
+import re
+import struct
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+PAGE = SITE / "index.html"
+WEIGHT_LIMIT = 1_000_000
+spec = importlib.util.spec_from_file_location("build_docs_site", ROOT / "scripts" / "build-docs-site.py")
+docs_site = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(docs_site)
+
+ELSEWHERE = re.compile(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)")
+CSS_URL = re.compile(r"""url\(\s*['"]?([^'")]+)""")
+CSS_IMPORT = re.compile(r"""@import\s+(?:url\(\s*)?['"]?([^'")\s;]+)""")
+
+
+def picture_size(path: Path) -> tuple[int, int]:
+    """Width and height from the header of a PNG, a lossless WebP or an AVIF."""
+    data = path.read_bytes()
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+        return struct.unpack(">II", data[16:24])
+    if data[:4] == b"RIFF" and data[8:16] == b"WEBPVP8L":
+        bits = int.from_bytes(data[21:25], "little")
+        return (bits & 0x3FFF) + 1, (bits >> 14 & 0x3FFF) + 1
+    if data[4:12] == b"ftypavif":
+        at = data.index(b"ispe") + 8                 # after the name, version and flags
+        return struct.unpack(">II", data[at:at + 8])
+    raise ValueError(f"{path.name}: not a PNG, a lossless WebP or an AVIF")
+
+
+class Page(HTMLParser):
+    """The tags in order, the CSS, and the text inside every element that has an id."""
+
+    VOID = {"img", "meta", "link", "br", "wbr", "source", "input", "hr"}
+
+    def __init__(self, text: str):
+        super().__init__()
+        self.tags: list[tuple[str, dict[str, str]]] = []
+        self.css = ""
+        self.text: dict[str, str] = {}
+        self._open: list[tuple[str, str]] = []
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        a = {k: v or "" for k, v in attrs}
+        self.tags.append((tag, a))
+        self.css += a.get("style", "") + "\n"
+        if tag not in self.VOID:
+            self._open.append((tag, a.get("id", "")))
+
+    def handle_endtag(self, tag):
+        while self._open and self._open.pop()[0] != tag:
+            pass
+
+    def handle_data(self, data):
+        if self._open and self._open[-1][0] == "style":
+            self.css += data
+        for _, name in self._open:
+            if name:
+                self.text[name] = self.text.get(name, "") + data
+
+    def every(self, *names: str) -> list[dict[str, str]]:
+        return [a for tag, a in self.tags if tag in names]
+
+    def hrefs(self) -> list[str]:
+        return [a["href"] for a in self.every("a") if "href" in a]
+
+    def loads(self) -> list[str]:
+        """What the browser fetches to show the page, as written."""
+        found = [a["href"] for a in self.every("link") if "href" in a and a.get("rel") != "canonical"]
+        for a in self.every("img", "script", "source"):
+            if "src" in a:
+                found.append(a["src"])
+            found += [part.split()[0] for part in a.get("srcset", "").split(",") if part.strip()]
+        return found + CSS_URL.findall(self.css) + CSS_IMPORT.findall(self.css)
+
+
+class Homepage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = PAGE.read_text("utf-8")
+        cls.page = Page(cls.html)
+
+    def test_every_local_file_exists(self):
+        links = self.page.loads() + self.page.hrefs()
+        local = {u.partition("#")[0] for u in links if not ELSEWHERE.match(u)} - {""}
+        self.assertTrue(local)
+        missing = [u for u in sorted(local) if not u.startswith("docs/") and not (SITE / u).is_file()]
+        self.assertEqual(missing, [])
+
+    def test_links_into_the_docs_resolve(self):
+        links = [u[len("docs/"):] for u in self.page.hrefs() if u.startswith("docs/")]
+        self.assertTrue(links)
+        with tempfile.TemporaryDirectory() as tmp:
+            pages = {p.name: p.read_text("utf-8") for p in docs_site.build(Path(tmp), "sidebar")}
+        broken = []
+        for link in links:
+            name, _, anchor = link.partition("#")
+            page = pages.get(name or "index.html")
+            if page is None or (anchor and f'id="{anchor}"' not in page):
+                broken.append(link)
+        self.assertEqual(broken, [])
+
+    def test_links_inside_the_page_resolve(self):
+        ids = [a["id"] for _, a in self.page.tags if "id" in a]
+        self.assertEqual(sorted(ids), sorted(set(ids)))
+        self.assertEqual([u for u in self.page.hrefs() if u.startswith("#") and u[1:] not in ids], [])
+
+    def test_pictures_carry_their_real_size(self):
+        for img in self.page.every("img"):
+            with self.subTest(img["src"]):
+                width, height = picture_size(SITE / img["src"])
+                given = int(img.get("width", 0)), int(img.get("height", 0))
+                if img["src"].startswith("img/brand/"):      # the logo is shown smaller than it is
+                    self.assertGreater(given[0], 0)
+                    self.assertEqual(given[0] * height, given[1] * width)
+                else:
+                    self.assertEqual(given, (width, height))
+
+    def test_pictures_have_a_description(self):
+        for img in self.page.every("img"):
+            with self.subTest(img["src"]):
+                self.assertIn("alt", img)
+                name = img["src"].rpartition("/")[2]
+                if img["src"].startswith("img/app/") and not name.startswith("world-"):
+                    self.assertTrue(img["alt"].strip())
+
+    def test_nothing_loads_from_another_site(self):
+        self.assertEqual([u for u in self.page.loads() if ELSEWHERE.match(u)], [])
+
+    def test_the_page_stays_light(self):
+        files = {PAGE} | {SITE / u for u in self.page.loads() if not ELSEWHERE.match(u)}
+        self.assertLess(sum(f.stat().st_size for f in files), WEIGHT_LIMIT)
+
+    def test_headings_step_down_one_level_at_a_time(self):
+        levels = [int(tag[1]) for tag, _ in self.page.tags if re.fullmatch(r"h[1-6]", tag)]
+        self.assertEqual(levels.count(1), 1)
+        self.assertEqual(levels[0], 1)
+        self.assertEqual([(a, b) for a, b in zip(levels, levels[1:]) if b > a + 1], [])
+
+    def test_the_install_line_is_the_documented_one(self):
+        install = (ROOT / "docs" / "install.md").read_text("utf-8")
+        documented = next(line for line in install.splitlines() if line.startswith("curl ") and "get.sh" in line)
+        self.assertEqual(self.page.text.get("cmd", "").strip(), documented.strip())
+
+    def test_the_version_is_stamped(self):
+        self.assertTrue(docs_site.VERSION_SPOT.search(self.html))
+        self.assertEqual(docs_site.stamp(self.html, docs_site.version()), self.html)
+
+
+if __name__ == "__main__":
+    unittest.main()

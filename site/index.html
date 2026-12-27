@@ -4,571 +4,328 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hook for macOS</title>
-<meta name="description" content="Hook is a macOS menu-bar inbox for your coding agents. When a session needs a key, a decision or a manual step, it lands here as a checklist you tick off.">
-<meta name="color-scheme" content="light dark">
+<meta name="description" content="A Mac app that collects what your coding agents need from you, as steps you can tick off.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#8fc6ee">
 <meta property="og:title" content="Hook for macOS">
-<meta property="og:description" content="An inbox in your menu bar for what your coding agents need from you.">
+<meta property="og:description" content="A Mac app that collects what your coding agents need from you, as steps you can tick off.">
 <meta property="og:url" content="https://xooxoxxo.github.io/hook/">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<meta property="og:image" content="https://xooxoxxo.github.io/hook/img/brand/hook-tile-512.png">
 <link rel="icon" href="img/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/brand/apple-touch-icon.png">
-<meta property="og:image" content="https://xooxoxxo.github.io/hook/img/brand/hook-tile-512.png">
-<script src="site.js"></script>
+<link rel="preload" href="fonts/jersey15.woff2" as="font" type="font/woff2" crossorigin>
+<script src="site.js" defer></script>
 <style>
-/* Hook homepage. The hero is the guide's booklet title (a giant wordmark over a heavy
-   rule); everything after it is the calm "menu bar" layout: big screenshots, feature
-   rows, agent tiles and an install card. Motion lives at the end of this sheet. */
+@font-face { font-family: "Jersey 15"; src: url(fonts/jersey15.woff2) format("woff2"); font-display: swap; }
 :root {
-  --bg: #F9F7FC;
-  --paper: #FFFFFF;
-  --ink: #1E1527;
-  --ink-2: #4D4458;
-  --muted: #6C6378;
-  --line: #E9E3F0;
-  --rule: #1E1527;
-  --surface: #F2EDF8;
-  --accent: #7412BE;
-  --accent-ink: #FFFFFF;
-  --accent-soft: #F1E5FB;
-  --magenta: #C20E84;
-  --lime: #D8F80A;
-  --lime-soft: #ECFBA0;
-  --ray: rgba(140, 20, 190, .07);
-  --dot: rgba(194, 14, 132, .16);
-  --card-shadow: 0 1px 2px rgba(60, 20, 90, .05), 0 10px 30px rgba(60, 20, 90, .06);
-  --code-bg: #1A1022;
-  --code-ink: #EBEBF0;
-  --code-muted: #8C8C99;
-  --menubar: rgba(232, 233, 238, .92);
-  --menubar-ink: #2B2B2F;
-  --shadow: rgba(17, 19, 24, .12);
-  --nav-bg: rgba(249, 247, 252, .82);
-  --show-light: block;
-  --show-dark: none;
-  --display: "Bricolage Grotesque", -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --radius: 20px;
-  --wrap: 1120px;
-  --ease: cubic-bezier(.2, .7, .2, 1);
-  --dur: 560ms;
+  --sky: #8fc6ee; --lake: #2b6f7a; --lake-deep: #1f5863;
+  --dusk: #5a436e; --dusk-deep: #44315a; --night: #112040; --night-deep: #0c1730; --dawn: #d9dbef;
+  --paper: #fdfaf2; --card: #efe4cb; --ink: #2b1a16;
+  --wood: #522916; --plum: #64324f; --slate: #211c1b; --brass: #a2622c; --straw: #f4d06f;
+  --pixel: "Jersey 15", "Avenir Next Condensed", sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --gutter: clamp(20px, 5vw, 72px);
+  --gap: clamp(36px, 6vw, 96px);
+  --panel: 400px;
+  --bar: 80px;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #130F18; --paper: #1B1622; --ink: #F0ECF5; --ink-2: #BDB4C9; --muted: #958BA3;
-    --line: #2F2739; --rule: #F0ECF5; --surface: #231C2C; --accent: #D49CFF; --accent-ink: #1E0A30;
-    --accent-soft: #33204A; --magenta: #FF6BC8; --lime: #D8F80A; --lime-soft: #3B4512;
-    --ray: rgba(212, 156, 255, .06); --dot: rgba(255, 107, 200, .13);
-    --card-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25); --code-bg: #0C0810; --code-ink: #E6E6EE; --code-muted: #7E7E8C;
-    --menubar: rgba(38, 39, 46, .92); --menubar-ink: #E4E4EA;
-    --shadow: rgba(0, 0, 0, .5); --nav-bg: rgba(19, 15, 24, .82);
-    --show-light: none; --show-dark: block; color-scheme: dark;
-  }
+*, ::before { box-sizing: border-box; }
+html { background: var(--sky); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { position: relative; margin: 0; font: 18px/1.55 var(--body); color: #fff; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, pre { margin: 0; padding: 0; }
+h1, h2, h3, dt { font-family: var(--pixel); font-weight: 400; text-wrap: balance; }
+h1 { font-size: clamp(42px, 5vw, 68px); line-height: .98; }
+h2 { font-size: clamp(38px, 4.2vw, 56px); line-height: 1; }
+h3 { font-size: 27px; line-height: 1.1; }
+p { max-width: 58ch; }
+p, li, dd { text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px var(--ink); }
+img { display: block; max-width: 100%; height: auto; }
+kbd { font: 600 .86em/1 var(--body); background: rgba(255, 255, 255, .16); padding: 3px 7px; border-radius: 4px; white-space: nowrap; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-inline: var(--gutter); }
+
+/* Frames as the app draws them: a dark outline with square corners */
+.frame { box-shadow: 0 0 0 3px var(--ink), 0 14px 34px rgba(8, 12, 26, .35); }
+.btn { display: inline-flex; align-items: center; min-height: 50px; padding: 0 22px; font: 400 23px/1 var(--pixel); text-decoration: none; border: 3px solid var(--ink); }
+.btn.go { background: var(--plum); color: #fff; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .22), inset 0 -3px 0 rgba(0, 0, 0, .25); }
+.btn.alt { background: var(--paper); color: var(--ink); box-shadow: inset 0 -3px 0 var(--card); }
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { box-shadow: 0 0 0 6px var(--ink); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+
+/* The lake, one picture per light. It is wider than most windows: the right end always shows. */
+.scene { height: var(--h); }
+.scene img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; image-rendering: pixelated; }
+
+/* Top bar */
+.top { min-height: var(--bar); display: flex; align-items: center; gap: 28px; color: var(--ink); }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 400 34px/1 var(--pixel); text-decoration: none; }
+.brand img { border-radius: 9px; }
+.top nav { display: flex; gap: 22px; font-size: 16px; font-weight: 550; }
+.top nav a { text-decoration: none; padding-block: 8px; }
+.top nav a:hover { text-decoration: underline; }
+
+/* Day: the first screen */
+.day { position: relative; background: var(--sky); color: var(--ink); }
+.pitch { position: relative; z-index: 1; display: grid; gap: 18px; max-width: min(700px, 100vw - var(--panel) - 2 * var(--gutter)); padding-top: 24px; }
+.pitch p { font-size: 20px; line-height: 1.45; max-width: 50ch; }
+.day .scene { --h: 453px; margin: -56px var(--panel) 0 0; }
+/* The panel starts at the top of the window, above the section it belongs to */
+.dock { position: absolute; z-index: 2; top: calc(-1 * var(--bar)); right: 0; bottom: 0; width: var(--panel); background: var(--wood); border-left: 3px solid var(--ink); box-shadow: -14px 0 40px rgba(20, 40, 60, .35); clip-path: inset(0 0 0 -60px); }
+.dock img { width: 100%; }
+.dockline { position: absolute; left: max(var(--gutter), (100vw - 1280px) / 2 + var(--gutter)); bottom: 30px; background: var(--paper); border: 3px solid var(--ink); padding: 9px 14px; font-size: 16px; line-height: 1.4; max-width: 280px; }
+.dockline kbd { background: var(--card); }
+
+/* Lake water: the comparison, then one ask from start to finish */
+.lake { background: linear-gradient(var(--lake), var(--lake-deep)); padding-block: 92px 104px; }
+.lake p { color: #e8f4f4; }
+.compare { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 22px clamp(28px, 4vw, 56px); margin-top: 36px; }
+.side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 16px; }
+/* The terminal is as tall as the ask next to it. Lines that do not fit leave at the top, as in a real one. */
+.term { position: relative; contain: size; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding: 22px 24px; background: var(--slate); border: 3px solid var(--brass); font: 14.5px/1.6 var(--mono); overflow-wrap: anywhere; }
+.term::before { content: ""; position: absolute; inset: 0 0 auto; height: 30px; background: linear-gradient(var(--slate) 20%, transparent); }
+.term p { flex: none; color: #f5ede4; }
+.term .tool { color: #b3a598; }
+.term mark { background: var(--straw); color: var(--ink); padding: 2px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.compare > p { grid-column: 1 / -1; max-width: none; }
+.start { margin-top: 104px; }
+.steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px clamp(28px, 4vw, 56px); margin-top: 36px; }
+.steps li { counter-increment: step; display: grid; gap: 10px; align-content: start; }
+.steps li::before { content: counter(step); width: 44px; height: 44px; margin-bottom: 6px; display: grid; place-items: center; background: var(--paper); color: var(--plum); border: 3px solid var(--ink); font: 400 28px/1 var(--pixel); }
+/* The texts share the first column, each picture has its own */
+.replies { display: grid; grid-template-columns: minmax(210px, 1fr) repeat(2, minmax(0, 400px)); grid-template-rows: auto 1fr; gap: 34px clamp(28px, 3vw, 40px); align-items: start; margin-top: 68px; }
+.replies figure { display: contents; }
+.replies figcaption { grid-column: 1; display: grid; gap: 8px; }
+.replies img { grid-area: 1 / 2 / span 2; }
+.replies figure + figure img { grid-column: 3; }
+
+/* Sunset: the game, and how to have less of it */
+.dusk .scene { --h: 453px; background: #6a4a78; }
+.dusk .under { background: linear-gradient(var(--dusk), var(--dusk-deep)); padding-block: 84px 104px; }
+.dusk p, .dusk li { color: #f0e6f2; }
+.catch { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--gap); align-items: center; }
+.catch > div { display: grid; gap: 22px; }
+.catch .market { width: 380px; margin-top: 10px; }
+.less { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: var(--gap); align-items: center; margin-top: 88px; }
+.less ul { list-style: none; display: grid; gap: 14px; margin-block: 22px; }
+.less li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 16px; max-width: 58ch; }
+.less li::before { content: ""; width: 20px; height: 20px; margin-top: 4px; background: var(--plum); border: 3px solid var(--ink); box-shadow: inset 0 0 0 3px var(--paper); }
+
+/* Night: where the queue lives, and what is checked */
+.dark .scene { --h: 453px; background: #0f1734; }
+.dark .under { background: linear-gradient(var(--night), var(--night-deep)); padding-block: 84px 110px; }
+.dark p, .dark dd { color: #cfd9ef; }
+.away { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px var(--gap); }
+.away h2 { grid-column: 1 / -1; margin-bottom: 4px; }
+.away > div { display: grid; gap: 10px; align-content: start; border-top: 3px solid #35507f; padding-top: 18px; }
+.trust { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--gap); align-items: center; margin-top: 88px; }
+.trust dl { display: grid; gap: 22px; margin-top: 26px; }
+.trust dt { font-size: 27px; line-height: 1.1; }
+.trust dd { margin-top: 6px; max-width: 56ch; }
+
+/* Dawn: install, and the foot */
+.dawn { background: var(--dawn); color: #1d1f3d; }
+.dawn .scene { --h: 302px; background: #8e93c4; }
+.install { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: var(--gap); align-items: baseline; padding-block: 76px 64px; }
+.install > div { display: grid; gap: 20px; align-content: start; }
+.cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 3px; background: var(--slate); color: #f5ede4; border: 3px solid var(--brass); outline: 3px solid var(--ink); }
+.cmd pre { padding: 16px 18px; font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmd button { border: 0; border-left: 3px solid #3a302c; background: transparent; color: inherit; font: 400 21px/1 var(--pixel); padding: 0 20px; min-width: 104px; cursor: pointer; }
+.cmd button:hover { background: #382f2b; }
+.small { font-size: 16px; color: #3a3d63; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; border-top: 3px solid #a9aed6; padding-block: 28px 40px; font-size: 16px; }
+.foot .brand { margin-right: 12px; }
+.foot p { color: #3a3d63; max-width: none; }
+
+@media (max-width: 1080px) {
+  .pitch { max-width: 700px; }
+  .day { background: var(--lake); }
+  .day > .wrap { background: var(--sky); padding-bottom: 8px; }
+  .day .scene { --h: 302px; margin: 0; }
+  /* The page's lake is the panel's lake here: the panel starts below its own, and ends at a shelf */
+  .dock { position: static; width: min(400px, 100%); aspect-ratio: 400 / 533; margin: 0 auto; border: 0; box-shadow: 0 0 0 3px var(--ink); clip-path: none; overflow: hidden; }
+  .dock img { margin-top: -39.74%; }
+  .dockline { display: none; }
+  .compare { grid-template-columns: minmax(0, 1fr) 320px; }
+  .term { gap: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.5; }
+  .replies { grid-template-columns: repeat(2, minmax(0, 400px)); grid-template-rows: none; }
+  .replies figure { display: grid; gap: 22px; }
+  .replies img, .replies figure + figure img { grid-area: 1 / 1; }
+  .catch, .trust { grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; }
+  .catch .market { width: 100%; }
+  .less { grid-template-columns: 320px minmax(0, 1fr); gap: 36px; }
+  .install { grid-template-columns: minmax(0, 1fr); }
 }
-:root[data-theme="dark"] {
-  --bg: #130F18; --paper: #1B1622; --ink: #F0ECF5; --ink-2: #BDB4C9; --muted: #958BA3;
-  --line: #2F2739; --rule: #F0ECF5; --surface: #231C2C; --accent: #D49CFF; --accent-ink: #1E0A30;
-  --accent-soft: #33204A; --magenta: #FF6BC8; --lime: #D8F80A; --lime-soft: #3B4512;
-  --ray: rgba(212, 156, 255, .06); --dot: rgba(255, 107, 200, .13);
-  --card-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25); --code-bg: #0C0810; --code-ink: #E6E6EE; --code-muted: #7E7E8C;
-  --menubar: rgba(38, 39, 46, .92); --menubar-ink: #E4E4EA;
-  --shadow: rgba(0, 0, 0, .5); --nav-bg: rgba(19, 15, 24, .82);
-  --show-light: none; --show-dark: block; color-scheme: dark;
+@media (max-width: 680px) {
+  body { font-size: 17px; }
+  .top { flex-wrap: wrap; gap: 6px 20px; padding-block: 14px; }
+  .top nav { gap: 18px; width: 100%; font-size: 15.5px; }
+  .pitch { padding-top: 10px; }
+  .pitch p { font-size: 18px; }
+  .pitch .btn { flex: 1 1 auto; justify-content: center; }
+  .lake { padding-block: 64px 72px; }
+  .compare, .steps, .replies, .catch, .less, .trust, .away { grid-template-columns: minmax(0, 1fr); }
+  .compare { gap: 32px; margin-top: 28px; }
+  .term { contain: none; }
+  .term::before { content: none; }
+  .side .frame, .replies .frame, .catch .frame, .less .frame, .trust .frame { width: 100%; max-width: 400px; }
+  .side .term { max-width: none; }
+  .start { margin-top: 72px; }
+  .replies { gap: 44px; margin-top: 52px; }
+  .dusk .scene, .dark .scene { --h: 302px; }
+  .dusk .under, .dark .under { padding-block: 60px 72px; }
+  .less, .trust { margin-top: 68px; }
+  .install { padding-block: 60px 52px; }
+  .foot .brand { width: 100%; }
+  .cmd { grid-template-columns: minmax(0, 1fr); }
+  .cmd button { border-left: 0; border-top: 3px solid #3a302c; min-height: 48px; }
 }
-
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font: 16px/1.6 var(--body);
-  -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
-}
-h1, h2, h3 { margin: 0; color: var(--ink); text-wrap: balance; }
-p, ul, ol, figure { margin: 0; }
-ul, ol { padding: 0; }
-figure { min-width: 0; }
-img { display: block; }
-a { color: var(--accent); text-underline-offset: 2px; }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
-.l { display: var(--show-light); }
-.d { display: var(--show-dark); }
-section[id] { scroll-margin-top: 72px; }
-
-.wrap { max-width: var(--wrap); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.band { padding-block: 104px; }
-.band.alt { background: var(--paper); border-block: 1px solid var(--line); }
-
-/* Nav */
-.nav { position: sticky; top: 0; z-index: 10; background: var(--nav-bg); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid transparent; transition: border-color .3s ease; }
-.nav.scrolled { border-bottom-color: var(--line); }
-.nav .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding-block: 14px; }
-.wordmark { font: 800 24px/1 var(--display); letter-spacing: -0.04em; color: var(--ink); text-decoration: none; }
-.nav nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-left: auto; align-items: center; }
-.nav nav a { color: var(--ink-2); text-decoration: none; font-size: 14.5px; }
-.nav nav a:hover { color: var(--ink); }
-.nav a.gh { text-decoration: none; font: 500 12px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink); border: 1px solid var(--line); background: var(--paper); padding: 8px 12px; border-radius: 8px; }
-
-/* Logo: the app-icon tile leads the wordmark */
-.wordmark { display: inline-flex; align-items: center; gap: 10px; }
-.wordmark .tile { width: 32px; height: 32px; filter: drop-shadow(0 1px 2px rgba(17, 19, 24, .25)); }
-.foot .wordmark .tile { width: 24px; height: 24px; }
-.lockup { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 32px); min-width: 0; }
-.hero-tile { flex: none; width: clamp(92px, 19vw, 236px); height: auto; filter: drop-shadow(0 10px 18px rgba(17, 19, 24, .22)); }
-/* Hero: the booklet title */
-.hero { padding-top: 40px; padding-bottom: 96px; display: grid; gap: 30px; }
-.meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; font: 500 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink); border-bottom: 3px solid var(--rule); padding-bottom: 12px; }
-.giant { font: 800 clamp(108px, 24vw, 300px)/.8 var(--display); letter-spacing: -0.06em; margin-left: -0.04em; padding-block: .04em; }
-.hero-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: start; }
-.thesis { font: 650 clamp(24px, 2.8vw, 34px)/1.18 var(--body); letter-spacing: -0.016em; max-width: 22ch; }
-.thesis mark { background: var(--accent-soft); color: inherit; padding: 0 .12em; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.hero-text { display: grid; gap: 22px; min-width: 0; }
-.lead { font-size: 17.5px; color: var(--ink-2); max-width: 54ch; }
-.cmd { display: flex; align-items: stretch; background: var(--code-bg); border-radius: 12px; overflow: hidden; min-width: 0; }
-.cmd pre { margin: 0; padding: 15px 16px; font: 13px/1.5 var(--mono); color: var(--code-ink); overflow-x: auto; white-space: pre; flex: 1; min-width: 0; }
-.cmd pre::before { content: "$ "; color: var(--code-muted); }
-.copy { flex: none; border: 0; border-left: 1px solid rgba(255, 255, 255, .12); background: transparent; color: var(--code-ink); font: 500 12px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; padding: 0 18px; cursor: pointer; transition: background-color .2s ease; }
-.copy:hover { background: rgba(255, 255, 255, .08); }
-.hero-links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.btn { display: inline-flex; align-items: center; gap: 8px; font: 600 14.5px/1 var(--body); padding: 12px 18px; border-radius: 10px; text-decoration: none; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); }
-.btn.ghost { color: var(--ink); border: 1px solid var(--line); background: var(--paper); }
-
-/* Section heads: one headline under a short heavy rule, at most one line under it */
-.head { display: grid; gap: 14px; margin-bottom: 48px; }
-.head h2::before { content: ""; display: block; width: 36px; border-top: 3px solid var(--rule); margin-bottom: 18px; }
-h2 { font: 750 clamp(30px, 4vw, 46px)/1.06 var(--display); letter-spacing: -0.03em; max-width: 20ch; }
-h3 { font: 650 19px/1.3 var(--body); letter-spacing: -0.01em; }
-.head p { color: var(--ink-2); max-width: 58ch; font-size: 17px; }
-
-/* The panel on a desk, under a menu bar */
-.stage-band { padding-block: 0 104px; }
-.desk { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; overflow: hidden; }
-.menubar { display: flex; align-items: center; justify-content: flex-end; gap: 18px; background: var(--menubar); border-bottom: 1px solid var(--line); padding: 8px 22px; font: 500 13px/1 var(--body); color: var(--menubar-ink); font-variant-numeric: tabular-nums; }
-/* The app's template glyphs: the outline hook, and the fish on the hook for a new ask */
-.mb-hook { position: relative; display: inline-flex; width: 20px; height: 18px; color: var(--menubar-ink); }
-.mb-hook svg { position: absolute; left: 2px; top: 0; width: 16px; height: 18px; }
-.mb-idle { opacity: 0; }
-.mb-idle path, .mb-idle circle { stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.desk-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 48px; align-items: center; padding: 0 clamp(20px, 5vw, 64px) 0 clamp(20px, 5vw, 64px); }
-.desk-text { display: grid; gap: 14px; padding-block: 48px; }
-.desk-text p { color: var(--ink-2); font-size: 17px; max-width: 40ch; }
-.panel-shot { margin-block: 14px 48px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 2px 4px var(--shadow), 0 30px 70px var(--shadow); }
-.panel-shot img { width: 100%; height: auto; }
-
-/* How it works */
-.trip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.trip li { list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 24px; display: grid; gap: 10px; align-content: start; min-width: 0; }
-.trip p { color: var(--ink-2); }
-.ico { width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); display: grid; place-items: center; margin-bottom: 6px; }
-.ico svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 32px; }
-.modes div { padding: 4px 0 0 18px; border-left: 2px solid var(--line); display: grid; gap: 4px; align-content: start; min-width: 0; }
-.modes p { color: var(--ink-2); font-size: 15px; }
-
-/* Feature rows */
-.rows { display: grid; gap: 104px; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; }
-.row:nth-child(even) .shot { order: 2; }
-.row-text { display: grid; gap: 14px; min-width: 0; }
-.row-text h3 { font: 750 clamp(24px, 2.6vw, 32px)/1.12 var(--display); letter-spacing: -0.025em; }
-.row-text p { color: var(--ink-2); font-size: 16.5px; max-width: 46ch; }
-.shot { background: var(--surface); border-radius: 20px; padding: 32px 32px 0; height: 520px; overflow: hidden; display: grid; justify-items: center; align-content: start; min-width: 0; }
-.shot img { width: 100%; max-width: 360px; height: auto; border-radius: 12px 12px 0 0; box-shadow: 0 20px 50px var(--shadow); }
-.shot.wide img { max-width: 520px; }
-.shot.fit { padding-bottom: 32px; align-content: center; }
-.shot.fit img { border-radius: 12px; }
-
-/* Agents */
-.agents { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
-.agents li { list-style: none; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 2px 12px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
-.mono { grid-row: span 2; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font: 700 12px/1 var(--body); color: var(--ink); background: var(--surface); letter-spacing: .02em; }
-.agents b { font-weight: 650; font-size: 15px; }
-.mark { white-space: nowrap; font: 500 10.5px/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 20px; font: 500 12px/1.5 var(--mono); color: var(--muted); }
-.legend b { color: var(--ink-2); font-weight: 600; }
-
-/* Install */
-.install { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: clamp(22px, 4vw, 44px); display: grid; gap: 32px; }
-.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
-.facts div { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.facts .k { font: 500 11.5px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.facts p { color: var(--ink-2); font-size: 15px; }
-.facts code { color: var(--ink); }
-.note { font-size: 14.5px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 20px; }
-.note b { color: var(--ink); }
-
-/* Beta */
-.beta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 24px; display: grid; gap: 10px; align-content: start; min-width: 0; }
-.card p { color: var(--ink-2); font-size: 15px; }
-.card.accent { background: var(--accent-soft); border-color: transparent; }
-
-/* Docs */
-.docs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.docs > * { min-width: 0; }
-.docs a.doc, .lead-doc { display: grid; gap: 4px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); text-decoration: none; color: var(--ink); height: 100%; }
-.docs a.doc span { color: var(--muted); font-size: 14px; }
-.docs a.doc:hover { border-color: var(--accent); }
-.lead-doc { grid-column: span 2; position: relative; background: var(--ink); border-color: var(--ink); color: var(--paper); align-content: start; }
-.lead-doc a { color: var(--paper); text-decoration: none; }
-.lead-doc .main::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
-.lead-doc span { opacity: .75; font-size: 14px; }
-.lead-doc .pdf { position: absolute; z-index: 1; right: 14px; top: 14px; font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 6px; padding: 6px 8px; opacity: .85; }
-.lead-doc .pdf:hover { opacity: 1; }
-
-/* Footer */
-footer { padding-block: 40px 56px; }
-.foot { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; border-top: 1px solid var(--line); padding-top: 22px; font: 500 12.5px/1.5 var(--mono); color: var(--muted); }
-.foot .wordmark { font-size: 20px; margin-right: 8px; }
-.foot a { color: var(--ink-2); }
-
-@media (max-width: 960px) {
-  .hero-split, .row { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .row { gap: 36px; }
-  .row:nth-child(even) .shot { order: 0; }
-  .desk-body { grid-template-columns: minmax(0, 1fr); gap: 0; justify-items: center; }
-  .desk-text { padding-block: 36px 24px; justify-self: stretch; }
-  .panel-shot { width: 100%; max-width: 400px; margin-block: 0 28px; }
-  .trip, .beta { grid-template-columns: minmax(0, 1fr); }
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .docs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 720px) {
-  .nav { position: static; }
-}
-@media (max-width: 620px) {
-  .band { padding-block: 72px; }
-  .stage-band { padding-block: 0 72px; }
-  .hero { padding-top: 24px; padding-bottom: 64px; gap: 24px; }
-  .rows { gap: 72px; }
-  .modes, .facts, .docs { grid-template-columns: minmax(0, 1fr); }
-  .lead-doc { grid-column: auto; }
-  .shot { height: 420px; padding: 20px 20px 0; border-radius: 16px; }
-  .shot.fit { padding-bottom: 20px; }
-  .nav a.gh { margin-left: auto; }
-  .nav nav { order: 3; margin-left: 0; width: 100%; gap: 4px 18px; }
-  .agents { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .agents li { grid-template-columns: minmax(0, 1fr); }
-  .mono { display: none; }
-  .menubar { padding-inline: 14px; }
-  .desk { border-radius: 18px; }
-}
-
-/* The brand: softer, rounder cards, and the sunburst and halftone in the hero only */
-.trip li, .card, .agents li, .docs a.doc, .lead-doc { border-color: transparent; box-shadow: var(--card-shadow); }
-.trip li, .card { background: var(--paper); }
-.band.alt .trip li, .band.alt .card, .band.alt .agents li { background: var(--bg); }
-.agents li, .docs a.doc, .lead-doc { border-radius: 16px; }
-.lead-doc .main::after { border-radius: 16px; }
-.mono { border-radius: 11px; background: var(--accent-soft); color: var(--accent); }
-.install { border-radius: 28px; border-color: transparent; box-shadow: var(--card-shadow); }
-.desk, .shot { border-radius: 28px; }
-.desk { border-color: transparent; }
-.btn { border-radius: 999px; padding-inline: 22px; }
-.cmd { border-radius: 16px; }
-.thesis mark { background: var(--lime-soft); border-radius: 6px; }
-.card.accent { background: var(--accent-soft); }
-.head h2::before { border-top: 0; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--magenta)); }
-.meta { border-bottom-color: transparent; border-image: linear-gradient(90deg, var(--accent), var(--magenta) 60%, var(--lime)) 1; }
-.hero { position: relative; isolation: isolate; }
-.hero::before { content: ""; position: absolute; z-index: -1; inset: -80px calc(50% - 50vw) 0; pointer-events: none;
-  background:
-    radial-gradient(circle, var(--dot) 1.4px, transparent 1.9px) 0 0 / 11px 11px,
-    repeating-conic-gradient(from 0deg at 78% 34%, var(--ray) 0deg 7deg, transparent 7deg 18deg);
-  -webkit-mask: radial-gradient(70% 80% at 78% 34%, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 78%);
-  mask: radial-gradient(70% 80% at 78% 34%, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 78%); }
-@media (max-width: 620px) { .hero::before { inset: -60px calc(50% - 50vw) 0; } }
-
-/* Small pictures from the logo: the hook and worm on a line, and the caught fish */
-.head { position: relative; }
-.deco { position: absolute; right: clamp(0px, 4vw, 48px); pointer-events: none; }
-.deco .line { fill: none; stroke: var(--accent); stroke-linecap: round; }
-.deco-hook { top: -104px; width: 100px; height: auto; filter: drop-shadow(0 8px 14px rgba(30, 10, 50, .18)); }
-.deco-hook .line { stroke-width: 9; }
-.deco-fish { top: -104px; width: 52px; height: auto; }
-.deco-fish .line { stroke-width: .5; }
-.deco-fish .body { fill: var(--accent); }
-.deco-fish .eye { fill: var(--accent); }
-.deco-fish .ring { fill: none; stroke: var(--accent); stroke-width: 1.4; }
-.ico.fish { background: var(--lime-soft); }
-.ico.fish svg { width: 20px; height: 22px; fill: none; stroke: var(--accent); stroke-linecap: round; }
-.ico.fish .body, .ico.fish .eye { fill: var(--accent); stroke: none; }
-@media (max-width: 620px) {
-  .deco-hook { top: -72px; width: 60px; }
-  .head:has(.deco) h2, .head:has(.deco) p { padding-right: 64px; }
-  .deco-fish { top: -72px; width: 40px; }
-}
-
-/* Motion. Only when site.js has added .motion (JS on, motion allowed): content is
-   visible by default, and these rules hide it until it is revealed. */
-@media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
-
-  .motion .h-in, .motion .rv { opacity: 0; transform: translateY(16px); }
-  .motion .h-in, .motion .rv { transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); transition-delay: var(--d, 0ms); }
-  .motion.loaded .h-in, .motion .rv.in { opacity: 1; transform: none; }
-
-  /* The wordmark: letters rise in one after another */
-  .motion .giant .ch { display: inline-block; opacity: 0; transform: translateY(.22em); transition: opacity 640ms var(--ease), transform 720ms var(--ease); transition-delay: calc(var(--i) * 70ms); }
-  .motion.loaded .giant .ch { opacity: 1; transform: none; }
-
-  /* The panel drops down from under the menu bar, and the fish pops onto the hook */
-  .motion .desk.rv { transform: translateY(24px); }
-  .motion .desk .panel-shot { transform: translateY(-28px); opacity: 0; transition: transform 700ms var(--ease) 180ms, opacity 500ms var(--ease) 180ms; }
-  .motion .desk .desk-text { opacity: 0; transform: translateY(12px); transition: opacity var(--dur) var(--ease) 120ms, transform var(--dur) var(--ease) 120ms; }
-  .motion .desk .mb-new { transform: scale(0); transition: transform 420ms cubic-bezier(.3, 1.6, .5, 1) 620ms; }
-  .motion .desk .mb-idle { opacity: 1; transition: opacity 120ms linear 620ms; }
-  .motion .desk.in .panel-shot, .motion .desk.in .desk-text { opacity: 1; transform: none; }
-  .motion .desk.in .mb-new { transform: none; }
-  .motion .desk.in .mb-idle { opacity: 0; }
-
-  /* Feature rows: the frame comes first, then the screenshot rises inside it, then the text */
-  .motion .shot.rv img { transform: translateY(36px); transition: transform 760ms var(--ease) 120ms; }
-  .motion .shot.rv.in img { transform: none; }
-  .motion .row-text.rv { --d: 140ms; }
-
-  /* Hover lifts */
-  .btn, .nav a.gh, .agents li, .docs a.doc, .lead-doc, .trip li, .card { transition: transform 220ms var(--ease), box-shadow 220ms var(--ease), border-color 220ms ease, background-color 220ms ease; }
-  .motion .agents li.rv, .motion .docs > .rv, .motion .trip li.rv, .motion .beta > .rv { transition: opacity var(--dur) var(--ease) var(--d, 0ms), transform var(--dur) var(--ease) var(--d, 0ms), box-shadow 220ms var(--ease), border-color 220ms ease; }
-  .btn:hover, .nav a.gh:hover { transform: translateY(-1px); box-shadow: 0 6px 18px var(--shadow); }
-  .agents li:hover, .motion .agents li.rv.in:hover, .docs a.doc:hover, .motion .docs > .rv.in:hover { transform: translateY(-3px); box-shadow: 0 10px 24px var(--shadow); }
-  .lead-doc:hover { box-shadow: 0 10px 24px var(--shadow); }
-  .btn:active, .nav a.gh:active { transform: none; box-shadow: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { transition: none !important; animation: none !important; }
-  .h-in, .rv, .ch, .panel-shot, .desk-text, .mb-new, .shot img { opacity: 1 !important; transform: none !important; }
-}
-@media print {
-  .nav { position: static; }
-  .h-in, .rv, .ch, .panel-shot, .desk-text, .mb-new, .shot img { opacity: 1 !important; transform: none !important; }
-}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-
-<header class="nav">
-  <div class="wrap">
-    <!-- logo slot -->
-    <a class="wordmark" href="#top" aria-label="Hook, home"><img class="tile" src="img/brand/hook-tile-128.png" width="32" height="32" alt="">Hook</a>
-    <nav aria-label="Sections">
-      <a href="#how">How it works</a><a href="#features">Features</a><a href="#agents">Agents</a><a href="#install">Install</a><a href="#docs">Docs</a>
-    </nav>
-    <a class="gh" href="https://github.com/xooxoxxo/hook">GitHub</a>
-  </div>
+<header class="wrap top" id="top">
+  <a class="brand" href="#top"><img src="img/brand/hook-tile-128.png" width="40" height="40" alt="">Hook</a>
+  <nav aria-label="Sections"><a href="#ask">How it works</a><a href="#away">Pond</a><a href="#install">Install</a><a href="docs/index.html">Docs</a></nav>
 </header>
 
 <main>
-  <section class="hero wrap" id="top" aria-labelledby="t-hero">
-    <div class="meta h-in"><span>A menu-bar app for macOS</span><span>Public beta · <span data-hook-version="minor">0.22</span></span><span>macOS 14 and later</span></div>
-    <div class="lockup"><img class="hero-tile h-in" style="--d: 120ms" src="img/brand/hook-tile-512.png" srcset="img/brand/hook-tile-256.png 256w, img/brand/hook-tile-512.png 512w" sizes="(max-width: 1242px) 19vw, 236px" width="512" height="512" alt="The Hook app icon: a chrome fishing hook with a smiling lime worm, on a purple sunburst"><h1 class="giant" id="t-hero" data-letters>Hook</h1></div>
-    <div class="hero-split">
-      <p class="thesis h-in" style="--d: 260ms">An inbox in your menu bar for <mark>what your coding agents need from you.</mark></p>
-      <div class="hero-text">
-        <p class="lead h-in" style="--d: 360ms">A session needs a key, a decision or a click? It lands here as a checklist. Tick it off, and the session carries on.</p>
-        <div class="cmd h-in" style="--d: 440ms"><pre id="cmd-hero">curl -fsSL https://raw.githubusercontent.com/xooxoxxo/hook/main/scripts/get.sh | bash</pre><button class="copy" type="button" data-copy="cmd-hero">Copy</button></div>
-        <div class="hero-links h-in" style="--d: 520ms">
-          <a class="btn primary" href="#install">Install Hook</a>
-          <a class="btn ghost" href="guide.html">Read the guide</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="stage-band" aria-labelledby="t-panel">
-    <div class="wrap">
-      <figure class="desk rv">
-        <div class="menubar" aria-hidden="true">
-          <span class="mb-hook"><svg class="mb-idle" viewBox="0 0 16 18"><path d="M8 .4v2.1"/><circle cx="8" cy="4.4" r="1.75"/><path d="M7.4 6.3 5.3 11.6C4.4 14.5 6.3 17.1 9 16.6c2.4-.4 3.5-2.5 3.2-5.6l-.1-1.7-2 2.3"/></svg><svg class="mb-new" viewBox="0 0 16 18"><mask id="mb-face"><rect width="16" height="18" fill="#fff"/><circle cx="8" cy="4.3" r="3.2"/><circle cx="4.6" cy="11.4" r="1.9"/><circle cx="11.4" cy="11.4" r="1.9"/><path d="M5.4 8Q8 10.3 10.6 8" stroke="#000" stroke-width="1" fill="none" stroke-linecap="round"/></mask><path d="M.6 18C.6 12.4 2.8 7.6 6 6.4h4c3.2 1.2 5.4 6 5.4 11.6z" fill="currentColor" mask="url(#mb-face)"/><circle cx="4.9" cy="11.1" r=".85" fill="currentColor"/><circle cx="11.1" cy="11.1" r=".85" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M8 0v2.4" stroke-width="1.6"/><circle cx="8" cy="4.3" r="1.85" stroke-width="2.3"/></g></svg></span>
-          <span>Wed 4 Nov 09:41</span>
-        </div>
-        <div class="desk-body">
-          <figcaption class="desk-text">
-            <h2 id="t-panel">One queue for every agent</h2>
-            <p>⌃⌥⌘R opens it from any app.</p>
-          </figcaption>
-          <div class="panel-shot">
-            <img class="l" src="img/queue-light.png" width="760" height="1142" alt="The Hook panel: a queue of asks grouped by project, with Now and Today urgency, and the Pond status at the bottom">
-            <img class="d" src="img/queue-dark.png" width="760" height="1142" alt="">
-          </div>
-        </div>
-      </figure>
-    </div>
-  </section>
-
-  <section class="band alt" id="how" aria-labelledby="t-how">
-    <div class="wrap">
-      <div class="head rv">
-        <h2 id="t-how">Cast, catch, reel in</h2>
-        <p>Every ask makes one round trip. Nothing scrolls away.</p>
-        <svg class="deco deco-hook" viewBox="240 -360 560 1320" aria-hidden="true"><defs><linearGradient id="dh-chrome" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#E4E6F4"/><stop offset="1" stop-color="#A9AECB"/></linearGradient></defs><path class="line" d="M512 -360V190"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="512" cy="246" r="62" stroke="#1A0630" stroke-width="84"/><path d="M488 300 382 610C330 770 440 872 570 842 680 816 726 716 714 586" stroke="#1A0630" stroke-width="136"/><path d="M724 452 762 606 676 604 680 572 628 592Z" fill="#1A0630" stroke="#1A0630" stroke-width="36"/><circle cx="512" cy="246" r="62" stroke="url(#dh-chrome)" stroke-width="44"/><path d="M488 300 382 610C330 770 440 872 570 842 680 816 726 716 714 586" stroke="url(#dh-chrome)" stroke-width="92"/><path d="M724 452 762 606 676 604 680 572 628 592Z" fill="url(#dh-chrome)" stroke="url(#dh-chrome)" stroke-width="2"/><path d="M346 410Q430 512 540 470" stroke="#1A0630" stroke-width="118"/><path d="M318 640Q400 760 520 720" stroke="#1A0630" stroke-width="118"/><circle cx="590" cy="440" r="74" fill="#1A0630"/><path d="M346 410Q430 512 540 470" stroke="#D8F80A" stroke-width="78"/><path d="M318 640Q400 760 520 720" stroke="#D8F80A" stroke-width="78"/><circle cx="590" cy="440" r="54" fill="#D8F80A"/><path d="M566 450Q592 478 618 448" stroke="#1A0630" stroke-width="14"/></g></svg>
-      </div>
-      <ol class="trip" data-stagger="110">
-        <li><span class="ico" aria-hidden="true"><svg viewBox="0 0 22 22"><path d="M4 6l4.5 4.5L4 15M11.5 16H18"/></svg></span><h3>A session asks</h3><p>Numbered steps, exact commands and what you should see.</p></li>
-        <li><span class="ico fish" aria-hidden="true"><svg viewBox="0 0 16 18"><mask id="ico-face"><rect width="16" height="18" fill="#fff"/><circle cx="8" cy="4.3" r="3.2"/><circle cx="4.6" cy="11.4" r="1.9"/><circle cx="11.4" cy="11.4" r="1.9"/><path d="M5.4 8Q8 10.3 10.6 8" stroke="#000" stroke-width="1" fill="none" stroke-linecap="round"/></mask><path class="body" d="M.6 18C.6 12.4 2.8 7.6 6 6.4h4c3.2 1.2 5.4 6 5.4 11.6z" mask="url(#ico-face)"/><circle class="eye" cx="4.9" cy="11.1" r=".85"/><circle class="eye" cx="11.1" cy="11.1" r=".85"/><path d="M8 0v2.4" stroke-width="1.6"/><circle cx="8" cy="4.3" r="1.85" stroke-width="2.3"/></svg></span><h3>You tick it off</h3><p>The hook in your menu bar catches a fish. Copy, tick, answer, then press Send or Done.</p></li>
-        <li><span class="ico" aria-hidden="true"><svg viewBox="0 0 22 22"><path d="M18 4.5v5.5a3 3 0 0 1-3 3H5M9 9l-4 4 4 4"/></svg></span><h3>Your answer goes back</h3><p>Your answers, Done or Skip reach the session that asked.</p></li>
-      </ol>
-      <div class="modes" data-stagger="90">
-        <div><h3>This Mac only</h3><p>The default. The queue lives on this Mac, and asks never leave it.</p></div>
-        <div><h3>Pond</h3><p>A small server you run. It shares one queue between your Macs and agents, and can reach you on Telegram when you're away. Reports, messages, corrections, required steps and steps added later need one. <a href="docs/run-your-own-pond.html">Run your own Pond</a>.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band" id="features" aria-labelledby="t-feat">
-    <div class="wrap">
-      <div class="head rv">
-        <h2 id="t-feat">The parts only you can do</h2>
-      </div>
-      <div class="rows">
-        <article class="row">
-          <figure class="shot rv"><img class="l" src="img/ask-steps-light.png" width="760" height="2078" alt="An ask with numbered steps, a sub-step list, a link and a sent reply" loading="lazy"><img class="d" src="img/ask-steps-dark.png" width="760" height="2078" alt="" loading="lazy"></figure>
-          <div class="row-text rv">
-            <h3>Steps you follow without thinking</h3>
-            <p>The exact command, a Copy button and what you should see. A paste never runs by itself.</p>
-          </div>
-        </article>
-        <article class="row">
-          <figure class="shot rv"><img class="l" src="img/ask-required-light.png" width="760" height="1976" alt="An ask with required steps marked and Done turned off" loading="lazy"><img class="d" src="img/ask-required-dark.png" width="760" height="1976" alt="" loading="lazy"></figure>
-          <div class="row-text rv">
-            <h3>Required steps come first</h3>
-            <p>Done waits until they're finished. Skip always works.</p>
-          </div>
-        </article>
-        <article class="row">
-          <figure class="shot rv"><img class="l" src="img/ask-messages-light.png" width="760" height="1264" alt="The Messages section of an ask, with a short exchange and a Report button on the current step" loading="lazy"><img class="d" src="img/ask-messages-dark.png" width="760" height="1264" alt="" loading="lazy"></figure>
-          <div class="row-text rv">
-            <h3>Report a problem, or just say something</h3>
-            <p>Talk to the session without opening its terminal. A report goes back quoted, never as an instruction.</p>
-          </div>
-        </article>
-        <article class="row">
-          <figure class="shot rv"><img class="l" src="img/ask-review-light.png" width="760" height="2360" alt="Reviewing a corrected ask: the session's reasons and a diff of changed commands with flags" loading="lazy"><img class="d" src="img/ask-review-dark.png" width="760" height="2360" alt="" loading="lazy"></figure>
-          <div class="row-text rv">
-            <h3>A changed ask waits for you</h3>
-            <p>One diff, with the session's reasons. A changed command needs Touch ID or your password.</p>
-          </div>
-        </article>
-        <article class="row">
-          <figure class="shot wide fit rv"><img class="l" src="img/settings-agents-light.png" width="1200" height="1240" alt="Settings, Agents: the agents on this Mac and what Hook set up in Claude Code" loading="lazy"><img class="d" src="img/settings-agents-dark.png" width="1200" height="1240" alt="" loading="lazy"></figure>
-          <div class="row-text rv">
-            <h3>One install sets up every agent</h3>
-            <p>MCP server, skill, instructions and replies hook, kept up to date. Hook asks before it touches a file you edited.</p>
-          </div>
-        </article>
-        <article class="row">
-          <figure class="shot fit rv"><img class="l" src="img/crash-sheet-light.png" width="760" height="924" alt="Send a Crash Report: the exact redacted text, and Open Issue on GitHub" loading="lazy"><img class="d" src="img/crash-sheet-dark.png" width="760" height="924" alt="" loading="lazy"></figure>
-          <div class="row-text rv">
-            <h3>You see the crash report first</h3>
-            <p>Redacted, exactly as it would be sent. The report goes nowhere unless you send it.</p>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="band alt" id="agents" aria-labelledby="t-agents">
-    <div class="wrap">
-      <div class="head rv">
-        <h2 id="t-agents">Works with the agents you already use</h2>
-        <p>One install sets up eighteen agents. We use Hook with Claude Code and Codex.</p>
-      </div>
-      <ul class="agents" data-stagger="28">
-        <li><span class="mono" aria-hidden="true">CC</span><b>Claude Code</b><span class="mark">In use on a Mac</span></li>
-        <li><span class="mono" aria-hidden="true">CX</span><b>Codex</b><span class="mark">In use on a Mac</span></li>
-        <li><span class="mono" aria-hidden="true">GE</span><b>Gemini CLI</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">AG</span><b>Antigravity CLI</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">CP</span><b>Copilot CLI</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">VS</span><b>VS Code Copilot</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">CU</span><b>Cursor</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">OC</span><b>OpenCode</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">ZD</span><b>Zed</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">PI</span><b>pi</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">DV</span><b>Devin</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">FD</span><b>Factory Droid</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">KI</span><b>Kiro</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">AM</span><b>Amp</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">CL</span><b>Cline</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">GO</span><b>Goose</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">JU</span><b>Junie</b><span class="mark">From its docs</span></li>
-        <li><span class="mono" aria-hidden="true">WA</span><b>Warp</b><span class="mark">From its docs</span></li>
-      </ul>
-      <p class="legend rv"><span><b>In use on a Mac</b> we work with it and Hook ourselves</span><span><b>From its docs</b> set up the way the agent's own docs say, and covered by Hook's tests</span></p>
-    </div>
-  </section>
-
-  <section class="band" id="install" aria-labelledby="t-install">
-    <div class="wrap">
-      <div class="head rv">
-        <h2 id="t-install">Install in one line</h2>
-        <p>Checked against its checksums. Nothing compiles on your Mac.</p>
-      </div>
-      <div class="install rv">
-        <div class="cmd"><pre id="cmd-install">curl -fsSL https://raw.githubusercontent.com/xooxoxxo/hook/main/scripts/get.sh | bash</pre><button class="copy" type="button" data-copy="cmd-install">Copy</button></div>
-        <div class="facts">
-          <div><span class="k">Requires</span><p>macOS 14 or later, on Apple silicon or Intel, and Python 3.9 or later.</p></div>
-          <div><span class="k">Updates</span><p>Hook checks GitHub once a day. You choose when to install, and your settings stay.</p></div>
-          <div><span class="k">Shared queue</span><p><a href="docs/run-your-own-pond.html">Run your own Pond</a> on a Linux server with Docker.</p></div>
-          <div><span class="k">Uninstall</span><p><code>~/.local/share/hook/current/scripts/install.sh --uninstall</code></p></div>
-          <div><span class="k">Download</span><p><a href="https://github.com/xooxoxxo/hook/releases/latest">Hook DMG on GitHub</a>: signed and notarized, with <code>SHA256SUMS</code>.</p></div>
-        </div>
-        <p class="note"><b>Or download the DMG.</b> Drag Hook to Applications and open it. On first launch it installs the <code>relay</code> command, MCP server and skill, then opens setup. Then try Settings › Queue › Send a Test Ask.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="band alt" id="beta" aria-labelledby="t-beta">
-    <div class="wrap">
-      <div class="head rv">
-        <h2 id="t-beta">It's a beta. Tell us what breaks.</h2>
-        <p>Hook is young and changes often.</p>
-        <svg class="deco deco-fish" viewBox="0 -40 16 58" aria-hidden="true"><mask id="dfish-face"><rect y="-40" width="16" height="58" fill="#fff"/><circle cx="8" cy="4.3" r="3.2"/><circle cx="4.6" cy="11.4" r="1.9"/><circle cx="11.4" cy="11.4" r="1.9"/><path d="M5.4 8Q8 10.3 10.6 8" stroke="#000" stroke-width="1" fill="none" stroke-linecap="round"/></mask><path class="line" d="M8 -40V2.4"/><path class="body" d="M.6 18C.6 12.4 2.8 7.6 6 6.4h4c3.2 1.2 5.4 6 5.4 11.6z" mask="url(#dfish-face)"/><circle class="eye" cx="4.9" cy="11.1" r=".85"/><circle class="eye" cx="11.1" cy="11.1" r=".85"/><circle class="ring" cx="8" cy="4.3" r="1.85"/></svg>
-      </div>
-      <div class="beta" data-stagger="110">
-        <div class="card"><h3>Report a bug</h3><p>Open a <a href="https://github.com/xooxoxxo/hook/issues">GitHub issue</a> with what you did, what you saw and <code>hook --version</code>. Send security issues privately, through the Security tab.</p></div>
-        <div class="card"><h3>If Hook crashes</h3><p>The next launch shows the redacted report and a prefilled GitHub issue. You decide whether it goes.</p></div>
-        <div class="card accent"><h3>We collect nothing you don't send</h3><p>No analytics. The activity log stays on your Mac. Hook asks GitHub once a day for updates, and looks up a crash there by a 12-character hash. Real weather is off by default; turned on, it sends a point rounded to about 10 km. <a href="docs/privacy.html">Privacy</a>.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band" id="docs" aria-labelledby="t-docs">
-    <div class="wrap">
-      <div class="head rv">
-        <h2 id="t-docs">Read the docs</h2>
-      </div>
-      <div class="docs" data-stagger="45">
-        <div class="lead-doc"><a class="main" href="guide.html"><b>The Hook product guide</b></a><span>The whole app in 14 printable pages</span><a class="pdf" href="guide.pdf">PDF</a></div>
-        <a class="doc" href="docs/install.html"><b>Install</b><span>Install, update, uninstall</span></a>
-        <a class="doc" href="docs/using.html"><b>Using Hook</b><span>The panel, keys, Settings</span></a>
-        <a class="doc" href="docs/agents.html"><b>Agents</b><span>What Hook sets up</span></a>
-        <a class="doc" href="docs/instructables.html"><b>Writing an ask</b><span>The instructable format</span></a>
-        <a class="doc" href="docs/privacy.html"><b>Privacy</b><span>The log and crash reports</span></a>
-        <a class="doc" href="docs/index.html"><b>All docs</b><span>Every page, from install to the Pond</span></a>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer>
+<section class="day" aria-labelledby="t-hook">
   <div class="wrap">
-    <div class="foot">
-      <span class="wordmark"><img class="tile" src="img/brand/hook-tile-128.png" width="24" height="24" alt="">Hook</span>
-      <span><span data-hook-version>0.22.0</span> · public beta</span>
-      <span>The <code>hook</code> command, MCP server and skill are MIT. The app is closed source.</span>
-      <a href="https://github.com/xooxoxxo/hook">github.com/xooxoxxo/hook</a>
-      <span>Formerly Relay</span>
+    <div class="pitch">
+      <h1 id="t-hook">Everything your coding agents need from you, in one list</h1>
+      <p>When an agent needs a key, a decision or a click, Hook shows it at the edge of your Mac's screen as steps you can tick off, and tells the agent when you are done.</p>
+      <div class="btn-row"><a class="btn go" href="https://github.com/xooxoxxo/hook/releases/latest">Download for Mac</a><a class="btn alt" href="#ask">See an ask</a></div>
     </div>
   </div>
-</footer>
+  <div class="scene"><img src="img/app/world-day.avif" width="1513" height="302" alt="" fetchpriority="high"></div>
+  <p class="dockline">The panel docks to the edge of your screen. <kbd>⌃⌥⌘R</kbd> opens it from any app.</p>
+  <div class="dock"><img src="img/app/queue.avif" width="760" height="1900" alt="The Hook panel: a fishing scene on top, and below it a queue of asks from four projects, each brought by a villager" fetchpriority="high"></div>
+</section>
 
+<section class="lake" id="ask" aria-labelledby="t-ask">
+  <div class="wrap">
+    <h2 id="t-ask">The same request, in a terminal and in Hook</h2>
+    <div class="compare">
+      <div class="side">
+        <h3>In the terminal</h3>
+        <div class="term frame">
+          <p class="tool">Read deploy/staging.yml<br>Read scripts/release.sh<br>Edited scripts/release.sh<br>Ran the tests</p>
+          <p>The release script now uses the staging deploy key, but that key expires on Friday. <mark>I can't rotate it myself. Could you generate a new one, confirm the old one is revoked, and paste the public key into the job settings?</mark></p>
+          <p>I'll go on with the changelog in the meantime.</p>
+          <p class="tool">Read CHANGELOG.md<br>Edited CHANGELOG.md<br>Read docs/release.md<br>Edited docs/release.md<br>Ran the tests<br>Edited package.json<br>Read .github/workflows/release.yml</p>
+          <p>The changelog and the release notes are ready.</p>
+        </div>
+      </div>
+      <div class="side">
+        <h3>In Hook</h3>
+        <img class="frame" src="img/app/ask.webp" width="760" height="1056" alt="The same request as an ask, Rotate the staging deploy key: one step done, and the current step with its command ready to copy" loading="lazy">
+      </div>
+      <p>An example. In the terminal the request scrolls away. In Hook it waits for you, with the command ready to copy.</p>
+    </div>
+
+    <h2 class="start">One ask, from start to finish</h2>
+    <ol class="steps">
+      <li><h3>The agent writes down what it needs</h3><p>Numbered steps, the exact command, and what you should see. It keeps working on something else.</p></li>
+      <li><h3>You do the steps</h3><p>Copy a command, open a link, tick the step. A pasted command never runs by itself.</p></li>
+      <li><h3>The agent carries on</h3><p>Your answers go back to the session that asked. You never look for the right terminal.</p></li>
+    </ol>
+    <div class="replies">
+      <figure>
+        <img class="frame" src="img/app/ask-question.webp" width="760" height="736" alt="A step that asks where the printer should stand, with three choices" loading="lazy">
+        <figcaption><h3>Answer in the ask</h3><p>A question sits in the step it belongs to. Pick an answer and press Send.</p></figcaption>
+      </figure>
+      <figure>
+        <img class="frame" src="img/app/ask-messages.webp" width="760" height="512" alt="The Messages section of an ask, with two messages and a new one being typed" loading="lazy">
+        <figcaption><h3>Say what went wrong</h3><p>Report a step, or write to the session from the ask. This needs a Pond.</p></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="dusk" aria-labelledby="t-catch">
+  <div class="scene"><img src="img/app/world-sunset.avif" width="1780" height="302" alt="The fishing house and the market at sunset" loading="lazy"></div>
+  <div class="under"><div class="wrap">
+    <div class="catch">
+      <div>
+        <h2 id="t-catch">Every ask you finish is a fish</h2>
+        <p>While you work, a fisherman sits on the pier above your queue. A bigger ask brings a bigger fish. Press Done and it goes into the project's bucket.</p>
+        <p>Sell your fish at the market and buy a bigger bucket. It is a small reward for the boring part of the job.</p>
+        <img class="frame market" src="img/app/market.avif" width="760" height="780" alt="The market: a stall by the lake and a price board with four kinds of fish" loading="lazy">
+      </div>
+      <div>
+        <img class="frame" src="img/app/caught.avif" width="760" height="1424" alt="A finished ask, Set up the new office printer: every step ticked, the fish marked Caught, and the project's bucket" loading="lazy">
+        <img class="frame" src="img/app/caught-bar.webp" width="760" height="162" alt="Caught! An old man gives a thumbs up next to an Undo button" loading="lazy">
+      </div>
+    </div>
+    <div class="less">
+      <img class="frame" src="img/app/queue-folded.webp" width="760" height="702" alt="The queue with the fishing scene folded away" loading="lazy">
+      <div>
+        <h2>Not in the mood for fish?</h2>
+        <ul>
+          <li><span>Fold the scene away with <kbd>⌃⌘S</kbd>. The queue takes its place.</span></li>
+          <li><span>Hide catches and rewards in Settings.</span></li>
+          <li><span>Keep the scene still, with one checkbox or your Mac's Reduce Motion.</span></li>
+        </ul>
+        <p>More about <a href="docs/using.html#the-lake-and-the-fish">the lake and the fish</a>.</p>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="dark" id="away" aria-labelledby="t-away">
+  <div class="scene"><img src="img/app/world-night.avif" width="1520" height="302" alt="" loading="lazy"></div>
+  <div class="under"><div class="wrap">
+    <div class="away">
+      <h2 id="t-away">Keep it on your Mac, or share it</h2>
+      <div><h3>This Mac only</h3><p>How Hook starts. The queue is a file on your Mac, and asks never leave it.</p></div>
+      <div><h3>A Pond</h3><p>A small server you run. Your Macs and agents share one queue, and Telegram can reach you when you are away. You need one for messages, corrections and required steps. <a href="docs/run-your-own-pond.html">Run your own Pond</a></p></div>
+    </div>
+    <div class="trust">
+      <div>
+        <h2>You see it before it counts</h2>
+        <dl>
+          <div><dt>A changed ask waits for you</dt><dd>When an agent corrects an ask, Hook shows what changed and why. A changed command needs Touch ID or your password.</dd></div>
+          <div><dt>Secrets stay out</dt><dd>Hook refuses an ask that holds a key or a token. The steps have you store it in the Keychain instead.</dd></div>
+          <div><dt>No analytics</dt><dd>Hook looks for updates on GitHub once a day. A crash report goes nowhere until you have read it and sent it. <a href="docs/privacy.html">What Hook sends, and when</a></dd></div>
+        </dl>
+      </div>
+      <img class="frame" src="img/app/ask-review.webp" width="760" height="1076" alt="Reviewing a corrected ask: the agent's reasons and the changed commands, with a new host flagged" loading="lazy">
+    </div>
+  </div></div>
+</section>
+
+<section class="dawn" id="install" aria-labelledby="t-install">
+  <div class="scene"><img src="img/app/world-dawn.avif" width="1780" height="302" alt="" loading="lazy"></div>
+  <div class="wrap install">
+    <div>
+      <h2 id="t-install">Put it on your Mac</h2>
+      <p>Drag Hook to Applications and open it. It sets up the agents it finds.</p>
+      <div class="btn-row"><a class="btn go" href="https://github.com/xooxoxxo/hook/releases/latest">Download for Mac</a></div>
+      <p>Or in Terminal:</p>
+      <div class="cmd"><pre id="cmd">curl -fsSL https://raw.githubusercontent.com/<wbr>xooxoxxo/hook/<wbr>main/scripts/get.sh | bash</pre><button type="button" data-copy="cmd" aria-live="polite">Copy</button></div>
+      <p class="small">Hook <span data-hook-version>0.22.0</span>, public beta. macOS 14 or later, Apple silicon or Intel, and Python 3.9 or later. Signed and notarized.</p>
+      <p class="small">Hook checks for updates once a day. You choose when to install. <a href="docs/install.html">Install, update and uninstall</a></p>
+    </div>
+    <div id="agents">
+      <h3>Works with eighteen agents</h3>
+      <p>In use with Claude Code and Codex. Hook also sets up Gemini CLI, Antigravity CLI, Copilot CLI, VS Code Copilot, Cursor, OpenCode, Zed, pi, Devin, Factory Droid, Kiro, Amp, Cline, Goose, Junie and Warp, the way their own docs say.</p>
+      <p class="small"><a href="docs/agents.html">What Hook sets up in each agent</a></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="dawn">
+  <div class="wrap"><div class="foot">
+    <a class="brand" href="#top"><img src="img/brand/hook-tile-128.png" width="40" height="40" alt="">Hook</a>
+    <a href="guide.html">Guide</a><a href="docs/index.html">Docs</a><a href="docs/privacy.html">Privacy</a><a href="https://github.com/xooxoxxo/hook">GitHub</a><a href="https://github.com/xooxoxxo/hook/issues">Report a bug</a>
+    <p>Hook <span data-hook-version>0.22.0</span>. The command, MCP server and skill are MIT. The app is closed source. Formerly Relay.</p>
+  </div></div>
+</footer>
 </body>
 </html>
