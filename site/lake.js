@@ -20,9 +20,9 @@
   // where the camera starts and ends for a window this wide, and where he walks
   const PLACE = {
     pier: { from: 'day', to: 'sunset', part: 'west', cam: w => { const end = SEAT[0] - Math.round(w * (w < 420 ? .6 : .44)); return [end - Math.min(220, w * .4), end]; } },
-    market: { from: 'sunset', to: 'night', part: 'east', walk: [2330, 2650], cam: w => [Math.max(1780, 2330 - w * .42), Math.min(3370 - w, 2650 - w * .5)] },
+    market: { from: 'sunset', to: 'night', part: 'east', way: w => w < 420 ? [2420, 2776] : [2330, 2650], cam: w => w < 420 ? [2420 - w * .55, 2776 - w * .2] : [Math.max(1780, 2330 - w * .42), Math.min(3370 - w, 2650 - w * .5)] },
     pond: { from: 'night', to: 'night', part: 'pond', cam: w => [Math.max(0, 60 - w * .05), Math.min(1280 - w, 90)] },
-    home: { from: 'night', to: 'dawn', part: 'east', walk: [2440, 2104], cam: w => [Math.max(1490, 2440 - w * .6), Math.max(1490, 2104 - w * .4)] },
+    home: { from: 'night', to: 'dawn', part: 'east', way: () => [2440, 2104], cam: w => [Math.max(1490, 2440 - w * .6), Math.max(1490, 2104 - w * .4)] },
   };
   const FIREFLIES = [[176, 160], [268, 186], [352, 152], [452, 172], [548, 150], [640, 190], [742, 164], [1904, 200], [1970, 192], [2060, 178], [2276, 206], [2450, 150], [2520, 182], [2600, 160], [2658, 204], [2726, 198], [3090, 170], [3180, 188], [3260, 192]];
 
@@ -36,7 +36,7 @@
   function bank(el) {
     const place = PLACE[el.dataset.bank], canvas = el.querySelector('canvas'), g = canvas.getContext('2d'), back = document.createElement('canvas'), b = back.getContext('2d');
     const lights = [place.from, place.to], art = {};
-    const me = { el, place, act: null, seen: false, ready: false, p: 0, x: place.walk?.[0], way: 0, step: 0, since: 0 };
+    const me = { el, place, act: null, seen: false, ready: false, p: 0, x: null, way: 0, step: 0, since: 0 };
     let s = 2, w = 0, h = 0, top = 0, edge, loading;
 
     me.load = () => loading ||= Promise.all(lights.map(async name => {
@@ -53,6 +53,7 @@
       for (const c of [canvas, back]) { c.width = w; c.height = h; }
       canvas.style.width = `${w * s}px`; canvas.style.height = `${h * s}px`;
       me.cam = place.cam(w).map(Math.round);
+      if (place.way) { place.walk = place.way(w); me.x ??= place.walk[0]; }                 // on a narrow screen he goes right up to the stall
       // the section above ends in mist of its own colour, the one below begins in ragged steps
       edge = document.createElement('canvas'); edge.width = w; edge.height = h;
       const k = edge.getContext('2d'), HIGH = Math.max(top + 60, 52);
