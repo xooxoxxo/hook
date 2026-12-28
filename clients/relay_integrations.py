@@ -1986,6 +1986,7 @@ def _plugin_status(ctx: Context, check: Dict[str, Any], ph: Dict[str, str], item
     spec = check["pluginList"]
     name = spec["name"]
     issues = {}
+    note = unchecked = None
 
     def read(argv):
         rc, out, _ = ctx.runner.run(_argv(argv, ph), timeout=3)
@@ -1997,7 +1998,7 @@ def _plugin_status(ctx: Context, check: Dict[str, Any], ph: Dict[str, str], item
     rc, rows = read(check["argv"])
     matches = [r for r in rows if isinstance(r, dict) and r.get("name") == name] if isinstance(rows, list) else []
     if rc or not isinstance(rows, list):
-        note = f"could not check installed plugins with `{check['argv'][0]}`"
+        unchecked = f"could not check installed plugins with `{check['argv'][0]}`"
     elif len(matches) != 1:
         note = f"expected one installed {name} plugin"
     elif matches[0].get("enabled") is not True:
@@ -2006,22 +2007,27 @@ def _plugin_status(ctx: Context, check: Dict[str, Any], ph: Dict[str, str], item
         plugin = matches[0]
         rc, report = read(spec["validate"])
         counts = report.get("components") if isinstance(report, dict) else None
+        if rc in (124, 126, 127) or not isinstance(counts, dict):
+            unchecked = f"could not check the installed plugin with `{' '.join(spec['validate'][:3])}`"
         for piece, (field, component) in spec["components"].items():
             listed = plugin.get(field)
             if not isinstance(listed, list) or component not in listed:
                 issues[piece] = f"the installed plugin does not list {component} in {field}"
-            elif not isinstance(counts, dict) or counts.get(field) != 1:
+            elif not unchecked and counts.get(field) != 1:
                 issues[piece] = f"the installed plugin did not validate {field}"
-        note = None
-        if rc and not issues:
+        if rc and not unchecked and not issues:
             note = "the installed plugin failed strict validation"
         elif plugin.get("version") != ctx.values.version:
             note = "the installed plugin has a different version"
     for item in items:
         issue = issues.get(item.piece, note)
-        if issue and item.method == "plugin" and item.state in ("installed", "accepted"):
+        if item.method != "plugin":
+            continue
+        if issue and item.state in ("installed", "accepted"):
             item.state, item.note = "blocked", issue
-    return not issues and not note
+        elif unchecked:
+            item.note = f"{item.note}. {unchecked}" if item.note else unchecked
+    return not (issues or note or unchecked)
 
 
 def _smoke(ctx: Context, entry: Dict[str, Any], items: List[Item], *, full: bool) -> Dict[str, Any]:

@@ -11,6 +11,7 @@ import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "fixtures"))
 
@@ -706,15 +707,39 @@ class AntigravityTest(Base):
         self.w.agy_listing([self.installed], valid=False)
         self.assertNotEqual(self.w.piece("antigravity", "instructions")["state"], "installed")
 
-    def test_unavailable_disabled_or_invalid_list_is_never_installed(self):
-        for rows in ([], [dict(self.installed, enabled=False)], SECRET, {}, [{"name": "hookish"}]):
+    def test_missing_or_disabled_plugin_is_blocked(self):
+        for rows in ([], [dict(self.installed, enabled=False)], [{"name": "hookish"}]):
             with self.subTest(rows=rows):
                 self.w.agy_listing(rows)
-                h = self.w.harness("antigravity")
-                self.assertNotIn(SECRET, json.dumps(h))
-                self.assertNotEqual(h["state"], "installed")
+                self.assertEqual(self.w.harness("antigravity")["state"], "blocked")
+
+    def test_unavailable_checks_keep_file_status_with_a_note(self):
+        found = (0, json.dumps([self.installed]), "")
+        for command in ("list", "validate"):
+            for rc in (124, 126, 127, 0):  # timeout, launch failure, missing CLI, unreadable JSON
+                results = [found] if command == "validate" else []
+                results.append((rc, SECRET, SECRET))
+                with self.subTest(command=command, rc=rc), mock.patch.object(ri.Runner, "run", side_effect=results):
+                    h = self.w.status("--smoke")["harnesses"][0]
+                    self.assertFalse(h["smoke"]["ok"])
+                    self.assertNotIn(SECRET, json.dumps(h))
+                    self.assertEqual(h["state"], "installed")
+                    for piece in h["pieces"]:
+                        self.assertEqual(piece["state"], "installed")
+                        self.assertIn("could not check", piece["note"])
         self.w.drop_cli("agy")
-        self.assertEqual(self.w.harness("antigravity")["state"], "blocked")
+        self.assertEqual(self.w.harness("antigravity")["state"], "installed")
+
+    def test_validation_failure_blocks_but_timeout_keeps_a_real_list_result(self):
+        found = (0, json.dumps([self.installed]), "")
+        counts = {"rules": 1, "skills": 1, "mcpServers": 1, "hooks": 1}
+        failed = (1, json.dumps({"components": counts}), "")
+        with mock.patch.object(ri.Runner, "run", side_effect=[found, failed]):
+            self.assertEqual(self.w.harness("antigravity")["state"], "blocked")
+        missing = (0, json.dumps([dict(self.installed, hooks=[])]), "")
+        with mock.patch.object(ri.Runner, "run", side_effect=[missing, (124, "", "")]):
+            h = self.w.harness("antigravity")
+            self.assertEqual([p["piece"] for p in h["pieces"] if p["state"] == "blocked"], ["replies"])
 
     def test_sync_replaces_an_old_plugin_without_uninstalling(self):
         self.w.build("9.9.10")
