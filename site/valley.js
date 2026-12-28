@@ -1,17 +1,21 @@
 // The way into the valley: the lake's layers on one canvas, drawn in the art's own pixels and enlarged in
 // whole steps. It plays once, by itself; a click, a key or a scroll ends it. Afterwards the lake stays quietly alive.
+// Scrolling takes the scene away in layers and slides the panel into the edge, as Hook does; it follows the scroll both ways.
 // Without this script, or with Reduce Motion, there is one still picture instead.
 (() => {
   const root = document.documentElement;
   const stage = document.querySelector('.stage');
   const canvas = stage.querySelector('canvas');
   const g = canvas.getContext('2d');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), wide = matchMedia('(min-width: 1081px)');
+  const dock = document.querySelector('.dock'), words = stage.querySelector('.air');
 
   // World numbers in art pixels, from the app's world.json (points times two)
   const SEAT = { x: 1308, y: 170 };          // where he sits
   const FLOAT = { x: 1200, y: 215 };
   const SHORE = 147, FLOOR = 302;            // where the water starts, and the last row of the art
+  const TREE = { x: 1399, y: -178 };         // the willow's crown, on top of the art
+  const LEAVES = { near: 14, far: 42, words: .22, panel: .6 };      // rows the bank gains and the far shore loses on the way out, how much faster the words go, and after how much of a window the panel is away
   const POSE = { wait: [0, 97, 100, 0, 38], blink: [136, 97, 100, 0, 38], bite: [272, 99, 100, 2, 47] }; // sheet x, anchor, rod tip
   const SKY = [[0, 175, 219, 252], [20, 184, 223, 252], [60, 196, 231, 253], [100, 198, 232, 251]];
   const GLINT = '#f4f6e2', LINE = 'rgba(238,242,228,.62)', MIST = '224,243,240';
@@ -40,6 +44,7 @@
     top = h - FLOOR + Math.round(parseFloat(css.getPropertyValue('--sink')));
     end = SEAT.x - Math.round(parseFloat(getComputedStyle(stage, '::before').left) / s);
     tree = !matchMedia('(max-width: 680px)').matches;                // a phone shows the pier without it
+    end = Math.max(0, Math.min(end, 2132 - w));                       // a very wide window ends where the art ends
     way = Math.min(Math.round(w * .55) + 260, end);
     makeSky(); makeMist(); makeVeil(); makeCushion();
   }
@@ -122,30 +127,33 @@
   function draw(p, t) {
     const cam = Math.round(end - way * (1 - p));
     const lift = Math.round((1 - p) * Math.min(64, h * .13));      // we come down to the water
-    const y0 = top + lift;
-    const x = v => v - cam;
+    const y0 = top + lift - Math.round(LEAVES.near * gone), yf = top + lift + Math.round(LEAVES.far * gone);      // the bank, and the far shore behind it
+    const x = v => v - cam, tight = (FLOAT.y - SHORE - yf + y0) / (FLOAT.y - SHORE);
+    const row = v => v < FLOAT.y ? yf + SHORE + Math.round((v - SHORE) * tight) : y0 + v;      // the water between them draws together
 
     g.fillStyle = `rgb(${SKY[0].slice(1)})`; g.fillRect(0, 0, w, h);
-    g.drawImage(sky, 0, 0, 1, SHORE, 0, y0, w, SHORE);
-    g.drawImage(art.far, Math.round(-(3 + .6 * cam)) , y0);
+    g.drawImage(sky, 0, 0, 1, SHORE, 0, yf, w, SHORE);
+    g.drawImage(art.far, Math.round(-(3 + .6 * cam)), yf);
     // what lies between us and the far shore
     const thick = 1 - soft(.15, .95, p);
-    if (thick) { g.globalAlpha = thick; g.drawImage(veil, 0, y0 - 90, w, SHORE + 90); g.globalAlpha = 1; }
-    g.drawImage(art.water, x(0), y0 + SHORE);
-    if (thick) { g.fillStyle = `rgba(${MIST},${.55 * thick})`; g.fillRect(0, y0 + SHORE, w, h); }
+    if (thick) { g.globalAlpha = thick; g.drawImage(veil, 0, yf - 90, w, SHORE + 90); g.globalAlpha = 1; }
+    const UPPER = FLOAT.y - SHORE;
+    if (tight === 1) g.drawImage(art.water, x(0), y0 + SHORE);
+    else { g.drawImage(art.water, cam, 0, w, UPPER, 0, yf + SHORE, w, row(FLOAT.y) - yf - SHORE); g.drawImage(art.water, cam, UPPER, w, 155 - UPPER, 0, y0 + FLOAT.y, w, 155 - UPPER); }
+    if (thick) { g.fillStyle = `rgba(${MIST},${.55 * thick})`; g.fillRect(0, yf + SHORE, w, h); }
     for (const l of glints) {
       const beat = ((t + l.late) % l.wait) / l.wait * 5;
       if (beat > 1.5) continue;
       const long = Math.round(l.long * (beat < .3 || beat > 1.2 ? .4 : beat < .5 || beat > 1 ? .75 : 1));
       const gx = Math.round(((l.x * 1400 - cam) % (w + 60) + w + 60) % (w + 60)) - 30;
       g.fillStyle = GLINT; g.globalAlpha = .75 - .5 * thick;
-      g.fillRect(gx - (long >> 1), y0 + l.y, long, l.y > 235 ? 2 : 1);
+      g.fillRect(gx - (long >> 1), row(l.y), long, l.y > 235 ? 2 : 1);
       g.globalAlpha = 1;
     }
-    sheet(.8 * cam + t * 5, y0 + SHORE - 66, .42 + .5 * thick);
+    sheet(.8 * cam + t * 5, yf + SHORE - 66, .42 + .5 * thick);
 
     g.drawImage(art.near, x(0), y0);
-    if (tree) g.drawImage(art.crown, x(1382), y0 - 230);            // the tree goes on above the art, up to the window's edge
+    if (tree) g.drawImage(art.crown, x(TREE.x), y0 + TREE.y);       // the tree goes on above the art
     him(x, y0, t);
     if (thick > .02) { g.fillStyle = `rgba(${MIST},${.42 * soft(.25, 1, thick)})`; g.fillRect(0, 0, w, h); }
     sheet(1.25 * cam + t * 9 + 300, y0 + SHORE - 18, .95 * thick);
@@ -221,9 +229,21 @@
     try { sessionStorage.setItem('hook-arrived', '1'); } catch {}
   }
 
+  // the way out: 0 at the top of the page, 1 when the first window has been scrolled away
+  let gone = 0, moved = false;
+  function leave() {
+    const high = stage.clientHeight, y = calm.matches ? 0 : Math.min(Math.max(scrollY, 0), high), was = gone;
+    gone = y / high; moved ||= gone !== was;
+    words.style.translate = y ? `0 ${(-y * LEAVES.words).toFixed(1)}px` : '';
+    const u = wide.matches ? Math.min(1, y / innerHeight / LEAVES.panel) : 0;
+    dock.style.translate = u ? `${(u * u * (3 - 2 * u) * (dock.offsetWidth + 44)).toFixed(1)}px 0` : '';
+    dock.style.visibility = u === 1 ? 'hidden' : '';
+  }
+
   function tick() {
     running = 0;
-    if (!seen || held || busy || document.hidden) return;
+    if (!seen || held || busy && !moved || document.hidden) return;
+    moved = false;
     if (off() || calm.matches) { finish(); running = 0; return draw(1, 0); }      // without fish, or with Reduce Motion, the lake keeps still
     const t = now();
     if (!done) {
@@ -235,6 +255,8 @@
   }
   const wake = () => { if (running < 0) { clearTimeout(-running); running = 0; } if (!running) running = requestAnimationFrame(tick); };
 
+  const scrolled = () => { leave(); if (moved && root.matches('.alive')) wake(); };
+
   function finish() {                                       // a click, a key or a scroll: we are there
     if (done) return;
     root.classList.add('at-once');
@@ -245,6 +267,9 @@
   function picture() { canvas.insertAdjacentHTML('beforebegin', stage.querySelector('noscript').textContent); }
 
   async function begin() {
+    if (!calm.matches) root.classList.add('tucks');
+    leave(); addEventListener('scroll', scrolled, { passive: true }); addEventListener('resize', scrolled);
+    calm.addEventListener('change', () => { root.classList.toggle('tucks', !calm.matches); leave(); });
     if (calm.matches) return picture();
     try { await Promise.race([load(), new Promise((_, no) => setTimeout(no, 4000))]); } catch { root.classList.add('here', 'at-once', 'as-picture'); return picture(); }
     fit();
@@ -265,8 +290,8 @@
   // for the films and the measuring: draws one moment and nothing else
   function export_(wide, high, withTree) {
     held = true; tree = withTree; w = canvas.width = wide; h = canvas.height = high; top = high - FLOOR; end = SEAT.x - 560;
-    makeCushion(); draw(1, 1); return canvas.toDataURL('image/png');
+    gone = 0; makeCushion(); draw(1, 1); return canvas.toDataURL('image/png');
   }
-  window.valley = { picture: export_, get load() { return load(); }, fit, draw(p, t) { draw(p, t); }, ease, LENGTH, set bite(v) { bite = v; }, hold() { held = true; } };
+  window.valley = { TREE, leave, picture: export_, get load() { return load(); }, fit, draw(p, t) { draw(p, t); }, ease, LENGTH, set bite(v) { bite = v; }, hold() { held = true; } };
   begin();
 })();
