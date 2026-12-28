@@ -111,18 +111,48 @@
     return { measure, at, get END() { return END; }, get GRAB() { return GRAB; }, get LAND() { return LAND; } };
   }
 
+  // 4. Done: a bite, the reel, the fish out of the water, and from his hand into the bucket in Hook.
+  function caught(el) {
+    const panel = el.querySelector('.panel'), last = panel.querySelector('img'), lake = window.banks?.all.find(b => b.el.dataset.bank === 'pier');
+    const picture = n => { const i = new Image(760, 1240); i.src = last.src.replace('fish-6', `fish-${n}`); i.alt = ''; panel.append(i); return i; };
+    const [ready, away, splash] = [1, 2, 5].map(picture), done = make('i', 'press'), fish = make('canvas', 'flying');
+    fish.ariaHidden = 'true'; panel.append(done); el.append(fish); el.classList.add('live');
+    const PRESS = .4, FLY = 4.15, IN = 4.85, END = 7.1;
+    let from = [0, 0], to = [0, 0], size = 2;
+    function measure() {
+      if (!lake?.ready) return;
+      const b = el.getBoundingClientRect(), p = panel.getBoundingClientRect(), k = p.width / 760;
+      size = lake.scale; fish.width = 34; fish.height = 57; fish.style.width = `${34 * size}px`;
+      lake.fish(fish); const h = lake.hand(); from = [h[0] - b.left, h[1] - b.top]; to = [p.left - b.left + 79 * k, p.top - b.top + 1118 * k];
+    }
+    function at(t) {
+      if (lake) lake.act = t > 0 && t < END - .05 ? t : null;
+      ready.style.opacity = t < PRESS + .12 ? 1 : 0; away.style.opacity = t < IN ? 1 : 0; splash.style.opacity = t < IN + .35 ? 1 : 0;
+      done.style.opacity = t > PRESS && t < PRESS + .12 ? 1 : 0;
+      const u = clamp((t - FLY) / (IN - FLY)), v = u * u * .35 + u * .65;
+      fish.style.visibility = u > 0 && u < 1 ? 'visible' : 'hidden';
+      if (u > 0 && u < 1) {
+        const high = Math.max(70, Math.abs(to[0] - from[0]) * .3), x = from[0] + (to[0] - from[0]) * u, y = from[1] + (to[1] - from[1]) * v * v - high * 4 * u * (1 - u);
+        fish.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(inOut(u) * 180).toFixed(1)}deg)`;
+      }
+    }
+    // the man and the upper half of the panel are on the screen
+    const here = () => { const r = panel.getBoundingClientRect(); return lake?.ready && r.top < innerHeight - Math.min(r.height * .68, innerHeight * .47) && r.top > 60; };
+    return { measure, at, here, stage: lake?.el, get END() { return END; } };
+  }
+
   // ---- when they play
-  const kinds = { asked }, all = [];
+  const kinds = { asked, caught }, all = [];
   let playing = null, clock = 0;
   const tell = busy => dispatchEvent(new CustomEvent('hook-moment', { detail: busy }));
   function start(m) {
     if (playing || m.done || document.hidden) return;
-    playing = m; m.t = 0; m.measure(); tell(true); clock = performance.now(); requestAnimationFrame(tick);
+    playing = m; m.t = 0; m.measure(); tell([m.el, m.stage]); clock = performance.now(); requestAnimationFrame(tick);
   }
   function finish(m) {
     if (m.done) return;
     m.done = true; m.t = m.END; m.at(m.END);
-    if (playing === m) { playing = null; tell(false); all.forEach(look); }
+    if (playing === m) { playing = null; tell(null); all.forEach(look); }
   }
   function tick(now) {
     const m = playing;
@@ -134,8 +164,8 @@
   function look(m) {
     if (m.done) return;
     const b = m.el.getBoundingClientRect(), seen = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0), room = Math.min(b.height, innerHeight);
-    if (playing === m ? seen < room * .15 : false) finish(m);
-    else if (seen > room * .7) start(m);
+    if (playing === m) { if (seen < room * .15) finish(m); }
+    else if (m.here ? m.here() : seen > room * .7) start(m);
   }
   if (calm.matches) return;
   for (const el of document.querySelectorAll('[data-moment]')) {

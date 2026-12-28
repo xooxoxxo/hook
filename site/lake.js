@@ -1,0 +1,215 @@
+// The way along the bank, between the sections: from the pier by day to the house, the market and home again at dawn.
+// Scrolling moves the light and the camera. He goes at his own pace. Drawn in the pixels of the app's lake art;
+// ground and far shore move at different speeds, the sky does not move. Without this script, and with Reduce Motion,
+// each bank is one still picture.
+(() => {
+  const banks = [...document.querySelectorAll('[data-bank]')], calm = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!banks.length) return;
+
+  // Everything in pixels of the art. The world is 3370 wide, the water starts in row 147.
+  const SHORE = 147, ROWS = 302, SEAT = [1308, 170], STAND = [1336, 170], FLOAT = [1200, 215];
+  const PATH = [[1336, 170], [1592, 170], [1680, 173], [1760, 180], [1840, 186], [1920, 190], [2000, 193], [2096, 194], [2180, 197], [2400, 198], [2500, 196], [2600, 194], [2700, 196]];
+  // his poses on the sheet: x, y, width, height, where his feet or his seat are, then the rod's tip, hand, mouth or line
+  const POSE = {"walk-00":[0,0,92,140,48,135],"walk-01":[93,0,92,140,48,135],"walk-02":[186,0,92,140,48,135],"walk-03":[279,0,92,140,48,135],"walk-04":[372,0,92,140,48,135],"walk-05":[465,0,92,140,48,135],"walk-06":[558,0,92,140,48,135],"walk-07":[651,0,92,140,48,135],"walk-08":[744,0,92,140,48,135],"walk-09":[837,0,92,140,48,135],"walk-10":[0,141,92,140,48,135],"walk-11":[93,141,92,140,48,135],"walk-12":[186,141,92,140,48,135],"walk-13":[279,141,92,140,48,135],"walk-14":[372,141,92,140,48,135],"walk-15":[465,141,92,140,48,135],"walk-right-00":[558,141,92,140,43,135],"walk-right-01":[651,141,92,140,43,135],"walk-right-02":[744,141,92,140,43,135],"walk-right-03":[837,141,92,140,43,135],"walk-right-04":[0,282,92,140,43,135],"walk-right-05":[93,282,92,140,43,135],"walk-right-06":[186,282,92,140,43,135],"walk-right-07":[279,282,92,140,43,135],"walk-right-08":[372,282,92,140,43,135],"walk-right-09":[465,282,92,140,43,135],"walk-right-10":[558,282,92,140,43,135],"walk-right-11":[651,282,92,140,43,135],"walk-right-12":[744,282,92,140,43,135],"walk-right-13":[837,282,92,140,43,135],"walk-right-14":[0,423,92,140,43,135],"walk-right-15":[93,423,92,140,43,135],"stand":[186,423,59,136,27,129],"stand-right":[246,423,59,136,31,129],"wait":[306,423,129,134,97,100,0,38],"blink":[436,423,129,134,97,100,0,38],"bite":[566,423,134,134,99,100,2,47],"reel":[701,423,153,131,106,98,2,22],"land":[855,423,83,134,47,128,11,37],"rise-0":[0,564,75,129,28,124],"rise-1":[76,564,77,129,38,122],"rise-2":[154,564,56,137,28,133],"stretch":[211,564,94,135,39,129],"mug-low":[306,564,66,135,30,129],"mug":[373,564,70,134,34,128],"landed-carp":[444,564,34,57,13,0,13,0],"water-carp-0":[479,564,47,16,23,7,23,0],"water-carp-1":[527,564,47,16,23,7,23,0],"shadow-feet":[575,564,52,9,25,4],"shadow-seat":[628,564,43,8,19,3]};
+  const LIGHT = {
+    day: { files: { near: 'near.webp', water: 'water.avif', far: 'far.avif' }, sky: [[0, 175, 219, 252], [20, 184, 223, 252], [60, 196, 231, 253], [147, 198, 232, 251]], near: 0, far: 0, glint: '244,246,226' },
+    sunset: { files: { water: 'sunset-water-*.avif', near: 'sunset-near-*.avif', far: 'sunset-far.avif', sky: 'sunset-sky.avif', road: 'sunset-road.webp' }, near: { west: 300, east: 1780 }, far: 0, road: [53, 149], glint: '255,190,120' },
+    night: { files: { water: 'night-water-*.avif', near: 'night-near-*.avif', far: 'night-far.avif', sky: 'night-sky.avif', road: 'night-road.webp' }, near: { east: 1490 }, far: 0, road: [18, 149], glint: '170,205,235' },
+    dawn: { files: { water: 'dawn-water-*.avif', near: 'dawn-near-*.avif', far: 'dawn-far.avif', sky: 'dawn-sky.avif' }, near: { east: 1490 }, far: 600, glint: '232,232,250' },
+  };
+  // where the camera starts and ends for a window this wide, and where he walks
+  const PLACE = {
+    pier: { from: 'day', to: 'sunset', part: 'west', cam: w => { const end = SEAT[0] - Math.round(w * (w < 420 ? .6 : .44)); return [end - Math.min(220, w * .4), end]; } },
+    market: { from: 'sunset', to: 'night', part: 'east', walk: [2330, 2650], cam: w => [Math.max(1780, 2330 - w * .42), Math.min(3370 - w, 2650 - w * .5)] },
+    home: { from: 'night', to: 'dawn', part: 'east', walk: [2440, 2104], cam: w => [Math.max(1490, 2440 - w * .6), Math.max(1490, 2104 - w * .4)] },
+  };
+  const FIREFLIES = [[1904, 200], [1970, 192], [2060, 178], [2276, 206], [2450, 150], [2520, 182], [2600, 160], [2658, 204], [2726, 198], [3090, 170], [3180, 188], [3260, 192]];
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
+  const soft = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const random = n => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+  const files = {};
+  const load = src => files[src] ||= (async () => { const i = new Image(); i.src = `img/lake/${src}`; await i.decode(); return i; })();
+  const pathY = x => { let i = 0; while (i < PATH.length - 2 && x > PATH[i + 1][0]) i++; const [a, b] = [PATH[i], PATH[i + 1]]; return Math.round(mix(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0])))); };
+
+  function bank(el) {
+    const place = PLACE[el.dataset.bank], canvas = el.querySelector('canvas'), g = canvas.getContext('2d'), back = document.createElement('canvas'), b = back.getContext('2d');
+    const lights = [place.from, place.to], art = {};
+    const me = { el, place, act: null, seen: false, ready: false, p: 0, x: place.walk?.[0], way: 0, step: 0, since: 0 };
+    let s = 2, w = 0, h = 0, top = 0, edge, loading;
+
+    me.load = () => loading ||= Promise.all(lights.map(async name => {
+      const L = LIGHT[name], a = art[name] = { ...L, near0: L.near[place.part] ?? L.near };
+      await Promise.all([...Object.entries(L.files), ['man', `${name}-man.avif`]].map(async ([k, f]) => { a[k] = await load(f.replace('*', place.part)); }));
+      if (L.sky) { const c = a.sky = document.createElement('canvas'), k = c.getContext('2d'); c.width = 1; c.height = SHORE;
+        for (let y = 0; y < SHORE; y++) { let i = 0; while (i < 2 && y > L.sky[i + 1][0]) i++; const [m, n] = [L.sky[i], L.sky[i + 1]], t = clamp((y - m[0]) / (n[0] - m[0])); k.fillStyle = `rgb(${[1, 2, 3].map(c => Math.round(mix(m[c], n[c], t)))})`; k.fillRect(0, y, 1, 1); } }
+    })).then(() => { me.ready = true; fit(); });
+
+    function fit() {
+      const css = getComputedStyle(el), dpr = devicePixelRatio || 1;
+      s = Math.max(1, Math.round(parseFloat(css.getPropertyValue('--s')) * dpr)) / dpr;
+      w = Math.ceil(el.clientWidth / s); h = Math.ceil(el.clientHeight / s); top = h - ROWS + 14;
+      for (const c of [canvas, back]) { c.width = w; c.height = h; }
+      canvas.style.width = `${w * s}px`; canvas.style.height = `${h * s}px`;
+      me.cam = place.cam(w).map(Math.round);
+      // the section above ends in mist of its own colour, the one below begins in ragged steps
+      edge = document.createElement('canvas'); edge.width = w; edge.height = h;
+      const k = edge.getContext('2d'), HIGH = top + 60;
+      k.fillStyle = css.getPropertyValue('--above');
+      for (let y = 0; y < HIGH; y++) for (let x = 0, n = 0; x < w; n++) {
+        const run = 6 + Math.floor(random(y * 37 + n) * 22), drift = Math.sin(x / 61 + y / 9) * .05 + Math.sin(x / 23 - y / 17) * .035 + (random(y * 91 + n * 7) - .5) * .05;
+        const v = Math.round(clamp(1 - soft(.4, 1, y / HIGH) + drift * (y > 4 ? 1 : 0)) * 9) / 9;
+        k.globalAlpha = y < 3 ? 1 : v; k.fillRect(x, y, Math.min(run, w - x), 1); x += run;
+      }
+      k.globalAlpha = 1; k.fillStyle = css.getPropertyValue('--under');
+      for (let y = 0; y < 22; y++) for (let x = 0, n = 0; x < w; n++) {
+        const run = 8 + Math.floor(random(y * 53 + n * 3) * 26);
+        if (random(y * 17 + n * 11) < (y / 21) ** 1.3) k.fillRect(x, h - 22 + y, Math.min(run, w - x), 1);
+        x += run;
+      }
+      k.fillRect(0, h - 1, w, 1);
+    }
+    me.fit = fit;
+    // for the catch: how large one pixel is, his fish on its own, and where on the screen his hand is
+    Object.defineProperty(me, 'scale', { get: () => s });
+    me.fish = c => { const p = POSE['landed-carp']; c.getContext('2d').drawImage(art[place.to].man, p[0], p[1], p[2], p[3], 0, 0, p[2], p[3]); };
+    me.hand = () => { const r = canvas.getBoundingClientRect(), p = POSE.land; return [r.left + (STAND[0] - p[4] + p[6] - me.cam[1]) * s, r.top + (top + STAND[1] - p[5] + p[7]) * s]; };
+
+    // ---- one light
+    function scene(k, L, night, cam, t) {
+      const x = v => Math.round(v - cam), y = v => top + v;
+      const put = (name, px, py) => { const p = POSE[name]; k.drawImage(L.man, p[0], p[1], p[2], p[3], x(px) - p[4], y(py) - p[5], p[2], p[3]); return p; };
+      k.drawImage(L.sky, 0, 0, L.sky.width, 1, 0, 0, w, top + 1);                       // the sky goes on above the art
+      if (L.sky.width === 1) k.drawImage(L.sky, 0, 0, 1, SHORE, 0, top, w, SHORE); else k.drawImage(L.sky, 0, top);
+      k.drawImage(L.far, L.far0 ?? LIGHT[L.name].far - Math.round(3 + .6 * cam), top);
+      k.drawImage(L.water, x(L.near0), y(SHORE));
+      if (L.road) k.drawImage(L.road, L.roadAt[0], y(L.roadAt[1]));
+      for (let i = 0; i < 34; i++) {
+        const wait = 4 + random(i * 9.1) * 6, beat = ((t + random(i * 5.7) * 10) % wait) / wait * 5;
+        if (beat > 1.5) continue;
+        const deep = random(i * 12.9) ** .8, long = Math.round((5 + (.3 + deep) * 13 * (.5 + random(i * 3.3))) * (beat < .3 || beat > 1.2 ? .4 : beat < .5 || beat > 1 ? .75 : 1));
+        const gx = Math.round((((random(i * 78.2) * 1400 - cam) % (w + 60)) + w + 60) % (w + 60)) - 30;
+        k.fillStyle = `rgba(${L.glint},.6)`; k.fillRect(gx - (long >> 1), y(SHORE + 8 + Math.round(deep * 130)), long, deep > .7 ? 2 : 1);
+      }
+      k.drawImage(L.near, x(L.near0), y(0));
+      if (place.walk) walker(k, put, t); else angler(k, L, put, x, y, t);
+      if (night) for (const [i, [fx, fy]] of FIREFLIES.entries()) {
+        const glow = Math.max(0, Math.sin(t * (.7 + random(i) * .5) + i * 2.1)), px = x(fx + Math.sin(t * .31 + i * 4) * 14), py = y(fy + Math.sin(t * .43 + i) * 9);
+        if (glow < .08) continue;
+        k.fillStyle = `rgba(255,226,130,${.22 * glow})`; k.fillRect(px - 2, py - 1, 6, 4); k.fillRect(px - 1, py - 2, 4, 6);
+        k.fillStyle = `rgba(255,244,190,${glow})`; k.fillRect(px, py, 2, 2);
+      }
+    }
+
+    // ---- him, on the way
+    function walker(k, put, t) {
+      const x = Math.round(me.x / 4) * 4, y = pathY(x);
+      put('shadow-feet', x, y);
+      if (me.step) return put(me.step > 0 ? `walk-right-${String(me.way % 16).padStart(2, '0')}` : `walk-${String(me.way % 16).padStart(2, '0')}`, x, y);
+      const a = me.act;
+      put(a === null ? (me.facing > 0 ? 'stand-right' : 'stand') : a < .5 ? 'stand' : a < 2 ? 'stretch' : a < 2.5 ? 'stand' : a < 3.1 || a > 4.6 && (a - 4.6) % 8 < 6.4 ? 'mug-low' : 'mug', x, y);
+    }
+
+    // ---- him, on the pier. act: seconds since the fish came
+    function angler(k, L, put, x, y, t) {
+      const a = me.act, gone = document.documentElement.dataset.fish === 'off';
+      const line = (from, to, slack) => { k.fillStyle = 'rgba(238,242,228,.62)'; for (let i = from[1]; i < to[1]; i++) { const v = (i - from[1]) / (to[1] - from[1]); k.fillRect(Math.round(mix(from[0], to[0], v) - slack * Math.sin(Math.PI * v)), i, 1, 1); } };
+      const ring = (cx, cy, r, much) => { k.fillStyle = `rgba(238,242,228,${clamp(much)})`; for (let i = 0; i < 90; i++) if (i % 18 < 13) k.fillRect(Math.floor(cx + r * Math.cos(i / 14.32)), Math.floor(cy + r * .24 * Math.sin(i / 14.32)), 1, 1); };
+      const splash = (cx, cy, age) => { k.fillStyle = 'rgba(244,246,226,.9)'; for (let i = 0; i < 12; i++) { const u = (random(i * 3.1) - .5) * 34, v = 26 + random(i * 7.7) * 30, py = v * age - 70 * age * age; if (py > -1) k.fillRect(Math.round(cx + u * age * 1.6), Math.round(cy - py), 1, 2); } };
+      const tip = name => { const p = POSE[name]; return [x(SEAT[0]) - p[4] + p[6], y(SEAT[1]) - p[5] + p[7]]; };
+      const fx = x(FLOAT[0]), fy = y(FLOAT[1]);
+      if (a !== null && a >= 3.55) {                                                      // up on his feet, the fish in his hand
+        const n = a < 3.65 || a > 6.85 ? 0 : a < 3.75 || a > 6.7 ? 1 : a < 3.85 || a > 6.55 ? 2 : 3;
+        put('shadow-feet', ...STAND);
+        const p = put(['rise-0', 'rise-1', 'rise-2', 'land'][n], SEAT[0] + [8, 16, 24, 28][n], STAND[1]);
+        const L0 = POSE.land, hand = [STAND[0] - L0[4] + L0[6], STAND[1] - L0[5] + L0[7]], v = soft(3.45, 3.85, a), lift = Math.sin(Math.PI * v) * 16;
+        if (!gone && a < 4.15) put('landed-carp', Math.round(mix(1204, hand[0], v)), Math.round(mix(116, hand[1], v) - lift));
+        const age = a - 3.05; for (const r of [age * 26, age * 26 - 9]) if (r > 2 && r < 60) ring(x(1218), fy, r, .5 * (1 - r / 60));
+        return;
+      }
+      put('shadow-seat', ...SEAT);
+      if (a !== null && a >= 1.75) {                                                       // the fish comes in
+        put('reel', ...SEAT);
+        const from = tip('reel');
+        if (a < 3.05) {
+          const v = soft(1.75, 3.05, a), at = Math.round(mix(1096, 1218, v) + Math.sin(a * 9) * 3), p = POSE['water-carp-0'];
+          line(from, [x(at), fy - 5], 0); put(`water-carp-${Math.floor(a * 8) % 2}`, at, FLOAT[1]);
+          for (const r of [8, 16]) ring(x(at), fy + 2, r + a * 9 % 8, .5 * (1 - r / 34));
+          if (a > 1.75) splash(x(at), fy, a * 1.6 % .75);
+        } else {
+          const v = 1 - (1 - clamp((a - 3.05) / .4)) ** 2, mouth = Math.round(mix(212, 116, v)), fishX = Math.round(mix(1218, 1204, v));
+          line(from, [x(fishX), y(mouth)], 0); put('landed-carp', fishX, mouth);
+          splash(x(1218), fy, a - 3.05); for (const r of [(a - 3.05) * 26 + 4, (a - 3.05) * 26 + 13]) ring(x(1218), fy, r, .8 * (1 - r / 60));
+          if (mouth + 57 > 215) { const over = mouth + 57 - 215; k.drawImage(L.water, 1190 - L.near0, 215 - SHORE, 60, over, x(1190), fy, 60, over); }     // still half in the water
+        }
+        return;
+      }
+      const hooked = a !== null && a > .95, pose = hooked ? 'bite' : (t + 1) % 5.3 < .14 ? 'blink' : 'wait';
+      put(pose, ...SEAT);
+      const from = tip(pose), bob = Math.round(Math.sin(t * 1.5) * .9);
+      if (gone) return;
+      line(from, [fx, hooked ? fy : fy + bob - 6], hooked ? 0 : 5);
+      for (const r of hooked ? [t * 9 % 8 + 5, t * 9 % 8 + 13, t * 9 % 8 + 21] : [6 + t * 4 % 16]) ring(fx, fy + 1, r, (hooked ? .8 : .5) * (1 - r / 32));
+      if (hooked) splash(fx, fy, (a - .95) % .75);
+      else ['...p...', '...p...', '..lrr..', '.llrrd.', '.lrrrd.', '.ppppp.', '..ppp..'].forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') { k.fillStyle = { p: '#faf0e1', l: '#f06e56', r: '#d64236', d: '#a82c2c' }[c]; k.fillRect(fx - 3 + i, fy + bob - 6 + j, 1, 1); } }));
+    }
+
+    // ---- one frame
+    me.draw = t => {
+      const [A, B] = lights.map(n => art[n]), light = soft(.3, .62, me.p), cam = Math.round(mix(...me.cam, soft(.12, .72, me.p)));
+      for (const [i, n] of lights.entries()) { art[n].name = n; art[n].roadAt = LIGHT[n].road; }
+      if (light < 1) scene(g, A, lights[0] === 'night', cam, t);
+      if (light > 0) {
+        const k = light < 1 ? b : g; scene(k, B, lights[1] === 'night', cam, t);
+        if (light < 1) { g.globalAlpha = light; g.drawImage(back, 0, 0); g.globalAlpha = 1; }
+      }
+      g.drawImage(edge, 0, 0);
+    };
+
+    // how far this bank has been passed: 0 when it comes in from below, 1 when it leaves at the top
+    me.wants = () => { const r = el.getBoundingClientRect(); return clamp((innerHeight - r.top) / (innerHeight + r.height)); };
+    me.move = dt => {                                                                      // true while something is on its way
+      const want = me.wants(), gap = want - me.p;
+      me.p = Math.abs(gap) < .0006 ? want : me.p + gap * (1 - Math.exp(-dt * 11));
+      if (!place.walk) return me.p !== want;
+      const goal = mix(...place.walk, soft(.22, .66, me.p)), far = goal - me.x;
+      if (me.step || Math.abs(far) > 14) {
+        const pace = Math.min(108, 46 + Math.abs(far) * .5);
+        me.since += dt * pace;
+        me.step = Math.abs(far) < 4 ? 0 : Math.sign(far);
+        if (me.step) { me.facing = me.step; me.act = null; }
+        while (me.since >= 4) { me.since -= 4; if (me.step) { me.x += me.step * Math.min(4, Math.abs(goal - me.x)); me.way++; } }
+      }
+      if (!me.step && el.dataset.bank === 'home' && me.p > .5) me.act = (me.act ?? 0) + dt; else if (el.dataset.bank === 'home' && !me.step && me.act !== null && me.p < .3) me.act = null;
+      return me.p !== want || !!me.step || (el.dataset.bank === 'home' && me.act !== null && me.act < 4.7);
+    };
+    return me;
+  }
+
+  // ---- all of them: only what is on screen is drawn, and nothing in a hidden tab
+  const still = el => el.insertAdjacentHTML('afterbegin', el.querySelector('noscript').textContent);
+  if (calm.matches) return banks.forEach(still);
+  const all = banks.map(bank);
+  let running = 0, before = 0, held = false, busy = null;
+  function tick() {
+    running = 0;
+    const live = all.filter(m => m.seen && m.ready && (!busy || busy.includes(m.el)));
+    if (held || document.hidden || !live.length) return;
+    const now = performance.now() / 1000, dt = Math.min(.1, now - before); before = now;
+    const off = document.documentElement.dataset.fish === 'off';
+    let moving = false;
+    for (const m of live) { moving = m.move(dt) || moving; m.draw(off ? 0 : now); }
+    moving ||= !!busy;
+    running = moving ? requestAnimationFrame(tick) : off ? 0 : -setTimeout(() => { running = requestAnimationFrame(tick); }, 80);
+  }
+  const wake = () => { if (running < 0) { clearTimeout(-running); running = 0; } if (!running) { before = performance.now() / 1000; running = requestAnimationFrame(tick); } };
+  const near = new IntersectionObserver(list => list.forEach(e => { if (!e.isIntersecting) return; const m = all.find(m => m.el === e.target); near.unobserve(m.el); m.load().then(() => { m.el.classList.add('drawn'); m.p = m.wants(); wake(); }, () => still(m.el)); }), { rootMargin: '1400px 0px' });
+  const seen = new IntersectionObserver(list => { list.forEach(e => { all.find(m => m.el === e.target).seen = e.isIntersecting; }); wake(); });
+  for (const m of all) { near.observe(m.el); seen.observe(m.el); }
+  addEventListener('scroll', wake, { passive: true });
+  addEventListener('resize', () => { all.forEach(m => m.ready && m.fit()); wake(); });
+  document.addEventListener('visibilitychange', wake);
+  addEventListener('hook-moment', e => { busy = e.detail || null; wake(); });
+  addEventListener('hook-fish', wake);
+  window.banks = { all, wake, hold() { held = true; } };
+})();

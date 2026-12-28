@@ -21,6 +21,7 @@
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !been) d.classList.add('coming'); })(document.documentElement);
 </script>
 <script src="valley.js" defer></script>
+<script src="lake.js" defer></script>
 <script src="moments.js" defer></script>
 <script src="site.js" defer></script>
 <style>
@@ -157,6 +158,31 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
 .caret { position: absolute; left: 0; top: 0; width: 9px; height: 18px; background: #f5ede4; }
 @media (max-width: 760px) { .slip { padding: 32px 12px 12px; font-size: 12.5px; } }
 
+/* The way along the bank. --s is the size of one pixel of the art; 340 rows, the last 14 lie below the edge. */
+.bank { --s: 2; position: relative; height: calc(340px * var(--s)); overflow: hidden; background: linear-gradient(var(--above), var(--under)); }
+.bank canvas, .bank .still { position: absolute; left: 0; top: 0; image-rendering: pixelated; max-width: none; }
+.bank .still { left: 50%; height: 100%; width: auto; transform: translateX(-50%); }
+.bank canvas { visibility: hidden; } .bank.drawn canvas { visibility: visible; }
+[data-bank="pier"] { --above: #1f5863; --under: var(--dusk); }
+[data-bank="market"] { --above: var(--dusk-deep); --under: var(--night); }
+[data-bank="home"] { --above: var(--night-deep); --under: #8792c0; }
+
+/* Moment 4. Hook's panel reaches up into the picture of the lake. */
+.catch { position: relative; }
+.catch .panel { position: relative; z-index: 2; margin-top: -330px; }
+.panel img { width: 100%; }
+.live .panel img + img { position: absolute; inset: 0; }
+.press { position: absolute; left: 66.3%; top: 92.4%; width: 28.4%; height: 4.9%; background: rgba(20, 8, 20, .35); opacity: 0; }
+.flying { position: absolute; z-index: 3; left: 0; top: 0; image-rendering: pixelated; transform-origin: 38% 0; visibility: hidden; pointer-events: none; }
+@media (max-width: 1080px) { .catch .panel { margin-top: -250px; } }
+@media (max-width: 680px) {
+  .bank { --s: 1.5; }
+  .catch .panel { order: -1; margin-top: -110px; width: 100%; max-width: 380px; justify-self: center; }
+}
+@media (max-width: 680px) and (max-resolution: 1.4dppx) { .bank { --s: 2; } }
+@media (max-width: 680px) and (min-resolution: 2.5dppx) { .bank { --s: 1.3333; } }
+@media (min-width: 2560px) { .bank { --s: 3; } }
+
 @media (max-width: 1279px) { h1 { font-size: 54px; } .stage { --man: max(560px, 50vw - 60px); } }
 @media (max-width: 1080px) {
   .replies { grid-template-columns: repeat(2, minmax(0, 400px)); grid-template-rows: none; }
@@ -180,7 +206,7 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
   .lake { padding-block: 64px 72px; }
   .steps, .replies, .catch, .less, .trust, .away { grid-template-columns: minmax(0, 1fr); }
   .replies { gap: 44px; margin-top: 52px; }
-  .replies .frame, .catch .frame, .less .frame, .trust .frame { width: 100%; max-width: 400px; }
+  .replies .frame, .less .frame, .trust .frame { width: 100%; max-width: 400px; }
   .start { margin-top: 72px; }
   .dusk .under, .dark .under { padding-block: 60px 72px; }
   .less, .trust { margin-top: 68px; }
@@ -239,7 +265,7 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
       </div>
       <div class="side">
         <h3>In Hook</h3>
-        <div class="slot frame"><img src="img/app/ask.webp" width="760" height="1056" alt="The same request as an ask, Rotate the staging deploy key: one step done, and the current step with its command ready to copy"></div>
+        <div class="slot frame"><img src="img/app/ask-new.webp" width="760" height="1030" alt="The same request as an ask, Rotate the staging deploy key: six steps, the first one open"></div>
       </div>
       <p>An example. In the terminal the request scrolled away while the agent got on with the changelog. In Hook it stays until you deal with it.</p>
     </div>
@@ -263,14 +289,16 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
   </div>
 </section>
 
+<div class="bank" data-bank="pier"><noscript><picture><source media="(max-width: 680px)" srcset="img/lake/pier-small.avif"><img class="still" src="img/lake/pier.avif" width="1280" height="340" alt="The old man on the pier at sunset, a carp in his hand"></picture></noscript><canvas aria-hidden="true"></canvas></div>
 <section class="dusk" aria-labelledby="t-catch">
   <div class="under"><div class="wrap">
-    <div class="catch">
+    <div class="catch" data-moment="caught">
       <div>
         <h2 id="t-catch">Every ask you finish is a fish</h2>
         <p>An old man fishes above your list. He is calm. Somebody around here has to be.</p>
         <p>Finish an ask and he lands a fish, a bigger one for more work. Sell it at the market and buy a bigger bucket, for more fish. Nobody said it was a sensible economy.</p>
       </div>
+      <div class="panel frame"><img src="img/app/fish-6.webp" width="760" height="1240" alt="A finished ask in Hook: stamped Caught, with a fish in the bucket and the old man's thumb up"></div>
     </div>
     <div class="less">
       <img class="frame" src="img/app/queue-folded.webp" width="760" height="702" alt="The queue with the lake folded away" loading="lazy">
@@ -287,6 +315,7 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
   </div></div>
 </section>
 
+<div class="bank" data-bank="market"><noscript><picture><source media="(max-width: 680px)" srcset="img/lake/market-small.avif"><img class="still" src="img/lake/market.avif" width="1280" height="340" alt="The market by the lake at night, lamps lit"></picture></noscript><canvas aria-hidden="true"></canvas></div>
 <section class="dark" id="away" aria-labelledby="t-away">
   <div class="under"><div class="wrap">
     <div class="away">
@@ -309,6 +338,7 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
   </div></div>
 </section>
 
+<div class="bank" data-bank="home"><noscript><picture><source media="(max-width: 680px)" srcset="img/lake/home-small.avif"><img class="still" src="img/lake/home.avif" width="1280" height="340" alt="The old man in front of his house at dawn, with a mug"></picture></noscript><canvas aria-hidden="true"></canvas></div>
 <section class="dawn" id="install" aria-labelledby="t-install">
   <div class="wrap install">
     <div>
