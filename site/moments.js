@@ -129,11 +129,11 @@
       if (lake) lake.act = t > 0 && t < END - .05 ? t : null;
       ready.style.opacity = t < PRESS + .12 ? 1 : 0; away.style.opacity = t < IN ? 1 : 0; splash.style.opacity = t < IN + .35 ? 1 : 0;
       done.style.opacity = t > PRESS && t < PRESS + .12 ? 1 : 0;
-      const u = clamp((t - FLY) / (IN - FLY)), v = u * u * .35 + u * .65;
+      const u = clamp((t - FLY) / (IN - FLY)), w = 1 - u;
       fish.style.visibility = u > 0 && u < 1 ? 'visible' : 'hidden';
       if (u > 0 && u < 1) {
-        const high = Math.max(70, Math.abs(to[0] - from[0]) * .3), x = from[0] + (to[0] - from[0]) * u, y = from[1] + (to[1] - from[1]) * v * v - high * 4 * u * (1 - u);
-        fish.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(inOut(u) * 180).toFixed(1)}deg)`;
+        const top = from[1] - 150 * size, way = (a, b, c, d) => (w * w * w * a + 3 * w * w * u * b + 3 * w * u * u * c + u * u * u * d).toFixed(1);      // over his hat, not past his face
+        fish.style.transform = `translate(${way(from[0], from[0] - 18 * size, to[0] + (to[0] > from[0] ? 75 * size : 0), to[0])}px,${way(from[1], top, top, to[1])}px) rotate(${(Math.sin(u * Math.PI / 2) * 180).toFixed(1)}deg)`;
       }
     }
     // the man and the upper half of the panel are on the screen
