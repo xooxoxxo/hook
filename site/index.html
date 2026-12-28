@@ -94,7 +94,7 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
 .lines p { position: relative; z-index: 2; color: #f5ede4; }
 .lines .earlier { position: absolute; z-index: auto; bottom: calc(100% + var(--line-gap)); }
 .lines .tool { color: #b3a598; }
-.lines mark { background: var(--straw); color: var(--ink); padding: 2px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.lines mark, .slip mark { background: var(--straw); color: var(--ink); padding: 2px 0; box-shadow: 4px 0 0 var(--straw), -4px 0 0 var(--straw); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .compare > p { grid-column: 1 / -1; max-width: none; }
 .start { margin-top: 104px; }
 .steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px clamp(28px, 4vw, 56px); margin-top: 36px; }
@@ -135,7 +135,8 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
 .foot p { color: #3a3d63; max-width: none; }
 
 /* Moment 1. Once the script is there (.live) the terminal scrolls as a real one does, and a line comes down for the request.
-   The tackle passes behind the terminal and in front of the place in Hook. */
+   The tackle passes behind the terminal, the headings and the labels, and in front of the place in Hook. */
+#ask h2, .side h3 { position: relative; z-index: 3; }
 .compare { position: relative; }
 .lines .row { display: block; }
 .lines .more { display: none; }
@@ -145,7 +146,7 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
 .live .lines { position: absolute; top: 22px; left: 24px; right: 24px; width: auto; }
 .live .lines .earlier { position: relative; bottom: auto; }
 .live .lines .more { display: block; }
-.live .lines mark:not(.lit) { background: none; color: inherit; }
+.live .lines mark:not(.lit) { background: none; box-shadow: none; color: inherit; }
 .live .slot { z-index: 0; background: repeating-linear-gradient(90deg, #7a4424 0 50px, #5f341b 50px 52px); }
 .tackle { position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; }
 .tackle i, .tackle div { position: absolute; left: 0; top: 0; }
@@ -153,8 +154,8 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
 .tackle div { transform-origin: 0 0; }
 .tackle img { position: absolute; left: -40px; top: 0; width: 86px; height: 144px; max-width: none; image-rendering: pixelated; }
 .slip { position: absolute; left: 0; top: 0; max-width: none; padding: 34px 16px 14px; background: var(--slate); border: 3px solid var(--brass); box-shadow: 0 0 0 3px var(--ink); font: 14.5px/1.6 var(--mono); }
-.lines mark, .slip mark { background: var(--straw); color: var(--ink); padding: 2px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .caret { position: absolute; left: 0; top: 0; width: 9px; height: 18px; background: #f5ede4; }
+@media (max-width: 760px) { .slip { padding: 32px 12px 12px; font-size: 12.5px; } }
 
 @media (max-width: 1279px) { h1 { font-size: 54px; } .stage { --man: max(560px, 50vw - 60px); } }
 @media (max-width: 1080px) {
@@ -219,20 +220,20 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
 <main>
 <section class="lake" id="ask" aria-labelledby="t-ask">
   <div class="wrap">
-    <h2 id="t-ask">It did ask. Then it kept talking.</h2>
+    <h2 id="t-ask">It did ask.<br>Then it kept talking.</h2>
     <div class="compare" data-moment="asked">
       <div class="side">
         <h3>In the terminal</h3>
         <div class="term frame">
           <div class="lines">
             <p class="tool earlier"><span class="row">Read deploy/staging.yml</span><span class="row">Read scripts/release.sh</span><span class="row">Edited scripts/release.sh</span><span class="row">Ran the tests</span></p>
-            <p class="request" data-later>The release script now uses the staging deploy key, but that key expires on Friday. <mark>I can't rotate it myself. Could you generate a new one, confirm the old one is revoked, and paste the public key into the job settings?</mark></p>
-            <p data-later>I'll go on with the changelog in the meantime.</p>
-            <p class="tool"><span class="row" data-later>Read CHANGELOG.md</span><span class="row" data-later>Edited CHANGELOG.md</span><span class="row" data-later>Read docs/release.md</span><span class="row" data-later>Edited docs/release.md</span><span class="row" data-later>Ran the tests</span><span class="row" data-later>Edited package.json</span><span class="row" data-later>Read .github/workflows/release.yml</span></p>
-            <p data-later>The changelog and the release notes are ready.</p>
-            <p class="more" data-later>While I was there, I noticed that some entries end with a full stop and some do not. I made them all end with one.</p>
-            <p class="tool more"><span class="row" data-later>Edited CHANGELOG.md</span><span class="row" data-later>Ran the tests</span><span class="row" data-later>Edited README.md</span><span class="row" data-later>Ran the tests</span><span class="row" data-later>Edited README.md</span><span class="row" data-later>Read docs/style.md</span><span class="row" data-later>Edited docs/style.md</span><span class="row" data-later>Ran the tests</span></p>
-            <p class="more" data-later>Everything is ready now. I am only waiting for the key I mentioned.</p>
+            <p class="request">The release script now uses the staging deploy key, but that key expires on Friday. <mark>I can't rotate it myself. Could you generate a new one, confirm the old one is revoked, and paste the public key into the job settings?</mark></p>
+            <p>I'll go on with the changelog in the meantime.</p>
+            <p class="tool"><span class="row">Read CHANGELOG.md</span><span class="row">Edited CHANGELOG.md</span><span class="row">Read docs/release.md</span><span class="row">Edited docs/release.md</span><span class="row">Ran the tests</span><span class="row">Edited package.json</span><span class="row">Read .github/workflows/release.yml</span></p>
+            <p>The changelog and the release notes are ready.</p>
+            <p class="more">While I was there, I noticed that some entries end with a full stop and some do not. I made them all end with one.</p>
+            <p class="tool more"><span class="row">Edited CHANGELOG.md</span><span class="row">Ran the tests</span><span class="row">Edited README.md</span><span class="row">Ran the tests</span><span class="row">Edited README.md</span><span class="row">Read docs/style.md</span><span class="row">Edited docs/style.md</span><span class="row">Ran the tests</span><span class="row">Read docs/guide.md</span><span class="row">Edited docs/guide.md</span><span class="row">Ran the tests</span></p>
+            <p class="more">Everything is ready now. I am only waiting for the key I mentioned.</p>
           </div>
         </div>
       </div>

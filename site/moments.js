@@ -40,7 +40,7 @@
     items.forEach((item, i) => {
       const said = item.words.length;
       if (i > 3) t += item.e === request ? .3 : i === 5 ? .6 : i === last ? 0 : said ? .2 : [.12, .08, .15, .07, .1][i % 5];
-      item.at = i < 4 ? -1 : t; item.long = item.e === request ? .9 : said * .009;
+      item.at = item.first = i < 4 ? -1 : t; item.long = item.e === request ? .9 : said * .009;
       t += i < 4 ? 0 : item.long;
     });
     const talked = t;
@@ -50,19 +50,21 @@
       const at = r => { const b = el.getBoundingClientRect(), c = r.getBoundingClientRect(); return { x: c.left - b.left, y: c.top - b.top, w: c.width, h: c.height }; };
       const T = at(term), S = at(slot), view = term.clientHeight - 2 * lines.offsetTop;
       const box = lines.getBoundingClientRect().top;
-      items.forEach(i => { const b = i.e.getBoundingClientRect(); i.low = b.bottom - box; i.line = parseFloat(getComputedStyle(i.e).lineHeight); });
-      items.forEach((i, n) => { i.up = Math.max(0, Math.round(i.low + i.line - view)); });
+      const left = lines.getBoundingClientRect().left, end = n => { const r = document.createRange(); r.selectNodeContents(n); const b = [...r.getClientRects()].pop(); return [b.right - left + 5, b.top - box]; };
+      items.forEach(i => { i.low = i.e.getBoundingClientRect().bottom - box; i.ends = (i.words.length ? i.words : [i.e]).map(end); i.up = Math.max(0, Math.round(i.low - view)); });
+      items.forEach(i => { i.at = i.first; });
       const gone = items.find(i => i.up > items[4].low + lines.offsetTop + 4) || items[last - 1];
       GRAB = Math.max(2.8, gone.at) + .3;                         // the hook is down, and the request is out of sight
       LAND = GRAB + 2; END = LAND + 1.2;
       items[last].at = LAND + .15;
       items.forEach((i, n) => { if (n > items.indexOf(gone) && n < last) i.at = Math.max(i.at, GRAB + .1 + (n - items.indexOf(gone)) * .22); });
 
-      slip.style.width = `${Math.min(340, T.w - 40, S.w - 24)}px`;
+      const side = S.x > T.x + 40;                                 // Hook is beside the terminal, or below it
+      slip.style.width = `${side ? Math.min(340, S.w - 24) : 190}px`;
       const tall = slip.offsetHeight, HANG = 116;                  // from the hook's eye down to the slip
       H = { top: el.closest('section').getBoundingClientRect().top - el.getBoundingClientRect().top, S, tall, HANG, w: slip.offsetWidth };
-      const x0 = T.x + Math.min(T.w * .44, 300), x1 = S.x + S.w / 2, side = S.x > T.x + 40;
-      const down = T.y - 62, up = T.y - HANG - Math.min(80, tall - 14),       // never as high as the headline
+      const x0 = T.x + T.w - H.w / 2 - (side ? 24 : 4), x1 = S.x + S.w / 2;
+      const down = T.y - 62, up = T.y - HANG - Math.min(74, tall - 14),       // the torn piece stays below the heading
          rest = S.y + 26 - HANG;
       const over = GRAB + .85, there = over + (side ? .85 : .6);
       x = track([[0, x0], [over - .1, x0], [there, x1], [LAND + .3, x1], [END, x1 + 26, into]]);
@@ -87,7 +89,8 @@
       });
       const was = n ? items[n - 1].up : 0, up = Math.round(was + (items[n].up - was) * out(clamp((t - items[n].at) / .1)));
       lines.style.transform = `translateY(${-up}px)`;
-      caret.style.transform = `translateY(${items[n].low + (items[n].e.matches('.row') ? 3 : 12)}px)`;
+      const now = items[n], said = now.words.length ? clamp(Math.floor((t - now.at) / now.long * now.words.length), 0, now.words.length - 1) : 0;
+      caret.style.transform = `translate(${now.ends[said].map(Math.round).join('px,')}px)`;
       mark.classList.toggle('lit', t > items[4].at + items[4].long + .12);
 
       const on = t > GRAB - 1 && t < END, carried = t > GRAB + .3;
