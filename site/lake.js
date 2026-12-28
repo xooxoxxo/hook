@@ -204,6 +204,7 @@
     m.p = .82; m.x = m.place.walk?.[1]; m.step = 0; m.facing = 1; m.act = { pier: 4.05, home: 4 }[m.el.dataset.bank] ?? null; m.draw(0);
   }
   if (calm.matches) {
+    addEventListener('hook-fish', () => all.forEach(m => m.ready && rest(m)));
     const later = new IntersectionObserver(list => list.forEach(e => { if (!e.isIntersecting) return; later.unobserve(e.target); const m = all.find(m => m.el === e.target); m.load().then(() => { m.el.classList.add('drawn'); rest(m); addEventListener('resize', () => { m.fit(); rest(m); }); }, () => still(m.el)); }), { rootMargin: '1400px 0px' });
     return all.forEach(m => later.observe(m.el));
   }
@@ -213,6 +214,7 @@
     running = 0;
     const live = all.filter(m => m.seen && m.ready && (!busy || busy.includes(m.el)));
     if (held || document.hidden || !live.length) return;
+    if (calm.matches) return live.forEach(rest);                                          // Reduce Motion was turned on
     const now = performance.now() / 1000, dt = Math.min(.1, now - before); before = now;
     const off = document.documentElement.dataset.fish === 'off';
     let moving = false;
@@ -222,11 +224,13 @@
     running = moving ? requestAnimationFrame(tick) : off ? 0 : -setTimeout(() => { running = requestAnimationFrame(tick); }, 80);
   }
   const wake = () => { if (running < 0) { clearTimeout(-running); running = 0; } if (!running) { before = performance.now() / 1000; running = requestAnimationFrame(tick); } };
-  const near = new IntersectionObserver(list => list.forEach(e => { if (!e.isIntersecting) return; const m = all.find(m => m.el === e.target); near.unobserve(m.el); m.load().then(() => { m.el.classList.add('drawn'); m.p = m.wants(); wake(); tell(); }, () => still(m.el)); }), { rootMargin: '1400px 0px' });
+  const once = m => { if (!held) calm.matches ? rest(m) : m.draw(document.documentElement.dataset.fish === 'off' ? 0 : performance.now() / 1000); };      // so that it is never empty while a moment plays elsewhere
+  const near = new IntersectionObserver(list => list.forEach(e => { if (!e.isIntersecting) return; const m = all.find(m => m.el === e.target); near.unobserve(m.el); m.load().then(() => { m.el.classList.add('drawn'); m.p = m.wants(); once(m); wake(); tell(); }, () => { m.failed = true; still(m.el); tell(); }); }), { rootMargin: '1400px 0px' });
   const seen = new IntersectionObserver(list => { list.forEach(e => { all.find(m => m.el === e.target).seen = e.isIntersecting; }); wake(); });
   for (const m of all) { near.observe(m.el); seen.observe(m.el); }
   addEventListener('scroll', wake, { passive: true });
-  addEventListener('resize', () => { all.forEach(m => m.ready && m.fit()); wake(); });
+  addEventListener('resize', () => { all.forEach(m => { if (m.ready) { m.fit(); once(m); } }); wake(); });
+  calm.addEventListener('change', () => { if (!calm.matches) all.forEach(m => { m.act = null; }); wake(); });
   document.addEventListener('visibilitychange', wake);
   addEventListener('hook-moment', e => { busy = e.detail || null; wake(); });
   addEventListener('hook-fish', wake);

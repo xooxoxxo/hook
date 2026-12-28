@@ -224,7 +224,7 @@
   function tick() {
     running = 0;
     if (!seen || held || busy || document.hidden) return;
-    if (off()) { finish(); running = 0; return draw(1, 0); }              // without fish the lake keeps still
+    if (off() || calm.matches) { finish(); running = 0; return draw(1, 0); }      // without fish, or with Reduce Motion, the lake keeps still
     const t = now();
     if (!done) {
       shown = ease(Math.min(1, t / LENGTH));
@@ -238,7 +238,7 @@
   function finish() {                                       // a click, a key or a scroll: we are there
     if (done) return;
     root.classList.add('at-once');
-    from = performance.now() / 1000 - LENGTH; shown = 1; arrive(LENGTH); if (!off()) wake();
+    from = performance.now() / 1000 - LENGTH; shown = 1; arrive(LENGTH); if (!off() && !calm.matches) wake();
   }
 
   // Nothing moves: the last frame as a picture, the same one as without this script
@@ -254,7 +254,8 @@
     try { been = sessionStorage.getItem('hook-arrived'); } catch {}
     if (been) finish();
     for (const e of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(e, finish, { passive: true });
-    addEventListener('resize', () => { fit(); wake(); });
+    addEventListener('resize', () => { fit(); if (!held) draw(shown, now()); wake(); });      // even while a moment plays elsewhere
+    calm.addEventListener('change', wake);
     document.addEventListener('visibilitychange', wake);
     addEventListener('hook-fish', wake);
     addEventListener('hook-moment', e => { busy = e.detail; wake(); });     // one stage moves at a time

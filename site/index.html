@@ -18,10 +18,15 @@
 <script>
 /* Before the first paint: is there an arrival to wait for? Then the panel waits outside, too. */
 (d => { let been; try { been = sessionStorage.getItem('hook-arrived'); if (sessionStorage.getItem('hook-fish') === 'off') d.dataset.fish = 'off'; } catch {}
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !been && !d.dataset.fish) d.classList.add('coming'); })(document.documentElement);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !been && !d.dataset.fish) d.classList.add('coming');
+  /* A script that does not come must not take anything away: the panel stands, and the lake is a picture. */
+  window.plain = where => { d.classList.remove('coming');
+    const show = () => document.querySelectorAll(where).forEach(e => { const n = e.querySelector('noscript'); if (n && !e.querySelector('.still')) n.insertAdjacentHTML('beforebegin', n.textContent); });
+    document.readyState === 'loading' ? addEventListener('DOMContentLoaded', show) : show(); };
+  setTimeout(() => d.matches('.alive, .here') || plain('.stage'), 7000); })(document.documentElement);
 </script>
-<script src="valley.js" defer></script>
-<script src="lake.js" defer></script>
+<script src="valley.js" defer onerror="plain('.stage')"></script>
+<script src="lake.js" defer onerror="plain('.bank')"></script>
 <script src="moments.js" defer></script>
 <script src="site.js" defer></script>
 <style>
@@ -146,6 +151,7 @@ kbd { color: var(--ink); font: 600 .86em/1 var(--body); background: var(--card);
 .caret { position: absolute; left: 0; top: 0; width: 9px; height: 18px; background: #f5ede4; }
 @media (max-width: 760px) { .slip { padding: 32px 12px 12px; font-size: 12.5px; } }
 main > * { overflow-x: clip; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; user-select: none; }
 
 /* The way along the bank. --s is the size of one pixel of the art; 340 rows, the last 14 lie below the edge. */
 .bank { --s: 2; position: relative; height: calc(340px * var(--s)); overflow: hidden; background: linear-gradient(var(--above), var(--under)); }
@@ -314,8 +320,8 @@ main > * { overflow-x: clip; }
     <div class="do" data-moment="steps">
       <ol class="steps" role="list">
         <li><h3>The agent writes an ask</h3><p>An ask is one request. It says what to do, step by step, and what you should see.</p></li>
-        <li><h3>You do the steps</h3><p>Copy the command, open the link, tick the box. Nothing you paste runs by itself.</p><p class="tty" aria-label="Your terminal, an example"><span class="dim">$</span> <span class="said">ssh-keygen -t ed25519 -f ~/.ssh/atlas-deploy <span class="one">-C deploy@staging</span></span></p></li>
-        <li><h3>The agent carries on</h3><p>Your answers go back to the session that asked, whichever window that was.</p><p class="tty" aria-label="The agent's terminal, an example"><span class="dim">Waiting for the new key.</span><br><span class="said">It works. Going on with the release.</span></p></li>
+        <li><h3>You do the steps</h3><p>Copy the command, open the link, tick the box. Nothing you paste runs by itself.</p><p class="tty"><span class="sr">In your terminal: </span><span class="dim">$</span> <span class="said">ssh-keygen -t ed25519 -f ~/.ssh/atlas-deploy <span class="one">-C deploy@staging</span></span></p></li>
+        <li><h3>The agent carries on</h3><p>Your answers go back to the session that asked, whichever window that was.</p><p class="tty"><span class="sr">In the agent's terminal: </span><span class="dim">Waiting for the new key.</span><br><span class="said">It works. Going on with the release.</span></p></li>
       </ol>
       <div class="panel frame"><img src="img/app/steps-5.webp" data-plain="plain-1" width="760" height="1240" alt="An ask in Hook, Rotate the staging deploy key, with its four steps ticked and the Done button ready" loading="lazy"></div>
     </div>
@@ -345,7 +351,7 @@ main > * { overflow-x: clip; }
     </div>
     <div class="less">
       <div class="tried">
-        <button class="switch" type="button" role="switch" aria-checked="true" id="fish" hidden><span class="track"><img src="img/lake/carp.webp" width="132" height="80" alt=""></span>Fish on this page</button>
+        <button class="switch" type="button" role="switch" aria-checked="true" id="fish" hidden><span class="track" aria-hidden="true"><img src="img/lake/carp.webp" width="132" height="80" alt=""></span>Fish on this page</button>
         <div class="board frame"><img class="with" src="img/app/fish-1.webp" width="760" height="1240" alt="A finished ask with its fish and its price in coins" loading="lazy"><img class="without" src="img/app/plain-1.webp" width="760" height="1240" alt="The same ask with the fish and the coins hidden" loading="lazy"></div>
       </div>
       <div>

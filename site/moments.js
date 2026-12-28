@@ -29,7 +29,8 @@
       const words = n => n.nodeType === 3
         ? n.replaceWith(...n.textContent.split(/(?<=\s)/).map(w => Object.assign(make('span', 'word'), { textContent: w })))
         : [...n.childNodes].forEach(words);
-      words(p);
+      const whole = make('span', 'sr', p.textContent), drawn = make('span', ''); drawn.ariaHidden = 'true';      // whole sentences for screen readers
+      words(p); drawn.append(...p.childNodes); p.append(whole, drawn);
     }
     el.classList.add('live');
 
@@ -136,12 +137,13 @@
         fish.style.transform = `translate(${way(from[0], from[0] - 18 * size, to[0] + (to[0] > from[0] ? 75 * size : 0), to[0])}px,${way(from[1], top, top, to[1])}px) rotate(${(Math.sin(u * Math.PI / 2) * 180).toFixed(1)}deg)`;
       }
     }
+    const lost = () => !lake || lake.failed;
     // the man and the upper half of the panel are on the screen
     const here = () => {
       const r = panel.getBoundingClientRect(), head = innerWidth > 680 ? 130 : 230;
       return lake?.ready && lake.p > .55 && r.top < Math.max(innerHeight - r.height * .97, head + 40) && r.top > head - 60;
     };
-    return { measure, at, here, stage: lake?.el, get END() { return END; } };
+    return { measure, at, lost, here, stage: lake?.el, get END() { return END; } };
   }
 
   // 2. The steps, in pictures of the app: copied, pasted, ticked, done; and the agent carries on.
@@ -150,7 +152,8 @@
     const shots = [4, 3, 2, 1].map(n => { const i = new Image(760, 1240); i.dataset.src = last.src.replace('steps-5', `steps-${n}`); i.alt = ''; panel.append(i); return i; }).reverse();
     const slip = make('p', 'copied', paste.innerHTML), done = make('i', 'press'), copy = make('i', 'press copy');
     slip.ariaHidden = 'true'; el.append(slip); panel.append(done, copy); el.classList.add('live');
-    const letters = [...reply.textContent].map(c => Object.assign(make('span', ''), { textContent: c })); reply.replaceChildren(...letters);
+    const letters = [...reply.textContent].map(c => Object.assign(make('span', ''), { textContent: c })); const drawn = make('span', ''); drawn.ariaHidden = 'true'; drawn.append(...letters);
+    reply.replaceChildren(make('span', 'sr', reply.textContent), drawn);
     const COPY = 1.1, PASTE = 2.1, NEXT = [COPY + .06, 2.9, 3.9, 4.6], DONE = 5.3, SAY = 5.6, END = 6.8;
     let a = [0, 0], b = [0, 0];
     function measure() {
@@ -168,7 +171,8 @@
       letters.forEach((l, n) => { l.style.opacity = t >= SAY + n * .016 ? 1 : 0; });
     }
     const here = () => { const r = panel.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(r.height, innerHeight) * .75; };
-    return { measure, at, here, get END() { return END; } };
+    const lost = () => { const r = paste.parentElement.getBoundingClientRect(); return !here() && r.top > panel.getBoundingClientRect().bottom && r.bottom > 0 && r.top < innerHeight; };      // coming from below: the words are read first
+    return { measure, at, here, lost, get END() { return END; } };
   }
 
   // 6. An ask comes to one Mac, and the rings carry it to the others.
@@ -185,7 +189,7 @@
       if (water) water.act = t > 0 && t < END ? { foot, r: Math.max(0, t - DROP) / 3.2 * reach[2], live: t < END, hit: posts.map((p, n) => t - when(n)) } : null;
       notes.forEach((n, i) => { const u = clamp((t - when(i) + (i ? 0 : .3)) / .32), v = out(u); n.style.opacity = u ? 1 : 0; n.style.transform = `translate(-50%,${((1 - v) * (i ? 26 : -60)).toFixed(1)}px)`; });
     }
-    return { measure, at, stage: el, here: () => { const r = el.getBoundingClientRect(); return water?.ready && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > r.height * .85; }, get END() { return END; } };
+    return { measure, at, stage: el, here: () => { const r = el.getBoundingClientRect(); return water?.ready && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(r.height, innerHeight) * .85; }, lost: () => !water || water.failed, get END() { return END; } };
   }
 
   // 7. What changed in a command, looked at part by part. Quiet.
@@ -231,6 +235,7 @@
     if (m.done) return;
     const b = m.el.getBoundingClientRect(), seen = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0), room = Math.min(b.height, innerHeight);
     if (playing === m) { if (seen < room * .15) finish(m); }
+    else if (m.lost?.()) finish(m);                                       // it cannot play: show how it ends
     else if (m.here ? m.here() : seen > room * .7) start(m);
   }
   if (calm.matches) return;
@@ -246,6 +251,7 @@
   for (const e of ['scroll', 'hook-bank']) addEventListener(e, () => playing || all.forEach(look), { passive: true });
   if (off()) all.forEach(finish);
   addEventListener('hook-fish', () => off() && all.forEach(finish));
+  document.addEventListener('visibilitychange', () => document.hidden || playing || all.forEach(look));
   addEventListener('beforeprint', () => all.forEach(finish));
   calm.addEventListener('change', () => calm.matches && all.forEach(finish));
   // for the films: hold a moment and draw one point of it
