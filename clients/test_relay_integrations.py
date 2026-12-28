@@ -644,6 +644,39 @@ class StatusTest(Base):
         self.assertEqual(self.w.snapshot(self.w.link_root), bundle)
 
 
+class CodexToolsTest(Base):
+    table = [e for e in real_table() if e["id"] == "codex"]
+
+    def check_approvals(self, cli):
+        path = write(self.home / ".codex/config.toml", "# settings\n")
+        if cli:
+            self.w.add_cli("codex")
+        self.assertEqual(self.w.run("sync", "--no-asks")[0], 0)
+        tools = '[mcp_servers.relay.tools.relay_list]\napproval_mode = "approve"  # mine\n'
+        text = path.read_text()
+        if cli:  # Codex itself doesn't write the fake CLI's markers.
+            text = "".join(line for line in text.splitlines(True) if not line.startswith("# hook:")) + tools
+        else:
+            text = text.replace("# hook:end", tools + "# hook:end")
+        path.write_text(text + '[other]\nx = 1\n')
+        self.assertEqual(self.w.piece("codex", "mcp")["state"], "installed")
+        rc, out, err = self.w.run("reinstall", "--harness", "codex", "--piece", "mcp")
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn(tools, path.read_text())
+        self.assertEqual(self.w.piece("codex", "mcp")["state"], "installed")
+        self.assertEqual(self.w.run("remove", "--harness", "codex")[0], 0)
+        text = path.read_text()
+        self.assertNotIn("[mcp_servers.relay]", text)
+        self.assertIn("# [mcp_servers.relay.tools.relay_list]\n# approval_mode = \"approve\"  # mine\n", text)
+        self.assertTrue(text.endswith("[other]\nx = 1\n"))
+
+    def test_marked_table(self):
+        self.check_approvals(False)
+
+    def test_cli_table(self):
+        self.check_approvals(True)
+
+
 class PluginTest(unittest.TestCase):
     """The plugin path, with the real claude-code entry and a fake `claude`."""
 

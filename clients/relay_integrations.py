@@ -1605,6 +1605,13 @@ class Applier:
         backup = rec.get("backup")
         if kind == "force" and item.loc and item.fmt != "exists":
             backup = self._backup_file(item.path) or backup
+        if item.fmt == "toml" and item.record and item.keypath == ["mcp_servers", "relay"]:
+            alts = self.ctx.by_id[item.harness]["pieces"][item.piece]
+            alt = next(a for a in alts if a["method"] == "key" and a.get("key") == item.keypath)
+            new = ed.toml_cli_server(_read_text(item.path) or "", _render_value(alt["value"], item.ph))
+            if new is not None:
+                ed.atomic_write(item.path, new.encode("utf-8"))
+                return dict(rec, sha=self._confirm(item, "the table edit"))
         if kind in ("update", "replace", "force"):
             old = rec.get("remove") or item.payload["remove"]
             self.ctx.runner.run(old)                  # it may already be gone
@@ -1693,7 +1700,12 @@ class Applier:
                     path.unlink()
         elif m == "cli":
             argv = rec.get("remove")
-            if argv:
+            new = None
+            if item.fmt == "toml" and path and item.keypath == ["mcp_servers", "relay"]:
+                new = ed.toml_cli_server(_read_text(path) or "", None)
+            if new is not None:
+                ed.atomic_write(path, new.encode("utf-8"))
+            elif argv:
                 if not self.ctx.runner.which(argv[0]):
                     raise _Fail(f"needs `{argv[0]}` to remove it")
                 self._cmd(argv)
@@ -1717,7 +1729,7 @@ class Applier:
                                                restore=restore)
             return ed.json_delete(text, keypath, prune=rec.get("prune", 0), restore=restore)
         if fmt == "toml":
-            return ed.toml_remove_table(text, piece)
+            return ed.toml_disable_tools(ed.toml_remove_table(text, piece))
         if fmt == "yaml":
             return ed.yaml_remove_child(text, piece)
         return text
