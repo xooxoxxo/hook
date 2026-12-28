@@ -17,7 +17,7 @@ SRC = ROOT / "integration" / "src"
 TABLE = json.loads((ROOT / "integration" / "harnesses.json").read_text("utf-8"))
 DOCS = ROOT / "docs"
 TESTED = {"machine": "yes", "pending": "not yet", "docs-only": "from docs"}
-SESSION_START = ("{{replies:cursor}}", "{{replies:copilot}}", "{{replies:plain-session}}")
+SESSION_START = ("{{replies:cursor}}", "{{replies:copilot}}", "{{replies:plain-session}}", "{{replies:antigravity}}")
 
 
 def read(path: Path) -> str:

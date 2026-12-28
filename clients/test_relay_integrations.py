@@ -11,6 +11,7 @@ import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "fixtures"))
 
@@ -642,6 +643,110 @@ class StatusTest(Base):
         bundle = self.w.snapshot(self.w.link_root)
         self.sync()
         self.assertEqual(self.w.snapshot(self.w.link_root), bundle)
+
+
+class CodexToolsTest(Base):
+    table = [e for e in real_table() if e["id"] == "codex"]
+
+    def check_approvals(self, cli):
+        path = write(self.home / ".codex/config.toml", "# settings\n")
+        if cli:
+            self.w.add_cli("codex")
+        self.assertEqual(self.w.run("sync", "--no-asks")[0], 0)
+        tools = '[mcp_servers.relay.tools.relay_list]\napproval_mode = "approve"  # mine\n'
+        text = path.read_text()
+        if cli:  # Codex itself doesn't write the fake CLI's markers.
+            text = "".join(line for line in text.splitlines(True) if not line.startswith("# hook:")) + tools
+        else:
+            text = text.replace("# hook:end", tools + "# hook:end")
+        path.write_text(text + '[other]\nx = 1\n')
+        self.assertEqual(self.w.piece("codex", "mcp")["state"], "installed")
+        rc, out, err = self.w.run("reinstall", "--harness", "codex", "--piece", "mcp")
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn(tools, path.read_text())
+        self.assertEqual(self.w.piece("codex", "mcp")["state"], "installed")
+        self.assertEqual(self.w.run("remove", "--harness", "codex")[0], 0)
+        text = path.read_text()
+        self.assertNotIn("[mcp_servers.relay]", text)
+        self.assertIn("# [mcp_servers.relay.tools.relay_list]\n# approval_mode = \"approve\"  # mine\n", text)
+        self.assertTrue(text.endswith("[other]\nx = 1\n"))
+
+    def test_marked_table(self):
+        self.check_approvals(False)
+
+    def test_cli_table(self):
+        self.check_approvals(True)
+
+
+class AntigravityTest(Base):
+    table = [e for e in real_table() if e["id"] == "antigravity"]
+
+    def setUp(self):
+        super().setUp()
+        self.w.add_cli("agy")
+        self.installed = {"name": "hook", "enabled": True, "version": "9.9.9",
+                          "skills": ["instructables"], "mcpServers": ["relay"],
+                          "rules": ["hook.md"], "hooks": ["hook"]}
+        self.w.agy_listing([self.installed])
+        self.assertEqual(self.w.run("sync")[0], 0)
+        self.w.clear_calls()
+
+    def test_status_checks_the_enabled_plugin_and_each_component(self):
+        self.assertEqual(self.w.harness("antigravity")["state"], "installed")
+        self.assertEqual(self.w.calls()[0]["argv"], ["plugin", "list", "--json"])
+        self.assertEqual(self.w.calls()[1]["argv"][:2], ["plugin", "validate"])
+        for key, piece in (("skills", "skill"), ("rules", "instructions"), ("hooks", "replies"),
+                           ("mcpServers", "mcp")):
+            with self.subTest(key):
+                self.w.agy_listing([dict(self.installed, name="migrated-settings"), dict(self.installed, **{key: []})])
+                h = self.w.status("--smoke")["harnesses"][0]
+                self.assertFalse(h["smoke"]["ok"])
+                self.assertEqual([p["piece"] for p in h["pieces"] if p["state"] != "installed"], [piece])
+
+    def test_invalid_rule_even_when_listed(self):
+        self.w.agy_listing([self.installed], valid=False)
+        self.assertNotEqual(self.w.piece("antigravity", "instructions")["state"], "installed")
+
+    def test_missing_or_disabled_plugin_is_blocked(self):
+        for rows in ([], [dict(self.installed, enabled=False)], [{"name": "hookish"}]):
+            with self.subTest(rows=rows):
+                self.w.agy_listing(rows)
+                self.assertEqual(self.w.harness("antigravity")["state"], "blocked")
+
+    def test_unavailable_checks_keep_file_status_with_a_note(self):
+        found = (0, json.dumps([self.installed]), "")
+        for command in ("list", "validate"):
+            for rc in (124, 126, 127, 0):  # timeout, launch failure, missing CLI, unreadable JSON
+                results = [found] if command == "validate" else []
+                results.append((rc, SECRET, SECRET))
+                with self.subTest(command=command, rc=rc), mock.patch.object(ri.Runner, "run", side_effect=results):
+                    h = self.w.status("--smoke")["harnesses"][0]
+                    self.assertFalse(h["smoke"]["ok"])
+                    self.assertNotIn(SECRET, json.dumps(h))
+                    self.assertEqual(h["state"], "installed")
+                    for piece in h["pieces"]:
+                        self.assertEqual(piece["state"], "installed")
+                        self.assertIn("could not check", piece["note"])
+        self.w.drop_cli("agy")
+        self.assertEqual(self.w.harness("antigravity")["state"], "installed")
+
+    def test_validation_failure_blocks_but_timeout_keeps_a_real_list_result(self):
+        found = (0, json.dumps([self.installed]), "")
+        counts = {"rules": 1, "skills": 1, "mcpServers": 1, "hooks": 1}
+        failed = (1, json.dumps({"components": counts}), "")
+        with mock.patch.object(ri.Runner, "run", side_effect=[found, failed]):
+            self.assertEqual(self.w.harness("antigravity")["state"], "blocked")
+        missing = (0, json.dumps([dict(self.installed, hooks=[])]), "")
+        with mock.patch.object(ri.Runner, "run", side_effect=[missing, (124, "", "")]):
+            h = self.w.harness("antigravity")
+            self.assertEqual([p["piece"] for p in h["pieces"] if p["state"] == "blocked"], ["replies"])
+
+    def test_sync_replaces_an_old_plugin_without_uninstalling(self):
+        self.w.build("9.9.10")
+        self.assertEqual(self.w.run("sync")[0], 0)
+        self.assertEqual([c["argv"][:2] for c in self.w.calls()], [["plugin", "install"]])
+        self.w.agy_listing([dict(self.installed, version="9.9.10")])
+        self.assertEqual(self.w.harness("antigravity")["state"], "installed")
 
 
 class PluginTest(unittest.TestCase):

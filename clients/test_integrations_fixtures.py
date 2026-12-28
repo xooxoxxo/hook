@@ -75,6 +75,8 @@ class Cycle:
         self.w.rules_from_table()
         if with_cli:
             self.w.add_cli(*clis(self.entry))
+            if hid == "antigravity":
+                self.w.agy_listing()
         shutil.rmtree(self.w.home)
         shutil.copytree(self.before, self.w.home, symlinks=True)
         self.link_root_setup()

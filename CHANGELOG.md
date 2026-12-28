@@ -17,6 +17,10 @@ and versions follow Semantic Versioning.
 
 ### Fixed
 
+- **Antigravity CLI now loads Hook's tools, rule and replies hook.** The next sync repairs the plugin. The posting guide fits in the skill, and Settings › Agents checks the installed plugin with Antigravity.
+- **Codex keeps your tool approvals when Hook updates.** Choosing Always allow no longer makes Hook report a broken `config.toml`. When you remove Hook, it leaves those approvals as comments so Codex can start without the server.
+- **Claude Code's plugin passes strict validation.** Hook now supplies the marketplace description and plugin author.
+
 - **Weather warnings that have no region code now show**, such as coastal warnings for France. Hook finds them by the name of your region, or by their drawn area when it touches the square of about 10 km around your place. If you choose another place in the same region, Hook fetches the warnings again at once.
 
 <!-- hook:pond=^1.1.0 -->
