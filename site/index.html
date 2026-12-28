@@ -201,7 +201,7 @@ main > * { overflow-x: clip; }
 .pond li + li { left: 51%; bottom: calc(10px * var(--s)); } .pond li + li + li { left: 84%; bottom: calc(34px * var(--s)); }
 .pond li img { width: calc(23px * var(--s)); height: calc(114px * var(--s)); image-rendering: pixelated; }
 .pond b { position: absolute; top: calc(27px * var(--s)); padding: 5px 10px 6px; background: var(--paper); border: 3px solid var(--ink); color: var(--ink); font: 400 22px/1 var(--pixel); white-space: nowrap; }
-.note-slip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: 196px; padding: 9px 12px; background: #f9a857; border: 3px solid var(--ink); color: var(--ink); font: 400 22px/24px var(--pixel); text-align: center; }
+.note-slip { position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 9px); transform: translateX(-50%); width: 196px; padding: 9px 12px; background: #f9a857; border: 3px solid var(--ink); color: var(--ink); font: 400 22px/24px var(--pixel); text-align: center; }
 
 /* Moment 7. */
 .trust { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--gap); align-items: center; }
