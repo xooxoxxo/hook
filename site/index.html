@@ -167,8 +167,9 @@ main > * { overflow-x: clip; }
 .start { margin-top: 96px; }
 .panel { position: relative; } .panel img { width: 100%; }
 .live .panel img:not([class]) + img:not([class]), .live .with ~ img:not([class]) { position: absolute; inset: 0; }
-.press { position: absolute; left: 66.3%; top: 92.4%; width: 28.4%; height: 4.9%; background: rgba(20, 8, 20, .35); opacity: 0; }
-.press.copy { left: 87.6%; top: 57.3%; width: 6.2%; height: 3.6%; background: rgba(255, 226, 180, .4); }
+.press { position: absolute; left: 66.3%; top: 91.8%; width: 28.4%; height: 5.3%; background: rgba(20, 8, 20, .35); opacity: 0; }
+.catch .press { top: 90.1%; height: 6.4%; }
+.press.copy { left: 84.3%; top: 73.2%; width: 6.2%; height: 3.9%; background: rgba(255, 226, 180, .4); }
 
 /* Moment 2. The steps in words on the left, the same steps in the app on the right. */
 .do { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--gap); align-items: center; margin-top: 40px; }
@@ -312,7 +313,7 @@ main > * { overflow-x: clip; }
       </div>
       <div class="side">
         <h3>In Hook</h3>
-        <div class="slot frame"><img src="img/app/ask-new.webp" data-plain="ask-plain" width="760" height="1030" alt="The same request as an ask, Rotate the staging deploy key: four steps, the first one open"></div>
+        <div class="slot frame"><img src="img/app/ask-new.webp" data-plain="ask-plain" width="760" height="1128" alt="The same request as an ask, Rotate the staging deploy key: four steps, the first one open"></div>
       </div>
       <p>An example. In the terminal the request scrolled away while the agent got on with the changelog. In Hook it stays until you deal with it.</p>
     </div>
@@ -324,11 +325,11 @@ main > * { overflow-x: clip; }
         <li><h3>You do the steps</h3><p>Copy the command, open the link, tick the box. Nothing you paste runs by itself.</p><p class="tty"><span class="sr">In your terminal: </span><span class="dim">$</span> <span class="said">ssh-keygen -t ed25519 -f ~/.ssh/atlas-deploy <span class="one">-C deploy@staging</span></span></p></li>
         <li><h3>The agent carries on</h3><p>Your answers go back to the session that asked, whichever window that was.</p><p class="tty"><span class="sr">In the agent's terminal: </span><span class="dim">Waiting for the new key.</span><br><span class="said">It works. Going on with the release.</span></p></li>
       </ol>
-      <div class="panel frame"><img src="img/app/steps-5.webp" data-plain="plain-1" width="760" height="1240" alt="An ask in Hook, Rotate the staging deploy key, with its four steps ticked and the Done button ready" loading="lazy"></div>
+      <div class="panel frame"><img src="img/app/steps-5.webp" data-plain="steps-plain" width="760" height="1140" alt="An ask in Hook, Rotate the staging deploy key, with its four steps ticked and the Done button ready" loading="lazy"></div>
     </div>
     <div class="replies">
       <figure>
-        <img class="frame" src="img/app/ask-question.webp" width="760" height="804" alt="A step that asks where the printer should stand, with three choices and a Mark button" loading="lazy">
+        <img class="frame" src="img/app/ask-question.webp" width="760" height="876" alt="A step that asks where the printer should stand, with three choices and a Mark button" loading="lazy">
         <figcaption><h3>Some steps are just a question</h3><p>Pick an answer and mark it. Send takes all your answers along.</p></figcaption>
       </figure>
       <figure>
@@ -348,12 +349,12 @@ main > * { overflow-x: clip; }
         <p>An old man fishes above your list. He is calm. Somebody around here has to&nbsp;be.</p>
         <p>Finish an ask and he lands a fish, a bigger one for more work. Sell it at the market and buy a bigger bucket, for more fish. Nobody said it was a sensible economy.</p>
       </div>
-      <div class="panel frame"><img src="img/app/fish-6.webp" class="with" width="760" height="1240" alt="A finished ask in Hook: stamped Caught, with a fish in the bucket and the old man's thumb up"><img class="without" src="img/app/plain-1.webp" width="760" height="1240" alt="The same finished ask with the fish and the coins hidden" loading="lazy"></div>
+      <div class="panel frame"><img src="img/app/fish-6.webp" class="with" width="760" height="952" alt="A finished ask in Hook: stamped Caught, with a fish in the bucket and the old man's thumb up"><img class="without" src="img/app/plain-1.webp" width="760" height="952" alt="The same finished ask with the fish and the coins hidden" loading="lazy"></div>
     </div>
     <div class="less">
       <div class="tried">
         <button class="switch" type="button" role="switch" aria-checked="true" id="fish" hidden><span class="track" aria-hidden="true"><img src="img/lake/carp.webp" width="132" height="80" alt=""></span>Fish on this page</button>
-        <div class="board frame"><img class="with" src="img/app/fish-1.webp" width="760" height="1240" alt="A finished ask with its fish and its price in coins" loading="lazy"><img class="without" src="img/app/plain-1.webp" width="760" height="1240" alt="The same ask with the fish and the coins hidden" loading="lazy"></div>
+        <div class="board frame"><img class="with" src="img/app/fish-1.webp" width="760" height="952" alt="A finished ask with its fish and its price in coins" loading="lazy"><img class="without" src="img/app/plain-1.webp" width="760" height="952" alt="The same ask with the fish and the coins hidden" loading="lazy"></div>
       </div>
       <div>
         <h2>Allergic to fish?</h2>

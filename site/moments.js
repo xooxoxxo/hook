@@ -115,7 +115,7 @@
   // 4. Done: a bite, the reel, the fish out of the water, and from his hand into the bucket in Hook.
   function caught(el) {
     const panel = el.querySelector('.panel'), last = panel.querySelector('img'), lake = window.banks?.all.find(b => b.el.dataset.bank === 'pier');
-    const picture = n => { const i = new Image(760, 1240); i.dataset.src = last.src.replace('fish-6', `fish-${n}`); i.alt = ''; panel.append(i); return i; };
+    const tall = +last.getAttribute('height'), picture = n => { const i = new Image(760, tall); i.dataset.src = last.src.replace('fish-6', `fish-${n}`); i.alt = ''; panel.append(i); return i; };
     const [splash, away, ready] = [5, 2, 1].map(picture), done = make('i', 'press'), fish = make('canvas', 'flying');
     fish.ariaHidden = 'true'; panel.append(done); el.append(fish); el.classList.add('live');
     const PRESS = .4, FLY = 4.15, IN = 4.85, END = 7.1;
@@ -124,7 +124,7 @@
       if (!lake?.ready) return;
       const b = el.getBoundingClientRect(), p = panel.getBoundingClientRect(), k = p.width / 760;
       size = lake.scale; fish.width = 34; fish.height = 57; fish.style.width = `${34 * size}px`;
-      lake.fish(fish); const h = lake.hand(); from = [h[0] - b.left, h[1] - b.top]; to = [p.left - b.left + 79 * k, p.top - b.top + 1118 * k];
+      lake.fish(fish); const h = lake.hand(); from = [h[0] - b.left, h[1] - b.top]; to = [p.left - b.left + 79 * k, p.top - b.top + (tall - 122) * k];
     }
     function at(t) {
       if (lake) lake.act = t > 0 && t < END - .05 ? t : null;
@@ -149,7 +149,7 @@
   // 2. The steps, in pictures of the app: copied, pasted, ticked, done; and the agent carries on.
   function steps(el) {
     const panel = el.querySelector('.panel'), last = panel.querySelector('img'), list = [...el.querySelectorAll('.steps > li')], [paste, reply] = el.querySelectorAll('.said');
-    const shots = [4, 3, 2, 1].map(n => { const i = new Image(760, 1240); i.dataset.src = last.src.replace('steps-5', `steps-${n}`); i.alt = ''; panel.append(i); return i; }).reverse();
+    const shots = [4, 3, 2, 1].map(n => { const i = new Image(760, last.getAttribute('height')); i.dataset.src = last.src.replace('steps-5', `steps-${n}`); i.alt = ''; panel.append(i); return i; }).reverse();
     const slip = make('p', 'copied', paste.innerHTML), done = make('i', 'press'), copy = make('i', 'press copy');
     slip.ariaHidden = 'true'; el.append(slip); panel.append(done, copy); el.classList.add('live');
     const letters = [...reply.textContent].map(c => Object.assign(make('span', ''), { textContent: c })); const drawn = make('span', ''); drawn.ariaHidden = 'true'; drawn.append(...letters);
@@ -158,7 +158,7 @@
     let a = [0, 0], b = [0, 0];
     function measure() {
       const o = el.getBoundingClientRect(), p = panel.getBoundingClientRect(), q = paste.getBoundingClientRect(), k = p.width / 760;
-      slip.style.width = `${q.width}px`; a = [p.left - o.left + 16 * k, p.top - o.top + 690 * k]; b = [q.left - o.left, q.top - o.top];
+      slip.style.width = `${q.width}px`; a = [p.left - o.left + 46 * k, p.top - o.top + 808 * k]; b = [q.left - o.left, q.top - o.top];
     }
     function at(t) {
       shots.forEach((i, n) => { i.style.opacity = 1 - clamp((t - NEXT[n]) / .06); });
