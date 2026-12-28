@@ -116,7 +116,7 @@
     const [splash, away, ready] = [5, 2, 1].map(picture), done = make('i', 'press'), fish = make('canvas', 'flying');
     fish.ariaHidden = 'true'; panel.append(done); el.append(fish); el.classList.add('live');
     const PRESS = .4, FLY = 4.15, IN = 4.85, END = 7.1;
-    let from = [0, 0], to = [0, 0], size = 2;
+    let from = [0, 0], to = [0, 0], size = 2, flies = false;
     function measure() {
       if (!lake?.ready) return;
       const b = el.getBoundingClientRect(), p = panel.getBoundingClientRect(), k = p.width / 760;
@@ -128,6 +128,7 @@
       ready.style.opacity = t < PRESS + .12 ? 1 : 0; away.style.opacity = t < IN ? 1 : 0; splash.style.opacity = t < IN + .35 ? 1 : 0;
       done.style.opacity = t > PRESS && t < PRESS + .12 ? 1 : 0;
       const u = clamp((t - FLY) / (IN - FLY)), w = 1 - u;
+      if (u > 0 && !flies) measure(); flies = u > 0;                                       // the camera may have gone on since the start: where is his hand now?
       fish.style.visibility = u > 0 && u < 1 ? 'visible' : 'hidden';
       if (u > 0 && u < 1) {
         const top = from[1] - 150 * size, way = (a, b, c, d) => (w * w * w * a + 3 * w * w * u * b + 3 * w * u * u * c + u * u * u * d).toFixed(1);      // over his hat, not past his face
@@ -138,7 +139,7 @@
     // the man and the upper half of the panel are on the screen
     const here = () => {
       const r = panel.getBoundingClientRect(), head = innerWidth > 680 ? 130 : 230;
-      return lake?.ready && lake.p > .55 && r.top < Math.max(innerHeight - r.height * .97, head + 40) && r.top > head - 60;
+      return lake?.ready && lake.p > .44 && r.top < Math.max(innerHeight - r.height * .97, head + 40) && r.top > head - 60;
     };
     return { measure, at, lost, here, stage: lake?.el, get END() { return END; } };
   }

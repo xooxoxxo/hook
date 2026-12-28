@@ -80,7 +80,7 @@
     // for the catch: how large one pixel is, his fish on its own, and where on the screen his hand is
     Object.defineProperty(me, 'scale', { get: () => s });
     me.fish = c => { const p = POSE['landed-carp']; c.getContext('2d').drawImage(art[place.to].man, p[0], p[1], p[2], p[3], 0, 0, p[2], p[3]); };
-    me.hand = () => { const r = canvas.getBoundingClientRect(), p = POSE.land; return [r.left + (STAND[0] - p[4] + p[6] - me.cam[1]) * s, r.top + (top + STAND[1] - p[5] + p[7]) * s]; };
+    me.hand = () => { const r = canvas.getBoundingClientRect(), p = POSE.land; return [r.left + (STAND[0] - p[4] + p[6] - (me.now ?? me.cam[1])) * s, r.top + (top + STAND[1] - p[5] + p[7]) * s]; };
 
     // ---- one light
     function scene(k, L, night, cam, t) {
@@ -173,7 +173,7 @@
 
     // ---- one frame
     me.draw = t => {
-      const [A, B] = lights.map(n => art[n]), light = soft(.3, .62, me.p), cam = Math.round(mix(...me.cam, soft(.12, .72, me.p)));
+      const [A, B] = lights.map(n => art[n]), light = soft(.3, .62, me.p), cam = me.now = Math.round(mix(...me.cam, soft(.12, .72, me.p)));
       for (const n of lights) { art[n].name = n; art[n].roadAt = LIGHT[n].road; }
       if (light < 1 && A !== B) scene(g, A, lights[0] === 'night', cam, t);
       if (light > 0 || A === B) {
