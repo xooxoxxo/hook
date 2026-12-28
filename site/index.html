@@ -77,8 +77,8 @@ img { max-width: 100%; height: auto; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 400 40.5px/1 var(--pixel); text-decoration: none; }
 .brand img { border-radius: 9px; }
 .top nav { display: flex; flex-wrap: wrap; gap: 0 22px; font-size: 16px; font-weight: 550; } .top nav a { text-decoration: none; padding-block: 8px; }
-/* Headline, text and buttons stand in the middle of the lake, between the bar and his hat; the bar keeps to their left edge */
-.air { position: relative; z-index: 1; display: grid; grid-template: auto 1fr / max-content; justify-content: center; align-items: center; min-height: calc(100svh - (232px - var(--sink) * 1px) * var(--s)); padding-right: var(--side); }
+/* Headline, text and buttons stand between the bar and his hat. Their left edge, and the bar's, is that of every text below (.wrap) */
+.air { position: relative; z-index: 1; display: grid; grid-template: auto 1fr / max-content; justify-content: start; align-items: center; min-height: calc(100svh - (232px - var(--sink) * 1px) * var(--s)); padding: 0 var(--side) 0 max(var(--gutter), (100% - 1280px) / 2 + var(--gutter)); }
 .air .top { width: 0; min-width: 100%; }
 .pitch { display: grid; grid-template-columns: max-content; gap: 22px; }
 .pitch > :not(h1) { width: 0; min-width: 100%; }
@@ -95,12 +95,15 @@ img { max-width: 100%; height: auto; }
 .coming.here.at-once .dock { transition: none; }
 
 
-.lake { background: linear-gradient(var(--lake-deep), #1f5863); padding-block: 92px 104px; }
-.lake p { color: #e8f4f4; }
+.lake { background: linear-gradient(var(--lake-deep), #24606b 130px, #1f5863); padding-block: 92px 104px; }
+.lake p { color: #fff; }
 kbd { color: var(--ink); font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; border-radius: 4px; }
 .frame { box-shadow: 0 0 0 3px var(--ink), 0 14px 34px rgba(8, 12, 26, .35); }
 
 @media (min-width: 1081px) and (max-height: 799px) { .stage { --sink: 58; } .pitch { gap: 18px; } }
+/* Lower still: the words end above his rod, also when a bite bends it */
+@media (min-width: 1081px) and (max-height: 750px) { .valley { --bar: 72px; } .pitch { grid-template-columns: min(620px, 100vw - var(--panel) - 2 * var(--gutter)); } .pitch h1 { font-size: 67.5px; } }
+@media (min-width: 1081px) and (max-height: 699px) { .pitch .alt { display: none; } }
 .replies { display: grid; grid-template-columns: minmax(210px, 1fr) repeat(2, minmax(0, 400px)); grid-template-rows: auto 1fr; gap: 34px clamp(28px, 3vw, 40px); align-items: start; margin-top: 68px; }
 .replies figure { display: contents; }
 .replies figcaption { grid-column: 1; display: grid; gap: 8px; }
@@ -218,6 +221,7 @@ main > * { overflow-x: clip; }
 .without, [data-fish="off"] .with, [data-fish="off"] .with ~ img:not(.without), [data-fish="off"] .flying { display: none; } [data-fish="off"] .without { display: block; }
 
 /* Moment 6. The posts stand in the page, the water and its rings are drawn. */
+.dark { background: var(--night-deep); }
 .dark .under { background: linear-gradient(var(--night), var(--night)); padding-block: 64px 24px; }
 .deep { background: linear-gradient(var(--night-deep), var(--night-deep)); padding-block: 64px 40px; }
 .pond ol { list-style: none; position: absolute; z-index: 1; inset: 0; max-width: 1280px; margin-inline: auto; }
@@ -245,12 +249,18 @@ main > * { overflow-x: clip; }
 .sign h2 { font-size: 40.5px; padding: 14px 20px 13px; }
 .planks { display: grid; gap: 14px; padding: 32px 20px 20px; background: url(img/app/beam.webp) 0 0 / 100% 16px no-repeat, linear-gradient(rgba(38, 12, 4, .3), rgba(38, 12, 4, .3)), url(img/app/wood.webp) 0 0 / 100% auto; border-top: 3px solid var(--ink); }
 .planks .btn { justify-content: center; }
-.planks p { font-size: 16px; line-height: 1.4; }
+.planks p, #agents { font: 400 27px/30px var(--pixel); text-wrap: balance; } .sign p a { text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .sign .cmd { grid-template-columns: minmax(0, 1fr) auto; } .sign .cmd pre { padding: 10px 12px; font-size: 12px; line-height: 1.5; } .sign .cmd button { min-width: 88px; padding: 0 10px; }
-#agents { padding: 21px 20px 12px; font-size: 16px; line-height: 1.4; background: url(img/app/beam.webp) 0 0 / 100% 12px no-repeat, url(img/app/dark.webp) 0 0 / 156px auto; border-top: 3px solid var(--ink); }
+#agents { padding: 23px 20px 13px; background: url(img/app/beam.webp) 0 0 / 100% 12px no-repeat, url(img/app/dark.webp) 0 0 / 156px auto; border-top: 3px solid var(--ink); }
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; min-height: 52px; padding: 0 var(--edge); background: #39406b; color: #e4e6f5; font-size: 15px; }
 footer a { padding-block: 8px; } footer .brand { font-size: 27px; gap: 8px; text-decoration: none; } footer .brand img { border-radius: 6px; } footer p { margin-left: auto; max-width: none; }
 
+/* A low window: the sign stands deeper in the grass and closer together, so that its headline stays in the picture */
+@media (min-width: 681px) and (max-height: 830px) {
+  .home { height: max(100svh - var(--strip), 660px); }
+  .sign { bottom: calc((105px - var(--sink) * 1px) * var(--s)); } .sign::before, .sign::after { bottom: calc(-6px * var(--s)); }
+  .sign h2 { padding-block: 11px 10px; } .planks { gap: 10px; padding-block: 26px 14px; } #agents { padding-block: 20px 10px; }
+}
 @media (max-width: 1080px) { .catch .panel { margin-top: -250px; } }
 @media (min-width: 681px) and (max-width: 900px) { .away { grid-template-columns: repeat(2, minmax(0, 1fr)); } .away > div:last-child { grid-column: 1 / -1; } }
 @media (max-width: 680px) {
@@ -268,7 +278,7 @@ footer a { padding-block: 8px; } footer .brand { font-size: 27px; gap: 8px; text
 @media (max-width: 680px) and (min-resolution: 2.5dppx) { .bank { --s: 1.3333; } }
 @media (min-width: 2560px) { .bank { --s: 3; } }
 @media (min-width: 2560px) and (max-height: 1080px) { .home { --s: 2; } }
-@media (min-width: 2560px) and (min-height: 1081px) { .sign { width: 560px; } .sign h2 { font-size: 54px; } .planks p, #agents { font-size: 20px; } .planks { gap: 18px; } .sign .cmd pre { font-size: 15px; } }
+@media (min-width: 2560px) and (min-height: 1081px) { .sign { width: 560px; } .sign h2 { font-size: 54px; } .planks { gap: 18px; } .sign .cmd pre { font-size: 15px; } }
 .home::before { content: ""; position: absolute; left: var(--him); }
 
 @media (max-width: 1279px) { h1 { font-size: 54px; } .pitch h1 { font-size: 67.5px; } }
@@ -487,9 +497,9 @@ footer a { padding-block: 8px; } footer .brand { font-size: 27px; gap: 8px; text
       <a class="btn go" href="https://github.com/xooxoxxo/hook/releases/latest">Download for Mac</a>
       <p>Or in Terminal, for old times' sake:</p>
       <div class="cmd"><pre id="cmd">curl -fsSL https://raw.<wbr>githubusercontent.com/<wbr>xooxoxxo/hook/<wbr>main/scripts/get.sh | bash</pre><button type="button" data-copy="cmd" aria-live="polite" hidden>Copy</button></div>
-      <p>Public beta. Needs <a href="docs/install.html">macOS 14 and Python&nbsp;3.9</a> or later.</p>
+      <p>Public beta. Needs <a href="docs/install.html">macOS&nbsp;14 and Python&nbsp;3.9</a> or later.</p>
     </div>
-    <p id="agents">Knows <a href="docs/agents.html">eighteen agents</a>, Claude Code and Codex best.</p>
+    <p id="agents">Supports Claude Code, Codex, Antigravity <a href="docs/agents.html">and more</a></p>
   </div>
 </section>
 </main>
@@ -497,7 +507,7 @@ footer a { padding-block: 8px; } footer .brand { font-size: 27px; gap: 8px; text
 <footer>
   <a class="brand" href="#top"><img src="img/brand/hook-tile-128.png" width="28" height="28" alt="">Hook</a>
   <a href="guide.html">Guide</a><a href="docs/index.html">Docs</a><a href="docs/privacy.html">Privacy</a><a href="https://github.com/xooxoxxo/hook">GitHub</a><a href="https://github.com/xooxoxxo/hook/issues">Report a bug</a>
-  <p>Hook <span data-hook-version>0.22.0</span>, formerly Relay. MIT, but not the app and its art.</p>
+  <p>Hook <span data-hook-version>0.22.0</span> · <a href="https://github.com/xooxoxxo/hook#license">License</a></p>
 </footer>
 </body>
 </html>
