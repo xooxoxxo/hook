@@ -17,120 +17,118 @@
   };
   const make = (tag, name, html = '') => Object.assign(document.createElement(tag), { className: name, innerHTML: html });
 
-  // 1. The request scrolls out of the terminal; a line comes down and brings it to Hook.
+  // 1. The agent asks for something in the middle of its work, and works on. The visitor looks for it: by hand, or with
+  // "Where?". Then the words leave the terminal, Hook comes in from the left edge, and they are an item in its queue.
+  // The terminal's text is a moment; what the visitor does with it comes after that and waits for him or her.
   function asked(el) {
-    const term = el.querySelector('.term'), lines = el.querySelector('.lines'), slot = el.querySelector('.slot'), ask = slot.querySelector('img');
-    const request = el.querySelector('.request'), mark = request.querySelector('mark');
-    const tackle = make('div', 'tackle', '<i></i><div><img src="img/lake/hook.webp" width="43" height="72" alt=""></div>');
-    const slip = make('p', 'slip', `<mark class="lit">${mark.innerHTML}</mark>`), caret = make('i', 'caret'), [cord, rig] = tackle.children;
-    tackle.ariaHidden = slip.ariaHidden = caret.ariaHidden = 'true';
-    rig.prepend(slip); el.append(tackle); lines.append(caret);
-    for (const p of lines.querySelectorAll('p:not(.tool)')) {
-      const words = n => n.nodeType === 3
-        ? n.replaceWith(...n.textContent.split(/(?<=\s)/).map(w => Object.assign(make('span', 'word'), { textContent: w })))
-        : [...n.childNodes].forEach(words);
-      const whole = make('span', 'sr', p.textContent), drawn = make('span', ''); drawn.ariaHidden = 'true';      // whole sentences for screen readers
-      words(p); drawn.append(...p.childNodes); p.append(whole, drawn);
-    }
+    const term = el.querySelector('.term'), roll = el.querySelector('.roll'), lines = el.querySelector('.lines'), request = el.querySelector('.request'), mark = request.querySelector('mark');
+    const tuck = el.querySelector('.tuck'), item = tuck.querySelector('.item'), project = tuck.querySelector('.project'), told = el.querySelector('.tell'), words = mark.textContent;
+    const req = make('button', 'req'), state = make('span', 'state'), find = make('div', 'find', '<p role="status"></p><button type="button" class="btn go">Where?</button>');
+    const none = make('p', 'none', 'Nothing waiting'), shut = make('button', 'shut'), slip = make('p', 'slip', `<mark>${mark.innerHTML}</mark>`), [says, press] = find.children;
+    req.type = shut.type = 'button'; shut.ariaLabel = 'Put Hook away'; state.ariaHidden = slip.ariaHidden = none.ariaHidden = 'true';
+    mark.replaceWith(req); req.append(mark); term.querySelector('h3').append(state); term.after(find); tuck.append(none, shut); el.append(slip);
+
+    // each line: when it comes, and the words it says one after the other. Screen readers get whole sentences
+    const say = e => {
+      const text = e.textContent, drawn = make('span', ''), all = text.split(/(?<=\s)/).map(w => Object.assign(make('span', 'word'), { textContent: w }));
+      drawn.ariaHidden = 'true'; drawn.append(...all); e.replaceChildren(make('span', 'sr', text), drawn); return all;
+    };
+    const lead = make('span', ''); lead.append(request.firstChild); request.prepend(lead);
+    const PACE = { you: [.1, .05], think: [.24, .022], run: [.15, .03], out: [.06], edit: [.14], cut: [.06], add: [.06], say: [.3, .045] };
+    let t = .45;
+    const rows = [...lines.children].map(e => {
+      const [gap, each] = PACE[e.classList[0]], said = !each ? [] : e === request ? [...say(lead), ...say(mark)] : say(e), from = t + gap; t = from + said.length * (each || 0) + (e === request ? .7 : 0);
+      return { e, said, from, long: said.length * (each || 0) };
+    });
+    const LONG = 7.4, k = (LONG - .95) / (t - .45); for (const r of rows) { r.from = .45 + (r.from - .45) * k; r.long *= k; }      // all of it in about seven seconds, however many lines there are
+    const END = LONG; let shown = -2, mine = false, set = 0, step = 'ask', at0 = 0, moving = 0, ahead = 0;
     el.classList.add('live');
 
-    // what the terminal says, and when
-    const items = [...lines.querySelectorAll('.row, p:not(.tool)')].map(e => ({ e, words: [...e.querySelectorAll('.word')] }));
-    const last = items.length - 1;
-    let t = 0;
-    items.forEach((item, i) => {
-      const said = item.words.length;
-      if (i > 3) t += item.e === request ? .3 : i === 5 ? .6 : i === last ? 0 : said ? .2 : [.12, .08, .15, .07, .1][i % 5];
-      item.at = item.first = i < 4 ? -1 : t; item.long = item.e === request ? .9 : said * .009;
-      t += i < 4 ? 0 : item.long;
-    });
-    const talked = t;
-    let H, x, y, angle, unfold, END, GRAB, LAND;
-
-    function measure() {
-      const at = r => { const b = el.getBoundingClientRect(), c = r.getBoundingClientRect(); return { x: c.left - b.left, y: c.top - b.top, w: c.width, h: c.height }; };
-      const T = at(term), S = at(slot), view = term.clientHeight - 2 * lines.offsetTop;
-      const box = lines.getBoundingClientRect().top;
-      const left = lines.getBoundingClientRect().left, end = n => { const r = document.createRange(); r.selectNodeContents(n); const b = [...r.getClientRects()].pop(); return [b.right - left + 5, b.top - box]; };
-      items.forEach(i => { i.low = i.e.getBoundingClientRect().bottom - box; i.ends = (i.words.length ? i.words : [i.e]).map(end); i.up = Math.max(0, Math.round(i.low - view)); });
-      items.forEach(i => { i.at = i.first; });
-      const gone = items.find(i => i.up > items[4].low + lines.offsetTop + 4) || items[last - 1];
-      GRAB = Math.max(2.8, gone.at) + .3;                         // the hook is down, and the request is out of sight
-      LAND = GRAB + 2; END = LAND + 1.2;
-      items[last].at = LAND + .15;
-      items.forEach((i, n) => { if (n > items.indexOf(gone) && n < last) i.at = Math.max(i.at, GRAB + .1 + (n - items.indexOf(gone)) * .22); });
-
-      const side = S.x > T.x + 40;                                 // Hook is beside the terminal, or below it
-      slip.style.width = `${side ? Math.min(340, S.w - 24) : 190}px`;
-      const tall = slip.offsetHeight, HANG = 116;                  // from the hook's eye down to the slip
-      H = { top: el.closest('section').getBoundingClientRect().top - el.getBoundingClientRect().top, S, tall, HANG, w: slip.offsetWidth };
-      const x0 = T.x + T.w - H.w / 2 - (side ? 24 : 4), x1 = S.x + S.w / 2;
-      const down = T.y - 62, up = T.y - HANG - Math.min(74, tall - 14),       // the torn piece stays below the heading
-         rest = S.y + 26 - HANG;
-      const over = GRAB + .85, there = over + (side ? .85 : .6);
-      x = track([[0, x0], [over - .1, x0], [there, x1], [LAND + .3, x1], [END, x1 + 26, into]]);
-      y = side
-        ? track([[GRAB - 1, H.top - 150], [GRAB, down, out], [GRAB + .14, down + 10], [GRAB + .3, down - 5], [GRAB + .44, down + 4], [over, up, out], [over + .4, up + 22], [LAND, rest], [LAND + .28, rest], [END, H.top - 150, into]])
-        : track([[GRAB - 1, H.top - 150], [GRAB, down, out], [GRAB + .14, down + 10], [GRAB + .3, down - 5], [GRAB + .44, down + 4], [over, up, out], [over + .12, up], [LAND, rest], [LAND + .28, rest], [END, H.top - 150, into]]);
-      // the slip swings behind the hook, as a weight on a line does
-      angle = []; let a = 0, v = 0; const dt = 1 / 120;
-      for (let s = 0; s < END + dt; s += dt) {
-        const push = (x(s + dt) - 2 * x(s) + x(s - dt)) / dt / dt;
-        v += (push * .002 - 46 * Math.sin(a) - 3.4 * v) * dt; a += v * dt;
-        angle.push(s > LAND - .35 ? a * clamp((LAND - s) / .35) : a);
-      }
-      unfold = track([[LAND, 0], [LAND + .42, 1, out]]);
-    }
-
+    const bottom = () => roll.scrollHeight - roll.clientHeight;
+    roll.addEventListener('scroll', () => { if (Math.abs(roll.scrollTop - set) > 3) mine = roll.scrollTop < bottom() - 6; }, { passive: true });
+    const roller = y => { roll.scrollTop = y; set = roll.scrollTop; };
     function at(t) {
-      let n = 0; while (n < last && items[n + 1].at <= t) n++;
-      items.forEach((i, k) => {
-        if (i.words.length) i.words.forEach((w, j) => { w.style.opacity = k <= n && t >= i.at + i.long * j / i.words.length ? 1 : 0; });
-        else i.e.style.opacity = k <= n ? 1 : 0;
-      });
-      const was = n ? items[n - 1].up : 0, up = Math.round(was + (items[n].up - was) * out(clamp((t - items[n].at) / .1)));
-      lines.style.transform = `translateY(${-up}px)`;
-      const now = items[n], said = now.words.length ? clamp(Math.floor((t - now.at) / now.long * now.words.length), 0, now.words.length - 1) : 0;
-      caret.style.transform = `translate(${now.ends[said].map(Math.round).join('px,')}px)`;
-      mark.classList.toggle('lit', t > items[4].at + items[4].long + .12);
-
-      const on = t > GRAB - 1 && t < END, carried = t > GRAB + .3;
-      tackle.style.visibility = on ? 'visible' : 'hidden';
-      if (on) {
-        const X = Math.round(x(t)), Y = Math.round(y(t)), long = Y - H.top, lead = (x(Math.min(t + .1, END)) - X) * long / 900;   // the rod is far above and goes first
-        rig.style.transform = `translate(${X}px,${Y}px) rotate(${(angle[Math.round(t * 120)] || 0).toFixed(4)}rad)`;
-        cord.style.transform = `translate(${(X + lead).toFixed(1)}px,${H.top}px) rotate(${Math.atan2(lead, long).toFixed(4)}rad) scaleY(${Math.max(0, long).toFixed(1)})`;
-        slip.style.visibility = carried && t < LAND + .2 ? 'visible' : 'hidden';
-        slip.style.opacity = 1 - clamp((t - LAND) / .16);
-        // once it has landed the slip stays where it is and the hook leaves
-        slip.style.transform = `translate(${-H.w / 2}px,${H.HANG + (t > LAND ? y(LAND) - Y : 0)}px)`;
-      } else slip.style.visibility = 'hidden';
-      const u = unfold(t), S = H.S, side = (S.w - H.w) / 2 * (1 - u);
-      ask.style.opacity = t >= LAND ? 1 : 0;
-      ask.style.clipPath = u < 1 ? `inset(${26 * (1 - u)}px ${side}px ${(S.h - 26 - H.tall) * (1 - u)}px)` : '';
+      let n = -1; while (n < rows.length - 1 && rows[n + 1].from <= t) n++;
+      if (n !== shown) rows.forEach((r, i) => { r.e.classList.toggle('yet', i > n); if (i < n) r.said.forEach(w => { w.style.opacity = 1; }); });
+      if (n >= 0) { const r = rows[n]; r.said.forEach((w, j) => { w.style.opacity = t >= r.from + r.long * j / r.said.length ? 1 : 0; }); }
+      if (n !== shown && !mine) roller(bottom());
+      shown = n;
+      const o = out(clamp(t / .4)); term.style.clipPath = o < 1 ? `inset(${46 * (1 - o)}% -4px)` : ''; term.style.opacity = clamp(t / .12);
+      state.textContent = t < END - .4 ? 'working' : 'waiting for you';
+      const over = t >= END - .01; find.classList.toggle('on', over); if (over && step === 'ask') tell('Your agent asked you to do something.', 'Where?');
     }
-    return { measure, at, get END() { return END; }, get GRAB() { return GRAB; }, get LAND() { return LAND; } };
+    function tell(text, label) { if (says.textContent !== text) says.textContent = text; press.textContent = label; }
+
+    // ---- what the visitor does. play: a short film of its own, over at once with Reduce Motion
+    const play = (long, draw) => new Promise(done => {
+      const me = ++moving, start = performance.now();
+      const tick = now => { if (me !== moving) return; const t = calm.matches ? long : Math.max(0, (now - start) / 1000); draw(Math.min(t, long)); t < long ? requestAnimationFrame(tick) : done(); };
+      tick(start);
+    });
+    const middle = () => clamp(roll.scrollTop + req.getBoundingClientRect().top - roll.getBoundingClientRect().top - (roll.clientHeight - req.offsetHeight) / 2, 0, bottom());
+    async function seek() { const from = roll.scrollTop, to = middle(); mine = true; await play(Math.abs(to - from) < 4 ? 0 : .8, t => roller(from + (to - from) * inOut(clamp(t / .8)))); }
+    function found() { if (step !== 'ask') return; step = 'found'; req.classList.add('lit'); tell('There it was, all along.', 'Try with Hook'); }
+    const wide = () => tuck.offsetWidth + 60, slide = x => { tuck.style.translate = x ? `${x.toFixed(1)}px 0` : ''; tuck.style.visibility = x > 1 - wide() ? 'visible' : 'hidden'; };
+    const veil = v => { const a = tuck.offsetWidth + 20 > told.getBoundingClientRect().left ? v : 1; told.style.opacity = find.style.opacity = a === 1 ? '' : a; find.style.pointerEvents = a < .5 ? 'none' : ''; };      // words that Hook would half cover go while it is there
+    async function lift() {
+      step = 'lifting'; const typed = [press, req].includes(document.activeElement), r = req.getBoundingClientRect(), v = roll.getBoundingClientRect();
+      if (r.top < v.top || r.bottom > v.bottom) await seek();
+      const o = el.getBoundingClientRect(), a = req.getBoundingClientRect(), from = [a.left - o.left, a.top - o.top]; slip.style.width = `${a.width}px`;
+      el.classList.add('taken'); let x = -wide(); item.style.opacity = project.style.opacity = 0;
+      await play(2.1, t => {
+        x = -wide() * (1 - out(clamp((t - .1) / .65))); slide(x); veil(1 - clamp((t - .1) / .3));
+        const o = el.getBoundingClientRect(), b = item.lastElementChild.getBoundingClientRect(), u = inOut(clamp((t - .45) / 1)), k = 1 + (b.width / a.width - 1) * u, land = clamp((t - 1.4) / .22);
+        slip.style.visibility = t < 1.7 ? 'visible' : 'hidden'; slip.style.opacity = 1 - land;
+        slip.style.transform = `translate(${(from[0] + (b.left - x - o.left - from[0]) * u).toFixed(1)}px,${(from[1] + (b.top - o.top - from[1]) * u - 70 * Math.sin(Math.PI * u) - 10 * out(clamp(t / .35)) * (1 - u)).toFixed(1)}px) scale(${k.toFixed(4)})`;
+        none.style.opacity = 1 - clamp((t - 1.2) / .2); project.style.opacity = clamp((t - 1.25) / .15); item.style.opacity = land; item.style.transform = land < 1 ? `scale(${.94 + .06 * out(land)})` : '';
+      });
+      none.remove(); step = 'landed'; at0 = el.getBoundingClientRect().top; tell('It is in Hook now.', 'Open it'); if (typed) item.focus({ preventScroll: true });
+    }
+    const onward = () => { const to = document.getElementById('steps'); to.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); to.tabIndex = -1; to.focus({ preventScroll: true }); };
+    async function open() {
+      if (step === 'open') return onward(); if (step !== 'landed') return; step = 'opening';
+      const n = document.documentElement.dataset.fish === 'off' ? 'ask-plain' : 'ask-new', i = new Image(); i.src = `img/app/${n}.webp`; i.className = 'open'; i.alt = 'The same request as an ask: Rotate the staging deploy key, with four steps';
+      await i.decode().catch(() => {}); const r = item.getBoundingClientRect(), b = tuck.getBoundingClientRect(); shut.before(i);
+      await play(.4, t => { const u = 1 - out(t / .4); i.style.clipPath = u ? `inset(${(r.top - b.top) * u}px ${8 * u}px ${Math.max(0, i.offsetHeight - r.bottom + b.top) * u}px ${60 * u}px)` : ''; });
+      await play(.6, () => {}); step = 'open';
+      onward();
+    }
+    // Hook goes back into the edge as one scrolls on, and comes out again on the way back
+    const there = () => ['landed', 'opening', 'open'].includes(step);
+    const follow = () => { if (!there()) return; const u = clamp((Math.abs(el.getBoundingClientRect().top - at0) - 40) / (innerHeight * .45)), v = u * u * (3 - 2 * u); slide(-wide() * v); veil(v); };
+    const put = async away => { const old = step; if (away ? !there() : step !== 'away') return; step = 'moving'; await play(.35, t => { const u = away ? inOut(t / .35) : 1 - out(t / .35); slide(-wide() * u); veil(u); }); if (away) { step = 'away'; ahead = old; tell('Hook is at the edge of your screen.', 'Show it'); press.focus({ preventScroll: true }); } else { step = ahead === 'opening' ? 'open' : ahead; at0 = el.getBoundingClientRect().top; tell('It is in Hook now.', 'Open it'); } };
+    addEventListener('scroll', follow, { passive: true }); addEventListener('resize', () => { if (there()) at0 = el.getBoundingClientRect().top; follow(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && there() && tuck.style.visibility === 'visible') put(true); });
+    req.addEventListener('focus', () => { if (!req.matches(':focus-visible')) return; mine = true; el.dispatchEvent(new Event('hook-end')); roller(middle()); });      // reached with Tab: no waiting for the text
+    req.addEventListener('pointerdown', () => { mine = true; });                               // a click while the text still runs must not lose its place
+    req.addEventListener('click', () => step === 'ask' ? found() : step === 'found' ? lift() : step === 'away' && put(false));
+    press.addEventListener('click', async () => { if (step === 'ask') { step = 'seeking'; await seek(); step = 'ask'; found(); } else if (step === 'found') lift(); else if (step === 'away') put(false); else open(); });
+    item.addEventListener('click', e => { e.preventDefault(); open(); });
+    shut.addEventListener('click', () => put(true));
+    const here = () => { const r = term.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(r.height, innerHeight) * .6; };
+    return { measure() {}, at, here, get END() { return END; }, get step() { return step; } };
   }
 
   // 4. Done: a bite, the reel, the fish out of the water, and from his hand into the bucket in Hook.
   function caught(el) {
     const panel = el.querySelector('.panel'), last = panel.querySelector('img'), lake = window.banks?.all.find(b => b.el.dataset.bank === 'pier');
-    const picture = n => { const i = new Image(760, 1240); i.dataset.src = last.src.replace('fish-6', `fish-${n}`); i.alt = ''; panel.append(i); return i; };
+    const tall = +last.getAttribute('height'), picture = n => { const i = new Image(760, tall); i.dataset.src = last.src.replace('fish-6', `fish-${n}`); i.alt = ''; panel.append(i); return i; };
     const [splash, away, ready] = [5, 2, 1].map(picture), done = make('i', 'press'), fish = make('canvas', 'flying');
     fish.ariaHidden = 'true'; panel.append(done); el.append(fish); el.classList.add('live');
     const PRESS = .4, FLY = 4.15, IN = 4.85, END = 7.1;
-    let from = [0, 0], to = [0, 0], size = 2;
+    let from = [0, 0], to = [0, 0], size = 2, flies = false;
     function measure() {
       if (!lake?.ready) return;
       const b = el.getBoundingClientRect(), p = panel.getBoundingClientRect(), k = p.width / 760;
       size = lake.scale; fish.width = 34; fish.height = 57; fish.style.width = `${34 * size}px`;
-      lake.fish(fish); const h = lake.hand(); from = [h[0] - b.left, h[1] - b.top]; to = [p.left - b.left + 79 * k, p.top - b.top + 1118 * k];
+      lake.fish(fish); const h = lake.hand(); from = [h[0] - b.left, h[1] - b.top]; to = [p.left - b.left + 79 * k, p.top - b.top + (tall - 122) * k];
     }
     function at(t) {
       if (lake) lake.act = t > 0 && t < END - .05 ? t : null;
       ready.style.opacity = t < PRESS + .12 ? 1 : 0; away.style.opacity = t < IN ? 1 : 0; splash.style.opacity = t < IN + .35 ? 1 : 0;
       done.style.opacity = t > PRESS && t < PRESS + .12 ? 1 : 0;
       const u = clamp((t - FLY) / (IN - FLY)), w = 1 - u;
+      if (u > 0 && !flies) measure(); flies = u > 0;                                       // the camera may have gone on since the start: where is his hand now?
       fish.style.visibility = u > 0 && u < 1 ? 'visible' : 'hidden';
       if (u > 0 && u < 1) {
         const top = from[1] - 150 * size, way = (a, b, c, d) => (w * w * w * a + 3 * w * w * u * b + 3 * w * u * u * c + u * u * u * d).toFixed(1);      // over his hat, not past his face
@@ -141,7 +139,7 @@
     // the man and the upper half of the panel are on the screen
     const here = () => {
       const r = panel.getBoundingClientRect(), head = innerWidth > 680 ? 130 : 230;
-      return lake?.ready && lake.p > .55 && r.top < Math.max(innerHeight - r.height * .97, head + 40) && r.top > head - 60;
+      return lake?.ready && lake.p > .44 && r.top < Math.max(innerHeight - r.height * .97, head + 40) && r.top > head - 60;
     };
     return { measure, at, lost, here, stage: lake?.el, get END() { return END; } };
   }
@@ -149,7 +147,7 @@
   // 2. The steps, in pictures of the app: copied, pasted, ticked, done; and the agent carries on.
   function steps(el) {
     const panel = el.querySelector('.panel'), last = panel.querySelector('img'), list = [...el.querySelectorAll('.steps > li')], [paste, reply] = el.querySelectorAll('.said');
-    const shots = [4, 3, 2, 1].map(n => { const i = new Image(760, 1240); i.dataset.src = last.src.replace('steps-5', `steps-${n}`); i.alt = ''; panel.append(i); return i; }).reverse();
+    const shots = [4, 3, 2, 1].map(n => { const i = new Image(760, last.getAttribute('height')); i.dataset.src = last.src.replace('steps-5', `steps-${n}`); i.alt = ''; panel.append(i); return i; }).reverse();
     const slip = make('p', 'copied', paste.innerHTML), done = make('i', 'press'), copy = make('i', 'press copy');
     slip.ariaHidden = 'true'; el.append(slip); panel.append(done, copy); el.classList.add('live');
     const letters = [...reply.textContent].map(c => Object.assign(make('span', ''), { textContent: c })); const drawn = make('span', ''); drawn.ariaHidden = 'true'; drawn.append(...letters);
@@ -158,7 +156,7 @@
     let a = [0, 0], b = [0, 0];
     function measure() {
       const o = el.getBoundingClientRect(), p = panel.getBoundingClientRect(), q = paste.getBoundingClientRect(), k = p.width / 760;
-      slip.style.width = `${q.width}px`; a = [p.left - o.left + 16 * k, p.top - o.top + 690 * k]; b = [q.left - o.left, q.top - o.top];
+      slip.style.width = `${q.width}px`; a = [p.left - o.left + 46 * k, p.top - o.top + 808 * k]; b = [q.left - o.left, q.top - o.top];
     }
     function at(t) {
       shots.forEach((i, n) => { i.style.opacity = 1 - clamp((t - NEXT[n]) / .06); });
@@ -243,7 +241,7 @@
     const m = Object.defineProperties({ el, t: 0 }, Object.getOwnPropertyDescriptors(kinds[el.dataset.moment](el)));
     m.late = [...el.querySelectorAll('img[data-src]')]; m.measure(); m.at(0); all.push(m);
     new IntersectionObserver((list, me) => list.some(e => e.isIntersecting) && (bring(m), me.disconnect()), { rootMargin: '700px 0px' }).observe(el);
-    el.addEventListener('pointerdown', () => playing === m && finish(m));
+    el.addEventListener('pointerdown', () => playing === m && finish(m)); el.addEventListener('hook-end', () => finish(m));
     new IntersectionObserver(() => look(m), { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe(el);
   }
   addEventListener('resize', () => all.forEach(m => { m.measure(); m.at(m.done ? m.END : m.t); }));

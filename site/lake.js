@@ -7,22 +7,22 @@
   if (!banks.length) return;
 
   // Everything in pixels of the art. The world is 3370 wide, the water starts in row 147.
-  const SHORE = 147, ROWS = 302, SEAT = [1308, 170], STAND = [1336, 170], FLOAT = [1200, 215];
+  const CROWN = [1490, -178], SHORE = 147, ROWS = 302, SEAT = [1308, 170], STAND = [1336, 170], FLOAT = [1200, 215];
   const PATH = [[1336, 170], [1592, 170], [1680, 173], [1760, 180], [1840, 186], [1920, 190], [2000, 193], [2096, 194], [2180, 197], [2400, 198], [2500, 196], [2600, 194], [2700, 196]];
   // his poses on the sheet: x, y, width, height, where his feet or his seat are, then the rod's tip, hand, mouth or line
   const POSE = {"walk-00":[0,0,92,140,48,135],"walk-01":[93,0,92,140,48,135],"walk-02":[186,0,92,140,48,135],"walk-03":[279,0,92,140,48,135],"walk-04":[372,0,92,140,48,135],"walk-05":[465,0,92,140,48,135],"walk-06":[558,0,92,140,48,135],"walk-07":[651,0,92,140,48,135],"walk-08":[744,0,92,140,48,135],"walk-09":[837,0,92,140,48,135],"walk-10":[0,141,92,140,48,135],"walk-11":[93,141,92,140,48,135],"walk-12":[186,141,92,140,48,135],"walk-13":[279,141,92,140,48,135],"walk-14":[372,141,92,140,48,135],"walk-15":[465,141,92,140,48,135],"walk-right-00":[558,141,92,140,43,135],"walk-right-01":[651,141,92,140,43,135],"walk-right-02":[744,141,92,140,43,135],"walk-right-03":[837,141,92,140,43,135],"walk-right-04":[0,282,92,140,43,135],"walk-right-05":[93,282,92,140,43,135],"walk-right-06":[186,282,92,140,43,135],"walk-right-07":[279,282,92,140,43,135],"walk-right-08":[372,282,92,140,43,135],"walk-right-09":[465,282,92,140,43,135],"walk-right-10":[558,282,92,140,43,135],"walk-right-11":[651,282,92,140,43,135],"walk-right-12":[744,282,92,140,43,135],"walk-right-13":[837,282,92,140,43,135],"walk-right-14":[0,423,92,140,43,135],"walk-right-15":[93,423,92,140,43,135],"stand":[186,423,59,136,27,129],"stand-right":[246,423,59,136,31,129],"wait":[306,423,129,134,97,100,0,38],"blink":[436,423,129,134,97,100,0,38],"bite":[566,423,134,134,99,100,2,47],"reel":[701,423,153,131,106,98,2,22],"land":[855,423,83,134,47,128,11,37],"rise-0":[0,564,75,129,28,124],"rise-1":[76,564,77,129,38,122],"rise-2":[154,564,56,137,28,133],"stretch":[211,564,94,135,39,129],"mug-low":[306,564,66,135,30,129],"mug":[373,564,70,134,34,128],"landed-carp":[444,564,34,57,13,0,13,0],"water-carp-0":[479,564,47,16,23,7,23,0],"water-carp-1":[527,564,47,16,23,7,23,0],"shadow-feet":[575,564,52,9,25,4],"shadow-seat":[628,564,43,8,19,3]};
   const LIGHT = {
-    day: { files: { near: 'near.webp', water: 'water.avif', far: 'far.avif' }, sky: [[0, 175, 219, 252], [20, 184, 223, 252], [60, 196, 231, 253], [147, 198, 232, 251]], near: 0, far: 0, glint: '244,246,226' },
-    sunset: { files: { water: 'sunset-water-*.avif', near: 'sunset-near-*.avif', far: 'sunset-far.avif', sky: 'sunset-sky.avif', road: 'sunset-road.webp' }, near: { west: 300, east: 1780 }, far: 0, road: [53, 149], glint: '255,190,120' },
-    night: { files: { water: 'night-water-*.avif', near: 'night-near-*.avif', far: 'night-far.avif', sky: 'night-sky.avif', road: 'night-road.webp' }, near: { east: 1490, pond: 0 }, far: 0, road: [18, 149], glint: '170,205,235' },
-    dawn: { files: { water: 'dawn-water-*.avif', near: 'dawn-near-*.avif', far: 'dawn-far.avif', sky: 'dawn-sky.avif' }, near: { east: 1490 }, far: 600, glint: '232,232,250' },
+    day: { files: { near: 'near.webp', water: 'water.avif', far: 'far.avif' }, sky: [[0, 175, 219, 252], [20, 184, 223, 252], [60, 196, 231, 253], [147, 198, 232, 251]], near: 0, far: 0, high: '176,219,252', glint: '244,246,226' },
+    sunset: { files: { water: 'sunset-water-*.avif', near: 'sunset-near-*.avif', far: 'sunset-far.avif', sky: 'sunset-sky.avif', road: 'sunset-road.webp' }, near: { west: 300, east: 1780 }, far: 0, road: [53, 149], high: '148,89,108', glint: '255,190,120' },
+    night: { files: { crown: 'night-crown.avif', water: 'night-water-*.avif', near: 'night-near-*.avif', far: 'night-far.avif', sky: 'night-sky.avif', road: 'night-road.webp' }, near: { east: 1490, pond: 0 }, far: 0, road: [18, 149], high: '18,30,70', glint: '170,205,235' },
+    dawn: { files: { crown: 'dawn-crown.avif', water: 'dawn-water-*.avif', near: 'dawn-near-*.avif', far: 'dawn-far.avif', sky: 'dawn-sky.avif' }, near: { east: 1490 }, far: 600, high: '118,132,191', glint: '232,232,250' },
   };
   // where the camera starts and ends for a window this wide, and where he walks
   const PLACE = {
     pier: { from: 'day', to: 'sunset', part: 'west', cam: w => { const end = SEAT[0] - Math.round(w * (w < 420 ? .6 : .44)); return [end - Math.min(220, w * .4), end]; } },
     market: { from: 'sunset', to: 'night', part: 'east', way: w => w < 420 ? [2420, 2776] : [2330, 2650], cam: w => w < 420 ? [2420 - w * .55, 2776 - w * .2] : [Math.max(1780, 2330 - w * .42), Math.min(3370 - w, 2650 - w * .5)] },
     pond: { from: 'night', to: 'night', part: 'pond', cam: w => [Math.max(0, 60 - w * .05), Math.min(1280 - w, 90)] },
-    home: { from: 'night', to: 'dawn', part: 'east', way: () => [2440, 2104], cam: w => [Math.max(1490, 2440 - w * .6), Math.max(1490, 2104 - w * .4)] },
+    home: { from: 'night', to: 'dawn', part: 'east', way: () => [2440, 2104], cam: (w, him) => { const c = Math.max(1490, 2104 - him); return [c, c]; } },      // the camera stands still: the sign stands beside him
   };
   const FIREFLIES = [[176, 160], [268, 186], [352, 152], [452, 172], [548, 150], [640, 190], [742, 164], [1904, 200], [1970, 192], [2060, 178], [2276, 206], [2450, 150], [2520, 182], [2600, 160], [2658, 204], [2726, 198], [3090, 170], [3180, 188], [3260, 192]];
 
@@ -41,22 +41,27 @@
 
     me.load = () => loading ||= Promise.all(lights.map(async name => {
       const L = LIGHT[name], a = art[name] = { ...L, near0: L.near[place.part] ?? L.near };
-      await Promise.all([...Object.entries(L.files), ['man', `${name}-man.avif`]].filter(([k]) => place.part !== 'pond' || k !== 'near' && k !== 'man').map(async ([k, f]) => { a[k] = await load(f.replace('*', place.part)); }));
+      await Promise.all([...Object.entries(L.files), ['man', `${name}-man.avif`]].filter(([k]) => (place.part !== 'pond' || k !== 'near' && k !== 'man') && (k !== 'crown' || el.matches('.home')))      // only the last bank is so high that one sees the willow's crown
+        .map(async ([k, f]) => { a[k] = await load(f.replace('*', place.part)); }));
       if (L.sky) { const c = a.sky = document.createElement('canvas'), k = c.getContext('2d'); c.width = 1; c.height = SHORE;
         for (let y = 0; y < SHORE; y++) { let i = 0; while (i < 2 && y > L.sky[i + 1][0]) i++; const [m, n] = [L.sky[i], L.sky[i + 1]], t = clamp((y - m[0]) / (n[0] - m[0])); k.fillStyle = `rgb(${[1, 2, 3].map(c => Math.round(mix(m[c], n[c], t)))})`; k.fillRect(0, y, 1, 1); } }
+      const c = a.haze = document.createElement('canvas'), k = c.getContext('2d'); c.width = 1; c.height = 30;      // the sky's top colour, thinning out downwards
+      for (let y = 0; y < 30; y++) { k.fillStyle = `rgba(${L.high},${1 - soft(0, 30, y)})`; k.fillRect(0, y, 1, 1); }
     })).then(() => { me.ready = true; fit(); });
 
     function fit() {
       const css = getComputedStyle(el), dpr = devicePixelRatio || 1;
       s = Math.max(1, Math.round(parseFloat(css.getPropertyValue('--s')) * dpr)) / dpr;
-      w = Math.ceil(el.clientWidth / s); h = Math.ceil(el.clientHeight / s); top = h - ROWS + 14;
+      w = Math.ceil(el.clientWidth / s); h = Math.ceil(el.clientHeight / s); top = h - ROWS + (+css.getPropertyValue('--sink') || 14);
       for (const c of [canvas, back]) { c.width = w; c.height = h; }
       canvas.style.width = `${w * s}px`; canvas.style.height = `${h * s}px`;
-      me.cam = place.cam(w).map(Math.round);
+      el.style.removeProperty('--him'); const sign = el.querySelector('.sign');
+      me.cam = place.cam(w, sign && (parseFloat(getComputedStyle(el, '::before').left)) / s).map(Math.round);
+      if (sign) el.style.setProperty('--him', `${(place.way()[1] - me.cam[1]) * s}px`);           // where he will really stand
       if (place.way) { place.walk = place.way(w); me.x ??= place.walk[0]; }                 // on a narrow screen he goes right up to the stall
       // the section above ends in mist of its own colour, the one below begins in ragged steps
       edge = document.createElement('canvas'); edge.width = w; edge.height = h;
-      const k = edge.getContext('2d'), HIGH = Math.max(top + 60, 52);
+      const k = edge.getContext('2d'), HIGH = sign ? 84 : Math.max(top + 60, 52);
       k.fillStyle = css.getPropertyValue('--above');
       for (let y = 0; y < HIGH; y++) for (let x = 0, n = 0; x < w; n++) {
         const run = 6 + Math.floor(random(y * 37 + n) * 22), drift = Math.sin(x / 61 + y / 9) * .05 + Math.sin(x / 23 - y / 17) * .035 + (random(y * 91 + n * 7) - .5) * .05;
@@ -75,14 +80,14 @@
     // for the catch: how large one pixel is, his fish on its own, and where on the screen his hand is
     Object.defineProperty(me, 'scale', { get: () => s });
     me.fish = c => { const p = POSE['landed-carp']; c.getContext('2d').drawImage(art[place.to].man, p[0], p[1], p[2], p[3], 0, 0, p[2], p[3]); };
-    me.hand = () => { const r = canvas.getBoundingClientRect(), p = POSE.land; return [r.left + (STAND[0] - p[4] + p[6] - me.cam[1]) * s, r.top + (top + STAND[1] - p[5] + p[7]) * s]; };
+    me.hand = () => { const r = canvas.getBoundingClientRect(), p = POSE.land; return [r.left + (STAND[0] - p[4] + p[6] - (me.now ?? me.cam[1])) * s, r.top + (top + STAND[1] - p[5] + p[7]) * s]; };
 
     // ---- one light
     function scene(k, L, night, cam, t) {
       const x = v => Math.round(v - cam), y = v => top + v;
       const put = (name, px, py) => { const p = POSE[name]; k.drawImage(L.man, p[0], p[1], p[2], p[3], x(px) - p[4], y(py) - p[5], p[2], p[3]); return p; };
-      if (top > 0) k.drawImage(L.sky, 0, 0, L.sky.width, 1, 0, 0, w, top + 1);                       // the sky goes on above the art
       if (L.sky.width === 1) k.drawImage(L.sky, 0, 0, 1, SHORE, 0, top, w, SHORE); else k.drawImage(L.sky, 0, top);
+      if (top > 0) { k.fillStyle = `rgb(${L.high})`; k.fillRect(0, 0, w, top); k.drawImage(L.haze, 0, top, w, 30); }                        // the sky goes on above the art, in one colour
       k.drawImage(L.far, L.far0 ?? LIGHT[L.name].far - Math.round(3 + .6 * cam), top);
       k.drawImage(L.water, x(L.near0), y(SHORE));
       if (L.road) k.drawImage(L.road, L.roadAt[0], y(L.roadAt[1]));
@@ -94,6 +99,7 @@
         k.fillStyle = `rgba(${L.glint},.6)`; k.fillRect(gx - (long >> 1), y(SHORE + 8 + Math.round(deep * 130)), long, deep > .7 ? 2 : 1);
       }
       if (L.near !== 0 && L.near.width) k.drawImage(L.near, x(L.near0), y(0));
+      if (L.crown?.width) k.drawImage(L.crown, x(CROWN[0]), y(CROWN[1]));
       if (place.part === 'pond') rings(k); else if (place.walk) walker(k, put, t); else angler(k, L, put, x, y, t);
       if (night) for (const [i, [fx, fy]] of FIREFLIES.entries()) {
         const glow = Math.max(0, Math.sin(t * (.7 + random(i) * .5) + i * 2.1)), px = x(fx + Math.sin(t * .31 + i * 4) * 14), py = y(fy + Math.sin(t * .43 + i) * 9);
@@ -167,7 +173,7 @@
 
     // ---- one frame
     me.draw = t => {
-      const [A, B] = lights.map(n => art[n]), light = soft(.3, .62, me.p), cam = Math.round(mix(...me.cam, soft(.12, .72, me.p)));
+      const [A, B] = lights.map(n => art[n]), light = soft(.3, .62, me.p), cam = me.now = Math.round(mix(...me.cam, soft(.12, .72, me.p)));
       for (const n of lights) { art[n].name = n; art[n].roadAt = LIGHT[n].road; }
       if (light < 1 && A !== B) scene(g, A, lights[0] === 'night', cam, t);
       if (light > 0 || A === B) {
@@ -178,7 +184,7 @@
     };
 
     // how far this bank has been passed: 0 when it comes in from below, 1 when it leaves at the top
-    me.wants = () => { const r = el.getBoundingClientRect(); return clamp((innerHeight - r.top) / (innerHeight + r.height)); };
+    me.wants = () => { const r = el.getBoundingClientRect(), last = el.matches('.home'); return last ? .82 * clamp((innerHeight - r.top) / r.height) : clamp((innerHeight - r.top) / (innerHeight + r.height)); };      // the page ends with the last one in full view
     me.move = dt => {                                                                      // true while something is on its way
       const want = me.wants(), gap = want - me.p;
       me.p = Math.abs(gap) < .0006 ? want : me.p + gap * (1 - Math.exp(-dt * 11));

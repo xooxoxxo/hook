@@ -38,7 +38,7 @@
   --body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
   --gutter: clamp(20px, 5vw, 72px); --panel: 400px; --bar: 80px;
-  --dusk: #5a436e; --dusk-deep: #44315a; --night: #112040; --night-deep: #0c1730; --dawn: #d9dbef;
+  --dusk: #5a436e; --dusk-deep: #44315a; --night: #112040; --night-deep: #0c1730;
   --gap: clamp(36px, 6vw, 96px);
   --edge: max(var(--gutter), (100vw - 1280px) / 2 + var(--gutter));
 }
@@ -61,10 +61,11 @@ img { max-width: 100%; height: auto; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 14px; }
 
 /* The first screen. The script reads where he sits from .stage::before.
-   --s is the size of one pixel of the art, --man where he sits, --sink how many rows of water lie below the edge. */
+   --s is the size of one pixel of the art, --man where he sits, --sink how many rows of water lie below the edge,
+   --side how much of the width the panel takes. */
 /* flow-root: the panel's margin stays inside */
 .valley { display: flow-root; position: relative; overflow-x: clip; color: var(--ink); }
-.stage { --s: 2; --man: max(660px, 50vw - 100px); --sink: 34; position: relative; min-height: min(100svh, 980px); padding-bottom: calc((302px - 60px - var(--sink) * 1px) * var(--s)); overflow: hidden; background: var(--sky); }
+.stage { --s: 2; --side: var(--panel); --man: calc((100% - var(--side)) / 2 + 120px * var(--s)); --sink: 34; position: relative; min-height: max(100svh, 660px); overflow: hidden; background: var(--sky); }
 .stage canvas, .stage .still { position: absolute; left: 0; top: 0; image-rendering: pixelated; max-width: none; }
 /* The deeper water below begins in ragged steps, in the pixels of the art */
 .stage::after { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: calc(23px * var(--s)); background: var(--below, var(--lake-deep)); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='23' viewBox='0 0 760 23' shape-rendering='crispEdges'%3E%3Cpath fill-opacity='0.333' d='M0 3h760v20H0zM3 1h13v1h-13zM75 1h12v1h-12zM128 1h14v1h-14zM179 1h13v1h-13zM237 1h14v1h-14zM312 1h6v1h-6zM338 1h7v1h-7zM362 1h16v1h-16zM441 1h14v1h-14zM524 1h12v1h-12zM584 1h14v1h-14zM654 1h14v1h-14zM698 1h13v1h-13zM741 1h5v1h-5zM4 2h12v1h-12zM28 2h22v1h-22zM67 2h38v1h-38zM129 2h19v1h-19zM165 2h27v1h-27zM205 2h14v1h-14zM230 2h20v1h-20zM265 2h29v1h-29zM327 2h38v1h-38zM386 2h20v1h-20zM420 2h19v1h-19zM455 2h12v1h-12zM473 2h36v1h-36zM529 2h15v1h-15zM560 2h24v1h-24zM597 2h12v1h-12zM622 2h12v1h-12zM642 2h13v1h-13zM665 2h34v1h-34zM725 2h14v1h-14z'/%3E%3Cpath fill-opacity='0.5' d='M0 10h760v13H0zM2 8h10v1h-10zM36 8h10v1h-10zM68 8h11v1h-11zM126 8h6v1h-6zM147 8h16v1h-16zM202 8h5v1h-5zM224 8h12v1h-12zM268 8h13v1h-13zM316 8h13v1h-13zM364 8h16v1h-16zM449 8h11v1h-11zM503 8h6v1h-6zM528 8h8v1h-8zM553 8h14v1h-14zM609 8h5v1h-5zM628 8h11v1h-11zM693 8h14v1h-14zM0 9h13v1h-13zM28 9h18v1h-18zM60 9h12v1h-12zM84 9h22v1h-22zM129 9h24v1h-24zM166 9h14v1h-14zM189 9h32v1h-32zM242 9h31v1h-31zM296 9h31v1h-31zM351 9h30v1h-30zM405 9h30v1h-30zM452 9h24v1h-24zM491 9h16v1h-16zM518 9h19v1h-19zM556 9h19v1h-19zM593 9h17v1h-17zM627 9h29v1h-29zM674 9h24v1h-24zM724 9h31v1h-31z'/%3E%3Cpath fill-opacity='1.0' d='M0 18h760v5H0zM0 16h6v1h-6zM21 16h13v1h-13zM97 16h8v1h-8zM139 16h11v1h-11zM181 16h14v1h-14zM244 16h13v1h-13zM291 16h16v1h-16zM385 16h7v1h-7zM411 16h13v1h-13zM476 16h14v1h-14zM544 16h9v1h-9zM578 16h8v1h-8zM620 16h6v1h-6zM643 16h12v1h-12zM689 16h5v1h-5zM707 16h10v1h-10zM753 16h7v1h-7zM1 17h26v1h-26zM56 17h33v1h-33zM121 17h28v1h-28zM173 17h16v1h-16zM203 17h12v1h-12zM225 17h23v1h-23zM270 17h13v1h-13zM290 17h32v1h-32zM339 17h14v1h-14zM367 17h22v1h-22zM402 17h14v1h-14zM424 17h29v1h-29zM474 17h13v1h-13zM501 17h35v1h-35zM570 17h16v1h-16zM602 17h22v1h-22zM640 17h33v1h-33zM699 17h14v1h-14zM728 17h25v1h-25z'/%3E%3C/svg%3E") 0 0 / auto 100% repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='23' viewBox='0 0 760 23' shape-rendering='crispEdges'%3E%3Cpath fill-opacity='0.333' d='M0 3h760v20H0zM3 1h13v1h-13zM75 1h12v1h-12zM128 1h14v1h-14zM179 1h13v1h-13zM237 1h14v1h-14zM312 1h6v1h-6zM338 1h7v1h-7zM362 1h16v1h-16zM441 1h14v1h-14zM524 1h12v1h-12zM584 1h14v1h-14zM654 1h14v1h-14zM698 1h13v1h-13zM741 1h5v1h-5zM4 2h12v1h-12zM28 2h22v1h-22zM67 2h38v1h-38zM129 2h19v1h-19zM165 2h27v1h-27zM205 2h14v1h-14zM230 2h20v1h-20zM265 2h29v1h-29zM327 2h38v1h-38zM386 2h20v1h-20zM420 2h19v1h-19zM455 2h12v1h-12zM473 2h36v1h-36zM529 2h15v1h-15zM560 2h24v1h-24zM597 2h12v1h-12zM622 2h12v1h-12zM642 2h13v1h-13zM665 2h34v1h-34zM725 2h14v1h-14z'/%3E%3Cpath fill-opacity='0.5' d='M0 10h760v13H0zM2 8h10v1h-10zM36 8h10v1h-10zM68 8h11v1h-11zM126 8h6v1h-6zM147 8h16v1h-16zM202 8h5v1h-5zM224 8h12v1h-12zM268 8h13v1h-13zM316 8h13v1h-13zM364 8h16v1h-16zM449 8h11v1h-11zM503 8h6v1h-6zM528 8h8v1h-8zM553 8h14v1h-14zM609 8h5v1h-5zM628 8h11v1h-11zM693 8h14v1h-14zM0 9h13v1h-13zM28 9h18v1h-18zM60 9h12v1h-12zM84 9h22v1h-22zM129 9h24v1h-24zM166 9h14v1h-14zM189 9h32v1h-32zM242 9h31v1h-31zM296 9h31v1h-31zM351 9h30v1h-30zM405 9h30v1h-30zM452 9h24v1h-24zM491 9h16v1h-16zM518 9h19v1h-19zM556 9h19v1h-19zM593 9h17v1h-17zM627 9h29v1h-29zM674 9h24v1h-24zM724 9h31v1h-31z'/%3E%3Cpath fill-opacity='1.0' d='M0 18h760v5H0zM0 16h6v1h-6zM21 16h13v1h-13zM97 16h8v1h-8zM139 16h11v1h-11zM181 16h14v1h-14zM244 16h13v1h-13zM291 16h16v1h-16zM385 16h7v1h-7zM411 16h13v1h-13zM476 16h14v1h-14zM544 16h9v1h-9zM578 16h8v1h-8zM620 16h6v1h-6zM643 16h12v1h-12zM689 16h5v1h-5zM707 16h10v1h-10zM753 16h7v1h-7zM1 17h26v1h-26zM56 17h33v1h-33zM121 17h28v1h-28zM173 17h16v1h-16zM203 17h12v1h-12zM225 17h23v1h-23zM270 17h13v1h-13zM290 17h32v1h-32zM339 17h14v1h-14zM367 17h22v1h-22zM402 17h14v1h-14zM424 17h29v1h-29zM474 17h13v1h-13zM501 17h35v1h-35zM570 17h16v1h-16zM602 17h22v1h-22zM640 17h33v1h-33zM699 17h14v1h-14zM728 17h25v1h-25z'/%3E%3C/svg%3E") 0 0 / auto 100% repeat-x; }
@@ -72,36 +73,37 @@ img { max-width: 100%; height: auto; }
 .stage .still { top: auto; bottom: calc(var(--sink) * var(--s) * -1px); left: calc(var(--man) - 560px * var(--s)); height: calc(532px * var(--s)); width: auto; }
 .stage canvas { visibility: hidden; } .alive .stage canvas { visibility: visible; }
 .coming:not(.as-picture) .stage { background: linear-gradient(var(--sky), var(--mist) 60%); }
-.top { position: relative; z-index: 1; min-height: var(--bar); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; }
+.top { min-height: var(--bar); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 400 40.5px/1 var(--pixel); text-decoration: none; }
 .brand img { border-radius: 9px; }
 .top nav { display: flex; flex-wrap: wrap; gap: 0 22px; font-size: 16px; font-weight: 550; } .top nav a { text-decoration: none; padding-block: 8px; }
-.pitch { position: relative; z-index: 1; display: grid; gap: 22px; max-width: min(720px, 100vw - var(--panel) - 2 * var(--gutter)); padding-top: 24px; }
-.pitch p { font-size: 20px; line-height: 1.45; max-width: 50ch; }
-.dock { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: var(--panel); overflow: hidden; background: var(--wood); border-left: 3px solid var(--ink); box-shadow: -14px 0 40px rgba(20,40,60,.35); }
-.dock img { width: 100%; height: auto; }
+/* Headline, text and buttons stand between the bar and his hat. Their left edge, and the bar's, is that of every text below (.wrap) */
+.air { position: relative; z-index: 1; display: grid; grid-template: auto 1fr / max-content; justify-content: start; align-items: center; min-height: calc(100svh - (232px - var(--sink) * 1px) * var(--s)); padding: 0 var(--side) 0 max(var(--gutter), (100% - 1280px) / 2 + var(--gutter)); }
+.air .top { width: 0; min-width: 100%; }
+.pitch { display: grid; grid-template-columns: max-content; gap: 22px; }
+.pitch > :not(h1) { width: 0; min-width: 100%; }
+.pitch p { font-size: 20px; line-height: 1.45; }
+/* The panel is as high as the window: the list from the top, the bar at its foot, wood in between. */
+.dock { position: absolute; z-index: 20; top: 0; right: 0; bottom: 0; width: var(--panel); overflow: hidden; background: url(img/app/wood.webp) 0 calc((var(--panel) - 3px) * 1528 / 760) / 100% auto var(--wood); border-left: 3px solid var(--ink); box-shadow: -14px 0 40px rgba(20,40,60,.35); }
+.dock img { width: 100%; height: auto; clip-path: inset(0 0 5.8%); }
+.dock::after { content: ""; position: absolute; inset: auto 0 0; aspect-ratio: 760 / 116; background: url(img/app/foot.webp) 0 0 / 100% 100%; }
+/* With the script it stays in the window while the scene leaves, and slides into the edge as one scrolls */
+.tucks .dock { position: fixed; } .tucks .air { will-change: translate; }
 /* It comes in from the edge of the screen, as it does on the Mac */
 .coming .dock { transform: translateX(calc(100% + 60px)); }
 .coming.here .dock { transform: none; transition: transform .52s cubic-bezier(.22, .9, .3, 1); }
 .coming.here.at-once .dock { transition: none; }
 
 
-.lake { background: linear-gradient(var(--lake-deep), #1f5863); padding-block: 92px 104px; }
-.lake p { color: #e8f4f4; }
-.note { position: absolute; z-index: 1; left: var(--edge); bottom: 34px; background: var(--paper); border: 3px solid var(--ink); padding: 9px 14px; font-size: 16px; line-height: 1.4; }
+.lake { background: linear-gradient(var(--lake-deep), #24606b 130px, #1f5863); padding-block: 92px 104px; }
+.lake p { color: #fff; }
 kbd { color: var(--ink); font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; border-radius: 4px; }
-.coming .note { visibility: hidden; } .coming.here .note { visibility: visible; }
 .frame { box-shadow: 0 0 0 3px var(--ink), 0 14px 34px rgba(8, 12, 26, .35); }
-.compare { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 22px clamp(28px, 4vw, 56px); margin-top: 36px; }
-.side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 16px; }
-.term { position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: 22px 24px; background: var(--slate); border: 3px solid var(--brass); font: 14.5px/1.6 var(--mono); overflow-wrap: anywhere; }
-.term::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 30px; background: linear-gradient(var(--slate) 20%, transparent); }
-.lines { --line-gap: 16px; position: relative; display: grid; gap: var(--line-gap); width: 100%; }
-.lines p { position: relative; z-index: 2; color: #f5ede4; }
-.lines .earlier { position: absolute; z-index: auto; bottom: calc(100% + var(--line-gap)); }
-.lines .tool { color: #b3a598; }
-.lines mark, .slip mark { background: var(--straw); color: var(--ink); padding: 2px 0; box-shadow: 4px 0 0 var(--straw), -4px 0 0 var(--straw); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.compare > p { grid-column: 1 / -1; max-width: none; }
+
+@media (min-width: 1081px) and (max-height: 799px) { .stage { --sink: 58; } .pitch { gap: 18px; } }
+/* Lower still: the words end above his rod, also when a bite bends it */
+@media (min-width: 1081px) and (max-height: 750px) { .valley { --bar: 72px; } .pitch { grid-template-columns: min(620px, 100vw - var(--panel) - 2 * var(--gutter)); } .pitch h1 { font-size: 67.5px; } }
+@media (min-width: 1081px) and (max-height: 699px) { .pitch .alt { display: none; } }
 .replies { display: grid; grid-template-columns: minmax(210px, 1fr) repeat(2, minmax(0, 400px)); grid-template-rows: auto 1fr; gap: 34px clamp(28px, 3vw, 40px); align-items: start; margin-top: 68px; }
 .replies figure { display: contents; }
 .replies figcaption { grid-column: 1; display: grid; gap: 8px; }
@@ -117,39 +119,57 @@ kbd { color: var(--ink); font: 600 .86em/1 var(--body); background: var(--card);
 .away > div { display: grid; gap: 10px; align-content: start; border-top: 3px solid #35507f; padding-top: 18px; }
 .trust dl { display: grid; gap: 22px; margin-top: 26px; }
 .trust dd { margin-top: 6px; max-width: 56ch; }
-.install { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: var(--gap); align-items: baseline; padding-block: 76px 64px; }
-.install > div { display: grid; gap: 20px; align-content: start; }
 .cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 3px; background: var(--slate); color: #f5ede4; border: 3px solid var(--brass); outline: 3px solid var(--ink); }
 .cmd pre { padding: 16px 18px; font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cmd button { border: 0; border-left: 3px solid #3a302c; background: transparent; color: inherit; font: 400 27px/1 var(--pixel); padding: 0 14px; min-width: 132px; cursor: pointer; }
 .cmd button:hover { background: #382f2b; }
-.small { font-size: 16px; color: #3a3d63; }
-.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; border-top: 3px solid #a9aed6; padding-block: 28px 40px; font-size: 16px; }
-.foot .brand { margin-right: 12px; }
-.foot p { color: #3a3d63; max-width: none; }
+/* Moment 1. The terminal stands on the right; Hook comes from the left edge, over the words, as a window does.
+   Without the script both stand still beside each other: the request in the terminal, the same request in Hook. */
+.asked { position: relative; display: grid; grid-template: auto 1fr / 400px minmax(0, 1fr); gap: 32px clamp(36px, 5vw, 80px); }
+.tell { display: grid; gap: 22px; align-content: start; }
+.term { grid-area: 1 / 2 / span 2; align-self: start; background: var(--slate); border: 3px solid var(--brass); }
+.term h3 { display: flex; justify-content: space-between; align-items: center; padding: 8px 18px 9px; background: #30261f; border-bottom: 3px solid var(--brass); font-size: 22px; line-height: 24px; }
+.state { font: 13px/1 var(--mono); color: #c9bbae; }
+.roll { overflow-y: auto; padding: 14px 20px 18px; font: 14px/1.6 var(--mono); overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: #7a675b transparent; }
+.roll:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.lake .lines p { max-width: none; color: #f5ede4; white-space: pre-wrap; } .more { display: none; }
+.lake .lines :is(.think, .out) { color: #b9aba0; } .lines .think { font-style: italic; }
+.lines :is(.you, .think, .run, .edit, .say) { margin-top: 10px; } .lines .say { margin-block: 14px; } .lines :is(.out, .cut, .add) { padding-left: 2ch; }
+.lines .you::before { content: "> "; } .lines .run::before { content: "$ "; color: #b9aba0; } .lines .edit::before { content: "edit "; color: #dca54c; }
+.lines .cut::before { content: "- "; } .lines .add::before { content: "+ "; } .lake .lines .cut { color: #eba596; } .lake .lines .add { color: #b3d49a; }
+.lines mark, .slip mark { background: var(--straw); color: var(--ink); padding: 2px 0; box-shadow: 4px 0 0 var(--straw), -4px 0 0 var(--straw); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.tuck { align-self: start; width: 100%; max-width: 400px; background: url(img/app/wood.webp) 0 0 / 100% auto var(--wood); color: var(--ink); }
+.tuck .head { width: 100%; height: auto; border-bottom: 3px solid #8c4323; }
+.shelf { padding: 12px 10px 84px; }
+.lake .project { display: flex; justify-content: space-between; padding: 5px 14px 7px; max-width: none; background: #d9964e; border: 3px solid var(--ink); box-shadow: inset 0 -4px 0 #a8622c; color: var(--ink); font: 400 20.25px/1.1 var(--pixel); } .project b { font-weight: 400; }
+.item { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: end; margin-top: 10px; padding-left: 6px; text-decoration: none; } .item img { image-rendering: pixelated; }
+.item span { display: grid; gap: 6px; padding: 10px 12px 11px; background: var(--paper); border: 3px solid var(--ink); box-shadow: inset 0 -4px 0 var(--card); } .item:hover span { background: #fff; }
+.item b { font: 400 20.25px/1.15 var(--pixel); } .item small { font-size: 13.5px; line-height: 1.3; color: #5d534c; }
 
-/* Moment 1. Once the script is there (.live) the terminal scrolls as a real one does, and a line comes down for the request.
-   The tackle passes behind the terminal, the headings and the labels, and in front of the place in Hook. */
-#ask h2, .side h3 { position: relative; z-index: 3; }
-.compare { position: relative; }
-.lines .row { display: block; }
-.lines .more { display: none; }
-.slot { position: relative; }
-.live .term { display: block; z-index: 2; }
-.live .term::before { content: none; }
-.live .lines { position: absolute; top: 22px; left: 24px; right: 24px; width: auto; }
-.live .lines .earlier { position: relative; bottom: auto; }
-.live .lines .more { display: block; }
-.live .lines mark:not(.lit) { background: none; box-shadow: none; color: inherit; }
-.live .slot { z-index: 0; background: url(img/app/empty.webp) 0 0 / 100% 100%; }
-.tackle { position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; }
-.tackle i, .tackle div { position: absolute; left: 0; top: 0; }
-.tackle i { width: 2px; height: 1px; margin-left: -1px; background: #dfe9ea; transform-origin: 1px 0; }
-.tackle div { transform-origin: 0 0; }
-.tackle img { position: absolute; left: -40px; top: 0; width: 86px; height: 144px; max-width: none; image-rendering: pixelated; }
-.slip { position: absolute; left: 0; top: 0; max-width: none; padding: 34px 16px 14px; background: var(--slate); border: 3px solid var(--brass); box-shadow: 0 0 0 3px var(--ink); font: 14.5px/1.6 var(--mono); }
-.caret { position: absolute; left: 0; top: 0; width: 9px; height: 18px; background: #f5ede4; }
-@media (max-width: 760px) { .slip { padding: 32px 12px 12px; font-size: 12.5px; } }
+.live.asked { grid-template-rows: 1fr 1fr; } .live .tell { align-self: end; }
+.live .roll { height: clamp(300px, 100svh - 270px, 600px); }
+.live .more { display: block; } .live .lines { position: relative; } .live .lines .yet { height: 0; margin: 0; overflow: hidden; }      /* not yet on the screen, but there for a screen reader */
+.live .lines mark { background: none; box-shadow: none; color: inherit; } .live .lines .lit mark { background: var(--straw); color: var(--ink); box-shadow: 4px 0 0 var(--straw), -4px 0 0 var(--straw); }
+.req { display: block; width: calc(100% + 16px); min-height: 44px; margin: 4px -8px 0; padding: 6px 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.req:hover { background: rgba(244, 208, 111, .14); } .taken .req mark { opacity: .32; }
+.find { grid-area: 2 / 1; align-self: start; display: grid; gap: 16px; justify-items: start; padding: 18px 20px 20px; background: var(--paper); border: 3px solid var(--ink); visibility: hidden; opacity: 0; translate: 0 12px; transition: opacity .3s, translate .3s; }
+.find.on { visibility: visible; opacity: 1; translate: none; } .find p { visibility: visible; }      /* empty until it asks, but there, so that a screen reader says it */
+.lake .find p { color: var(--ink); font: 400 27px/30px var(--pixel); } .find p { min-height: 60px; display: grid; align-content: center; }
+.find .btn { cursor: pointer; }
+.live .tuck { position: fixed; z-index: 20; left: 0; top: 0; bottom: 0; align-self: stretch; height: auto; max-width: none; width: 400px; overflow: hidden; border-right: 3px solid var(--ink); box-shadow: 14px 0 40px rgba(8, 12, 26, .4); visibility: hidden; }
+.live .tuck::after { content: ""; position: absolute; inset: auto 0 0; aspect-ratio: 760 / 116; background: url(img/app/foot.webp) 0 0 / 100% 100%; }
+.none { position: absolute; left: 50%; top: 42%; translate: -50% 0; padding: 26px 20px; background: #efe4cb; border: 3px solid var(--ink); font: 400 20.25px/1 var(--pixel); white-space: nowrap; } .lake .none { color: var(--ink); }
+.shut { position: absolute; right: 8px; top: 2px; width: 48px; height: 48px; border: 0; background: none; cursor: pointer; }
+.tuck .open { position: absolute; left: 0; top: 0; width: 100%; height: auto; }
+.slip { position: absolute; z-index: 21; left: 0; top: 0; max-width: none; padding: 6px 8px; font: 14px/1.6 var(--mono); transform-origin: 0 0; visibility: hidden; pointer-events: none; }
+@media (max-width: 1080px) { .asked { grid-template-columns: 320px minmax(0, 1fr); gap: 28px 32px; } .live .tuck { width: 360px; } }
+@media (max-width: 860px) {
+  .asked, .live.asked { grid-template: none / minmax(0, 1fr); gap: 28px; } .term, .find { grid-area: auto; } .roll { padding: 12px 14px 16px; font-size: 12.5px; } .live .roll { height: clamp(280px, 100svh - 330px, 420px); }
+  .live .tuck { width: min(340px, 86vw); } .slip { font-size: 12.5px; } .find .btn { width: 100%; justify-content: center; }
+}
+@media print { .live .tuck { position: relative; width: 100%; max-width: 400px; visibility: visible !important; translate: none !important; box-shadow: none; } .find, .none, .shut, .slip, .state, .live .more { display: none; } .live .roll { height: auto; } .live .lines mark { background: var(--straw); color: var(--ink); } }
+#steps { scroll-margin-top: 48px; } #steps:focus { outline: 0; }
+
 main > * { overflow-x: clip; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; user-select: none; }
 
@@ -160,15 +180,16 @@ main > * { overflow-x: clip; }
 .bank canvas { visibility: hidden; } .bank.drawn canvas { visibility: visible; }
 [data-bank="pier"] { --above: #1f5863; --under: var(--dusk); }
 [data-bank="market"] { --above: var(--dusk-deep); --under: var(--night); }
-[data-bank="home"] { --above: var(--night-deep); --under: #8792c0; }
+[data-bank="home"] { --above: var(--night-deep); --under: #39406b; }
 
 .bank.pond { height: calc(232px * var(--s)); --above: var(--night); --under: var(--night-deep); }
 
 .start { margin-top: 96px; }
 .panel { position: relative; } .panel img { width: 100%; }
 .live .panel img:not([class]) + img:not([class]), .live .with ~ img:not([class]) { position: absolute; inset: 0; }
-.press { position: absolute; left: 66.3%; top: 92.4%; width: 28.4%; height: 4.9%; background: rgba(20, 8, 20, .35); opacity: 0; }
-.press.copy { left: 87.6%; top: 57.3%; width: 6.2%; height: 3.6%; background: rgba(255, 226, 180, .4); }
+.press { position: absolute; left: 66.3%; top: 91.8%; width: 28.4%; height: 5.3%; background: rgba(20, 8, 20, .35); opacity: 0; }
+.catch .press { top: 90.1%; height: 6.4%; }
+.press.copy { left: 84.3%; top: 73.2%; width: 6.2%; height: 3.9%; background: rgba(255, 226, 180, .4); }
 
 /* Moment 2. The steps in words on the left, the same steps in the app on the right. */
 .do { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--gap); align-items: center; margin-top: 40px; }
@@ -200,6 +221,7 @@ main > * { overflow-x: clip; }
 .without, [data-fish="off"] .with, [data-fish="off"] .with ~ img:not(.without), [data-fish="off"] .flying { display: none; } [data-fish="off"] .without { display: block; }
 
 /* Moment 6. The posts stand in the page, the water and its rings are drawn. */
+.dark { background: var(--night-deep); }
 .dark .under { background: linear-gradient(var(--night), var(--night)); padding-block: 64px 24px; }
 .deep { background: linear-gradient(var(--night-deep), var(--night-deep)); padding-block: 64px 40px; }
 .pond ol { list-style: none; position: absolute; z-index: 1; inset: 0; max-width: 1280px; margin-inline: auto; }
@@ -214,8 +236,31 @@ main > * { overflow-x: clip; }
 .review { position: relative; overflow: hidden; } .review img { width: 100%; }
 .spot { position: absolute; box-shadow: 0 0 0 3px var(--straw), 0 0 0 1600px rgba(12, 23, 48, .62); opacity: 0; pointer-events: none; }
 
-.dawn { background: var(--dawn); color: #1d1f3d; } main .dawn { background: linear-gradient(#8792c0, var(--dawn) 150px); } main .dawn .install { padding-top: 120px; }
+/* The end: the last window of the page is his morning. --him is where he stands (the script sets it once it knows),
+   --sink how many rows of water lie below the edge. The sign stands beside him and never over him. */
+.home { --strip: 52px; --sink: 14; --him: max(50% - 12px * var(--s), 484px + 60px * var(--s)); height: max(100svh - var(--strip), 588px); }
+.home .still { left: calc(var(--him) - 602px * var(--s)); top: auto; bottom: calc((1 - var(--sink)) * 1px * var(--s)); height: calc(520px * var(--s)); transform: none; }
+.home:not(.drawn) { background: #7684bf; overflow: hidden; } .home:not(.drawn)::after { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: calc(84px * var(--s)); background: linear-gradient(var(--above), transparent); }
+.sign { position: absolute; right: calc(100% - var(--him) + 60px * var(--s)); bottom: calc((123px - var(--sink) * 1px) * var(--s)); width: 460px; color: #fff; border: 3px solid var(--ink); box-shadow: 0 14px 34px rgba(8, 12, 26, .35); }
+.sign::before, .sign::after { content: ""; position: absolute; z-index: -1; top: 60%; left: 14%; width: calc(11px * var(--s)); bottom: calc(-24px * var(--s)); background: linear-gradient(90deg, transparent 60%, rgba(20, 8, 10, .45) 60%), #6a3a22; border: 3px solid var(--ink); }
+.sign::after { left: auto; right: 14%; }
+.home { isolation: isolate; } .home canvas, .home .still { z-index: -2; }
+.sign h2, #agents { background: url(img/app/dark.webp) 0 0 / 156px auto; }
+.sign h2 { font-size: 40.5px; padding: 14px 20px 13px; }
+.planks { display: grid; gap: 14px; padding: 32px 20px 20px; background: url(img/app/beam.webp) 0 0 / 100% 16px no-repeat, linear-gradient(rgba(38, 12, 4, .3), rgba(38, 12, 4, .3)), url(img/app/wood.webp) 0 0 / 100% auto; border-top: 3px solid var(--ink); }
+.planks .btn { justify-content: center; }
+.planks p, #agents { font: 400 27px/30px var(--pixel); text-wrap: balance; } .sign p a { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.sign .cmd { grid-template-columns: minmax(0, 1fr) auto; } .sign .cmd pre { padding: 10px 12px; font-size: 12px; line-height: 1.5; } .sign .cmd button { min-width: 88px; padding: 0 10px; }
+#agents { padding: 23px 20px 13px; background: url(img/app/beam.webp) 0 0 / 100% 12px no-repeat, url(img/app/dark.webp) 0 0 / 156px auto; border-top: 3px solid var(--ink); }
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; min-height: 52px; padding: 0 var(--edge); background: #39406b; color: #e4e6f5; font-size: 15px; }
+footer a { padding-block: 8px; } footer .brand { font-size: 27px; gap: 8px; text-decoration: none; } footer .brand img { border-radius: 6px; } footer p { margin-left: auto; max-width: none; }
 
+/* A low window: the sign stands deeper in the grass and closer together, so that its headline stays in the picture */
+@media (min-width: 681px) and (max-height: 830px) {
+  .home { height: max(100svh - var(--strip), 660px); }
+  .sign { bottom: calc((105px - var(--sink) * 1px) * var(--s)); } .sign::before, .sign::after { bottom: calc(-6px * var(--s)); }
+  .sign h2 { padding-block: 11px 10px; } .planks { gap: 10px; padding-block: 26px 14px; } #agents { padding-block: 20px 10px; }
+}
 @media (max-width: 1080px) { .catch .panel { margin-top: -250px; } }
 @media (min-width: 681px) and (max-width: 900px) { .away { grid-template-columns: repeat(2, minmax(0, 1fr)); } .away > div:last-child { grid-column: 1 / -1; } }
 @media (max-width: 680px) {
@@ -223,32 +268,32 @@ main > * { overflow-x: clip; }
   .do .panel, .catch .panel { order: -1; width: 100%; max-width: 380px; justify-self: center; }
   .catch .panel { margin-top: -110px; }
   .deep { padding-top: 28px; }
+  .home { --strip: 92px; --sink: 42; --him: 40%; height: auto; min-height: max(100svh - var(--strip), 560px); padding: 24px 16px calc((250px - var(--sink) * 1px) * var(--s)); }
+  .sign { position: relative; right: auto; bottom: auto; width: auto; max-width: 440px; margin-inline: auto; } .sign::before, .sign::after { content: none; }
+  .sign h2 { font-size: 33px; padding: 10px 14px 9px; } .planks { gap: 10px; padding: 26px 14px 14px; } #agents { padding: 19px 14px 10px; }
+  footer { min-height: 92px; padding: 6px 20px; align-content: center; column-gap: 14px; } footer .brand { display: none; } footer a { padding-block: 9px; font-size: 14.5px; } footer p { margin: 0; font-size: 14px; } .sign .cmd pre { font-size: 12px; } .sign .cmd button { min-width: 76px; }
   .note-slip { width: 112px; padding: 7px 6px; font-size: 18px; line-height: 19px; } .pond b { padding: 4px 6px 5px; font-size: 18px; }
 }
 @media (max-width: 680px) and (max-resolution: 1.4dppx) { .bank { --s: 2; } }
 @media (max-width: 680px) and (min-resolution: 2.5dppx) { .bank { --s: 1.3333; } }
 @media (min-width: 2560px) { .bank { --s: 3; } }
+@media (min-width: 2560px) and (max-height: 1080px) { .home { --s: 2; } }
+@media (min-width: 2560px) and (min-height: 1081px) { .sign { width: 560px; } .sign h2 { font-size: 54px; } .planks { gap: 18px; } .sign .cmd pre { font-size: 15px; } }
+.home::before { content: ""; position: absolute; left: var(--him); }
 
-@media (max-width: 1279px) { h1 { font-size: 54px; } .stage { --man: max(560px, 50vw - 60px); } }
+@media (max-width: 1279px) { h1 { font-size: 54px; } .pitch h1 { font-size: 67.5px; } }
 @media (max-width: 1080px) {
   .replies { grid-template-columns: repeat(2, minmax(0, 400px)); grid-template-rows: none; }
   .replies figure { display: grid; gap: 22px; }
   .replies img, .replies figure + figure img { grid-area: 1 / 1; }
   .catch, .trust { grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; }
   .less { grid-template-columns: 320px minmax(0, 1fr); gap: 36px; }
-  .install { grid-template-columns: minmax(0, 1fr); }
-  .pitch p { max-width: 540px; }
-  .pitch { max-width: 620px; }
-  .stage { --man: 56%; }
-  .dock { position: relative; width: min(400px, 100%); aspect-ratio: 400 / 620; margin: 48px auto 56px; border: 0; box-shadow: 0 0 0 3px var(--ink); }
+  .stage { --side: 0px; --man: max(50% + 78px * var(--s), 56%); }
+  .tucks .dock, .dock { position: relative; width: min(400px, 100%); aspect-ratio: 400 / 620; margin: 48px auto 56px; border: 0; box-shadow: 0 0 0 3px var(--ink); }
   .valley { background: linear-gradient(#5e9c8d, var(--lake-deep)); overflow: clip; }
   .stage { --below: #5e9c8d; }
-  .note { display: none; }
-  .compare { grid-template-columns: minmax(0, 1fr) 320px; } .term { padding: 14px 16px; font-size: 13px; line-height: 1.5; } .lines { --line-gap: 12px; }
   .coming .dock { transform: translateX(calc(100vw + 9px)); }
 }
-@media (max-width: 760px) { .compare { grid-template-columns: minmax(0, 1fr); gap: 32px; } .term::before { content: none; } .lines .earlier { position: relative; bottom: auto; } .side .frame { width: 100%; max-width: 400px; } .side .term { max-width: none; } }
-@media (max-width: 760px) { .live .term { height: 320px; } }
 @media (max-width: 680px) {
   .lake { padding-block: 64px 72px; }
   .do, .replies, .catch, .less, .trust, .away { grid-template-columns: minmax(0, 1fr); }
@@ -257,18 +302,17 @@ main > * { overflow-x: clip; }
   .start { margin-top: 72px; }
   .dusk .under, .dark .under, .deep { padding-block: 60px 72px; }
   .less, .trust { margin-top: 68px; }
-  .install { padding-block: 60px 52px; }
-  .foot .brand { width: 100%; }
-  .cmd { grid-template-columns: minmax(0, 1fr); }
-  .cmd button { border-left: 0; border-top: 3px solid #3a302c; min-height: 48px; }
   body { font-size: 17px; } h1 { font-size: 45px; } h2 { font-size: 36px; }
   .stage { --s: 1.5; --man: max(68%, 100% - 94px * var(--s)); --sink: 36; }
   .top { column-gap: 20px; padding-block: 14px; } .top nav { column-gap: 18px; width: 100%; font-size: 15.5px; }
-  .pitch { padding-top: 10px; gap: 18px; } .pitch p { font-size: 18px; } .pitch .alt { display: none; }
+  .air { min-height: 0; grid-template: auto auto / minmax(0, 1fr); gap: 10px; padding: 0 var(--gutter) calc((242px - var(--sink) * 1px) * var(--s)); }
+  .pitch { grid-template-columns: minmax(0, 1fr); gap: 18px; } .pitch h1 { font-size: 45px; } .pitch p { font-size: 18px; } .pitch .alt, .pitch br { display: none; }
 }
 @media (max-width: 680px) and (max-resolution: 1.4dppx) { .stage { --s: 2; } }
 @media (max-width: 680px) and (min-resolution: 2.5dppx) { .stage { --s: 1.3333; } }
-@media (min-width: 2200px) and (min-height: 1150px) { .stage { --s: 3; min-height: min(100svh, 1440px); } }
+@media (min-width: 2200px) and (min-height: 1150px) { .stage { --s: 3; } .pitch h1 { font-size: 108px; } .pitch p { font-size: 26px; } .pitch { gap: 28px; } }
+@media (min-width: 681px) and (max-width: 1080px) and (max-height: 860px) { .pitch .alt { display: none; } }
+@media print { .tucks .dock { position: absolute; } }
 </style>
 </head>
 <body>
@@ -276,59 +320,109 @@ main > * { overflow-x: clip; }
   <div class="stage">
     <noscript><picture><source media="(max-width: 680px)" srcset="img/lake/still-small.avif"><img class="still" src="img/lake/still.avif" width="1340" height="532" alt="An old man fishing from a pier on a misty lake"></picture></noscript>
     <canvas aria-hidden="true"></canvas>
-    <header class="wrap top" id="top">
+    <div class="air">
+    <header class="top" id="top">
       <a class="brand" href="#top"><img src="img/brand/hook-tile-128.png" width="40" height="40" alt="">Hook</a>
       <nav aria-label="Sections"><a href="#ask">How it works</a><a href="#away">Pond</a><a href="#install">Install</a><a href="docs/index.html">Docs</a></nav>
     </header>
-    <div class="wrap"><div class="pitch">
-      <h1 id="t-hook">Your agent has been waiting since lunch</h1>
+    <div class="pitch">
+      <h1 id="t-hook">Your agent has been<br> waiting since lunch</h1>
       <p>Your coding agent needs a key, and it said so in a terminal nobody was looking at. Hook is a Mac app that brings such requests to the edge of your screen, as steps you can tick off. Then the agent carries&nbsp;on.</p>
       <div class="btn-row"><a class="btn go" href="https://github.com/xooxoxxo/hook/releases/latest">Download for Mac</a><a class="btn alt" href="#ask">See how it works</a></div>
     </div></div>
   </div>
-  <p class="note"><kbd>⌃⌥⌘R</kbd> opens Hook from any app.</p>
   <div class="dock"><img src="img/app/queue-panel.webp" data-plain="queue-plain" width="760" height="2000" alt="The Hook panel: a queue of asks from four projects, each brought by a villager" fetchpriority="high"></div>
 </div></section>
 
 <main>
 <section class="lake" id="ask" aria-labelledby="t-ask">
   <div class="wrap">
-    <h2 id="t-ask">It did ask.<br>Then it kept talking.</h2>
-    <div class="compare" data-moment="asked">
-      <div class="side">
-        <h3>In the terminal</h3>
-        <div class="term frame">
-          <div class="lines">
-            <p class="tool earlier"><span class="row">Read deploy/staging.yml</span><span class="row">Read scripts/release.sh</span><span class="row">Edited scripts/release.sh</span><span class="row">Ran the tests</span></p>
-            <p class="request">The release script now uses the staging deploy key, but that key expires on Friday. <mark>I can't rotate it myself. Could you generate a new one, confirm the old one is revoked, and paste the public key into the job settings?</mark></p>
-            <p>I'll go on with the changelog in the meantime.</p>
-            <p class="tool"><span class="row">Read CHANGELOG.md</span><span class="row">Edited CHANGELOG.md</span><span class="row">Read docs/release.md</span><span class="row">Edited docs/release.md</span><span class="row">Ran the tests</span><span class="row">Edited package.json</span><span class="row">Read .github/workflows/release.yml</span></p>
-            <p>The changelog and the release notes are ready.</p>
-            <p class="more">While I was there, I noticed that some entries end with a full stop and some do not. I made them all end with one.</p>
-            <p class="tool more"><span class="row">Edited CHANGELOG.md</span><span class="row">Ran the tests</span><span class="row">Edited README.md</span><span class="row">Ran the tests</span><span class="row">Edited README.md</span><span class="row">Read docs/style.md</span><span class="row">Edited docs/style.md</span><span class="row">Ran the tests</span><span class="row">Read docs/guide.md</span><span class="row">Edited docs/guide.md</span><span class="row">Ran the tests</span></p>
-            <p class="more">Everything is ready now. I am only waiting for the key I mentioned.</p>
-          </div>
+    <div class="asked" data-moment="asked">
+      <div class="tell">
+        <h2 id="t-ask">It did ask.<br>Then it kept talking.</h2>
+        <p>An example. The request scrolled away while the agent got on with the changelog. In Hook it stays until you deal with&nbsp;it.</p>
+      </div>
+      <div class="term frame">
+        <h3>Terminal</h3>
+        <div class="roll" tabindex="0" role="region" aria-label="Example terminal"><div class="lines">
+            <p class="you more">Get the release ready, please. I'm off to lunch.</p>
+            <p class="think more">Release first, then the changelog. Lunch takes about 40 minutes.</p>
+            <p class="run more">ls scripts</p>
+            <p class="out more">release.sh       release-old.sh</p>
+            <p class="out more">release-2.sh     release-final.sh</p>
+            <p class="think more">Four release scripts. I won't ask.</p>
+            <p class="run more">cat deploy/staging.yml</p>
+            <p class="out more">host: staging.example.com</p>
+            <p class="out more">key: old-laptop</p>
+            <p class="edit more">deploy/staging.yml</p>
+            <p class="cut more">key: old-laptop</p>
+            <p class="add more">key: atlas-deploy</p>
+            <p class="run more">./scripts/release.sh --dry-run</p>
+            <p class="out more">build .... ok</p>
+            <p class="out more">sign ..... ok</p>
+            <p class="out">upload ... ok, but the key expires on Friday</p>
+            <p class="say request">The release script now uses the staging deploy key, but that key expires on Friday. <mark>I can't rotate it myself. Could you generate a new one, confirm the old one is revoked, and paste the public key into the job settings?</mark></p>
+            <p class="say">I'll go on with the changelog in the meantime.</p>
+            <p class="run">git log --oneline v1.8..</p>
+            <p class="out">fix the thing</p>
+            <p class="out">fix the fix</p>
+            <p class="out more">really fix the thing</p>
+            <p class="out more">wip</p>
+            <p class="out more">wip, but better</p>
+            <p class="think more">The changelog needs kinder words.</p>
+            <p class="edit more">CHANGELOG.md</p>
+            <p class="add more">Fixed a problem.</p>
+            <p class="add more">Fixed how we fixed it.</p>
+            <p class="run more">make test</p>
+            <p class="out more">214 passed</p>
+            <p class="think more">No answer yet. They must be reading it carefully.</p>
+            <p class="edit more">docs/release.md</p>
+            <p class="cut more">Ask the person who knows about keys.</p>
+            <p class="add more">See the page about keys.</p>
+            <p class="run more">make test</p>
+            <p class="out more">214 passed</p>
+            <p class="think more">Some entries end with a full stop and some do not.</p>
+            <p class="edit more">CHANGELOG.md</p>
+            <p class="out more">18 full stops added</p>
+            <p class="run more">make test</p>
+            <p class="out more">214 passed</p>
+            <p class="edit more">README.md</p>
+            <p class="out more">1 comma moved</p>
+            <p class="run more">make test</p>
+            <p class="out more">214 passed</p>
+            <p class="think more">On reflection, no.</p>
+            <p class="edit more">README.md</p>
+            <p class="out more">1 comma moved back</p>
+            <p class="run more">make test</p>
+            <p class="out more">214 passed</p>
+            <p class="think more">I should write down what I learned about commas.</p>
+            <p class="edit more">docs/style.md</p>
+            <p class="add more">Commas: leave them alone.</p>
+            <p class="run more">make test</p>
+            <p class="out more">214 passed, as before</p>
+            <p class="say more">Everything is ready. I am only waiting for the key I mentioned.</p>
+        </div></div>
+      </div>
+      <div class="tuck frame" role="group" aria-label="Hook, an example">
+        <img class="head" src="img/app/head.webp" width="760" height="100" alt="The head of Hook's panel: Queue">
+        <div class="shelf"><p class="project">Atlas <b>1</b></p>
+          <a class="item" href="#steps"><img src="img/app/villager.webp" width="46" height="48" alt="A villager brings it"><span><b>Rotate the staging deploy key</b><small>4 steps · Now</small></span></a>
         </div>
       </div>
-      <div class="side">
-        <h3>In Hook</h3>
-        <div class="slot frame"><img src="img/app/ask-new.webp" data-plain="ask-plain" width="760" height="1030" alt="The same request as an ask, Rotate the staging deploy key: four steps, the first one open"></div>
-      </div>
-      <p>An example. In the terminal the request scrolled away while the agent got on with the changelog. In Hook it stays until you deal with it.</p>
     </div>
 
-    <h2 class="start">Hook turns it into steps you can tick off</h2>
+    <h2 class="start" id="steps">Hook turns it into steps you can tick off</h2>
     <div class="do" data-moment="steps">
       <ol class="steps" role="list">
         <li><h3>The agent writes an ask</h3><p>An ask is one request. It says what to do, step by step, and what you should see.</p></li>
-        <li><h3>You do the steps</h3><p>Copy the command, open the link, tick the box. Nothing you paste runs by itself.</p><p class="tty"><span class="sr">In your terminal: </span><span class="dim">$</span> <span class="said">ssh-keygen -t ed25519 -f ~/.ssh/atlas-deploy <span class="one">-C deploy@staging</span></span></p></li>
-        <li><h3>The agent carries on</h3><p>Your answers go back to the session that asked, whichever window that was.</p><p class="tty"><span class="sr">In the agent's terminal: </span><span class="dim">Waiting for the new key.</span><br><span class="said">It works. Going on with the release.</span></p></li>
+        <li><h3>You do the steps</h3><p>Copy the command, open the link, tick the box. Nothing you paste runs by&nbsp;itself.</p><p class="tty"><span class="sr">In your terminal: </span><span class="dim">$</span> <span class="said">ssh-keygen -t ed25519 -f ~/.ssh/atlas-deploy <span class="one">-C deploy@staging</span></span></p></li>
+        <li><h3>The agent carries on</h3><p>Your answers go back to the session that asked, whichever window that&nbsp;was.</p><p class="tty"><span class="sr">In the agent's terminal: </span><span class="dim">Waiting for the new key.</span><br><span class="said">It works. Going on with the release.</span></p></li>
       </ol>
-      <div class="panel frame"><img src="img/app/steps-5.webp" data-plain="plain-1" width="760" height="1240" alt="An ask in Hook, Rotate the staging deploy key, with its four steps ticked and the Done button ready" loading="lazy"></div>
+      <div class="panel frame"><img src="img/app/steps-5.webp" data-plain="steps-plain" width="760" height="1140" alt="An ask in Hook, Rotate the staging deploy key, with its four steps ticked and the Done button ready" loading="lazy"></div>
     </div>
     <div class="replies">
       <figure>
-        <img class="frame" src="img/app/ask-question.webp" width="760" height="804" alt="A step that asks where the printer should stand, with three choices and a Mark button" loading="lazy">
+        <img class="frame" src="img/app/ask-question.webp" width="760" height="876" alt="A step that asks where the printer should stand, with three choices and a Mark button" loading="lazy">
         <figcaption><h3>Some steps are just a question</h3><p>Pick an answer and mark it. Send takes all your answers along.</p></figcaption>
       </figure>
       <figure>
@@ -348,12 +442,12 @@ main > * { overflow-x: clip; }
         <p>An old man fishes above your list. He is calm. Somebody around here has to&nbsp;be.</p>
         <p>Finish an ask and he lands a fish, a bigger one for more work. Sell it at the market and buy a bigger bucket, for more fish. Nobody said it was a sensible economy.</p>
       </div>
-      <div class="panel frame"><img src="img/app/fish-6.webp" class="with" width="760" height="1240" alt="A finished ask in Hook: stamped Caught, with a fish in the bucket and the old man's thumb up"><img class="without" src="img/app/plain-1.webp" width="760" height="1240" alt="The same finished ask with the fish and the coins hidden" loading="lazy"></div>
+      <div class="panel frame"><img src="img/app/fish-6.webp" class="with" width="760" height="952" alt="A finished ask in Hook: stamped Caught, with a fish in the bucket and the old man's thumb up"><img class="without" src="img/app/plain-1.webp" width="760" height="952" alt="The same finished ask with the fish and the coins hidden" loading="lazy"></div>
     </div>
     <div class="less">
       <div class="tried">
         <button class="switch" type="button" role="switch" aria-checked="true" id="fish" hidden><span class="track" aria-hidden="true"><img src="img/lake/carp.webp" width="132" height="80" alt=""></span>Fish on this page</button>
-        <div class="board frame"><img class="with" src="img/app/fish-1.webp" width="760" height="1240" alt="A finished ask with its fish and its price in coins" loading="lazy"><img class="without" src="img/app/plain-1.webp" width="760" height="1240" alt="The same ask with the fish and the coins hidden" loading="lazy"></div>
+        <div class="board frame"><img class="with" src="img/app/fish-1.webp" width="760" height="952" alt="A finished ask with its fish and its price in coins" loading="lazy"><img class="without" src="img/app/plain-1.webp" width="760" height="952" alt="The same ask with the fish and the coins hidden" loading="lazy"></div>
       </div>
       <div>
         <h2>Allergic to fish?</h2>
@@ -396,32 +490,24 @@ main > * { overflow-x: clip; }
   </div></div>
 </section>
 
-<div class="bank" data-bank="home"><noscript><img class="still" src="img/lake/home.avif" width="1280" height="340" alt="The old man in front of his house at dawn, with a mug"></noscript><canvas aria-hidden="true"></canvas></div>
-<section class="dawn" id="install" aria-labelledby="t-install">
-  <div class="wrap install">
-    <div>
-      <h2 id="t-install">Stop checking terminals</h2>
-      <p>Drag Hook to Applications and open it. It sets up the agents it finds.</p>
-      <div class="btn-row"><a class="btn go" href="https://github.com/xooxoxxo/hook/releases/latest">Download for Mac</a></div>
+<section class="bank home" id="install" data-bank="home" aria-labelledby="t-install"><noscript><img class="still" src="img/lake/home.avif" width="1280" height="520" alt="The old man in front of his house at dawn, with a mug"></noscript><canvas aria-hidden="true"></canvas>
+  <div class="sign">
+    <h2 id="t-install">Stop checking terminals</h2>
+    <div class="planks">
+      <a class="btn go" href="https://github.com/xooxoxxo/hook/releases/latest">Download for Mac</a>
       <p>Or in Terminal, for old times' sake:</p>
-      <div class="cmd"><pre id="cmd">curl -fsSL https://raw.githubusercontent.com/<wbr>xooxoxxo/hook/<wbr>main/scripts/get.sh | bash</pre><button type="button" data-copy="cmd" aria-live="polite" hidden>Copy</button></div>
-      <p class="small">Hook <span data-hook-version>0.22.0</span> is a public beta, signed and notarized. It needs macOS 14 and Python 3.9 or later. Updates wait for your click. <a href="docs/install.html">Install, update and uninstall</a></p>
+      <div class="cmd"><pre id="cmd">curl -fsSL https://raw.<wbr>githubusercontent.com/<wbr>xooxoxxo/hook/<wbr>main/scripts/get.sh | bash</pre><button type="button" data-copy="cmd" aria-live="polite" hidden>Copy</button></div>
+      <p>Public beta. Needs <a href="docs/install.html">macOS&nbsp;14 and Python&nbsp;3.9</a> or later.</p>
     </div>
-    <div id="agents">
-      <h3>It knows eighteen agents</h3>
-      <p>In use with Claude Code and Codex. The rest is set up the way their own docs say: Gemini CLI, Antigravity CLI, Copilot CLI, VS Code Copilot, Cursor, OpenCode, Zed, pi, Devin, Factory Droid, Kiro, Amp, Cline, Goose, Junie and Warp.</p>
-      <p class="small"><a href="docs/agents.html">What Hook sets up in each</a></p>
-    </div>
+    <p id="agents">Supports Claude Code, Codex, Antigravity <a href="docs/agents.html">and more</a></p>
   </div>
 </section>
 </main>
 
-<footer class="dawn">
-  <div class="wrap"><div class="foot">
-    <a class="brand" href="#top"><img src="img/brand/hook-tile-128.png" width="40" height="40" alt="">Hook</a>
-    <a href="guide.html">Guide</a><a href="docs/index.html">Docs</a><a href="docs/privacy.html">Privacy</a><a href="https://github.com/xooxoxxo/hook">GitHub</a><a href="https://github.com/xooxoxxo/hook/issues">Report a bug</a>
-    <p>Hook <span data-hook-version>0.22.0</span>, formerly Relay. The command, MCP server and skill are MIT. The app and its art are not.</p>
-  </div></div>
+<footer>
+  <a class="brand" href="#top"><img src="img/brand/hook-tile-128.png" width="28" height="28" alt="">Hook</a>
+  <a href="guide.html">Guide</a><a href="docs/index.html">Docs</a><a href="docs/privacy.html">Privacy</a><a href="https://github.com/xooxoxxo/hook">GitHub</a><a href="https://github.com/xooxoxxo/hook/issues">Report a bug</a>
+  <p>Hook <span data-hook-version>0.22.0</span> · <a href="https://github.com/xooxoxxo/hook#license">License</a></p>
 </footer>
 </body>
 </html>
