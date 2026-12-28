@@ -249,8 +249,11 @@
   addEventListener('resize', () => all.forEach(m => { m.measure(); m.at(m.done ? m.END : m.t); }));
   document.fonts?.ready.then(() => all.forEach(m => { if (m !== playing) { m.measure(); m.at(m.done ? m.END : m.t); } }));
   for (const e of ['scroll', 'hook-bank']) addEventListener(e, () => playing || all.forEach(look), { passive: true });
-  if (off()) all.forEach(finish);
-  addEventListener('hook-fish', () => off() && all.forEach(finish));
+  // the switch: without fish every moment is finished; with them again, those nobody has seen yet come back
+  const skip = () => all.forEach(m => { if (m.done) return; m.skipped = m !== playing; finish(m); });
+  const back = m => { const b = m.el.getBoundingClientRect(); if (!m.skipped || calm.matches || b.bottom > 0 && b.top < innerHeight) return; m.skipped = m.done = false; m.t = 0; m.measure(); m.at(0); };
+  if (off()) skip();
+  addEventListener('hook-fish', () => off() ? skip() : all.forEach(back));
   document.addEventListener('visibilitychange', () => document.hidden || playing || all.forEach(look));
   addEventListener('beforeprint', () => all.forEach(finish));
   calm.addEventListener('change', () => calm.matches && all.forEach(finish));
