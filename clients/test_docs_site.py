@@ -73,7 +73,7 @@ class VersionTests(unittest.TestCase):
 
     def test_the_homepage_names_the_version_only_in_stamped_spots(self):
         page = (ROOT / "site" / "index.html").read_text("utf-8")
-        self.assertEqual(len(site.VERSION_SPOT.findall(page)), 2)
+        self.assertEqual(len(site.VERSION_SPOT.findall(page)), 1)      # the footer
         text = re.sub(r"<(style|script|svg)\b.*?</\1>", "", site.VERSION_SPOT.sub("", page), flags=re.S)
         self.assertEqual(re.findall(r"(?<![\d.])0\.\d+(?:\.\d+)?(?![\d.])", re.sub(r"<[^>]+>", " ", text)), [])
 
