@@ -108,7 +108,7 @@ class Homepage(unittest.TestCase):
         links = [u[len("docs/"):] for u in self.page.hrefs() if u.startswith("docs/")]
         self.assertTrue(links)
         with tempfile.TemporaryDirectory() as tmp:
-            pages = {p.name: p.read_text("utf-8") for p in docs_site.build(Path(tmp), "sidebar")}
+            pages = {p.name: p.read_text("utf-8") for p in docs_site.build(Path(tmp))}
         broken = []
         for link in links:
             name, _, anchor = link.partition("#")
@@ -172,7 +172,7 @@ class Homepage(unittest.TestCase):
         self.assertEqual([p for p in plain if not (SITE / "img/app" / f"{p}.webp").is_file()], [])
 
     def test_no_picture_is_left_over(self):
-        text = self.html + self.scripts()
+        text = self.html + self.scripts() + (ROOT / "scripts" / "docs-site" / "docs.css").read_text("utf-8")
         for folder in PICTURES:
             for file in sorted((SITE / folder).iterdir()):
                 stem = file.stem
