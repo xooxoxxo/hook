@@ -11,6 +11,8 @@ and versions follow Semantic Versioning.
 
 ### Changed
 
+- **The open step is one card.** The title, the place, the instruction, the command and what you should see lie together. The place has a blue sign of its own under the title, so you find it at a glance.
+- **Report moves into the step's ⋯ menu.** Mark as Done, Copy Command and the new Copy Step as Text are there too.
 - **Answers look like the rest of the boathouse.** Choices are wooden planks, and your pick turns to brass. Where a step said "Not sent", a small letter now shows that its answer still waits.
 
 ### Fixed
