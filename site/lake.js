@@ -206,7 +206,8 @@
     const later = new IntersectionObserver(list => list.forEach(e => { if (!e.isIntersecting) return; later.unobserve(e.target); const m = all.find(m => m.el === e.target); m.load().then(() => { m.el.classList.add('drawn'); rest(m); addEventListener('resize', () => { m.fit(); rest(m); }); }, () => still(m.el)); }), { rootMargin: '1400px 0px' });
     return all.forEach(m => later.observe(m.el));
   }
-  let running = 0, before = 0, held = false, busy = null;
+  let running = 0, before = 0, held = false, busy = null, moved = false;
+  const tell = () => dispatchEvent(new Event('hook-bank'));                                // a bank is ready, or has come to rest
   function tick() {
     running = 0;
     const live = all.filter(m => m.seen && m.ready && (!busy || busy.includes(m.el)));
@@ -215,11 +216,12 @@
     const off = document.documentElement.dataset.fish === 'off';
     let moving = false;
     for (const m of live) { moving = m.move(dt) || moving; m.draw(off ? 0 : now); }
-    moving ||= !!busy;
+    if (moved && !moving) tell();
+    moved = moving; moving ||= !!busy;
     running = moving ? requestAnimationFrame(tick) : off ? 0 : -setTimeout(() => { running = requestAnimationFrame(tick); }, 80);
   }
   const wake = () => { if (running < 0) { clearTimeout(-running); running = 0; } if (!running) { before = performance.now() / 1000; running = requestAnimationFrame(tick); } };
-  const near = new IntersectionObserver(list => list.forEach(e => { if (!e.isIntersecting) return; const m = all.find(m => m.el === e.target); near.unobserve(m.el); m.load().then(() => { m.el.classList.add('drawn'); m.p = m.wants(); wake(); }, () => still(m.el)); }), { rootMargin: '1400px 0px' });
+  const near = new IntersectionObserver(list => list.forEach(e => { if (!e.isIntersecting) return; const m = all.find(m => m.el === e.target); near.unobserve(m.el); m.load().then(() => { m.el.classList.add('drawn'); m.p = m.wants(); wake(); tell(); }, () => still(m.el)); }), { rootMargin: '1400px 0px' });
   const seen = new IntersectionObserver(list => { list.forEach(e => { all.find(m => m.el === e.target).seen = e.isIntersecting; }); wake(); });
   for (const m of all) { near.observe(m.el); seen.observe(m.el); }
   addEventListener('scroll', wake, { passive: true });

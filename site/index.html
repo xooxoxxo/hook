@@ -145,6 +145,7 @@ kbd { color: var(--ink); font: 600 .86em/1 var(--body); background: var(--card);
 .slip { position: absolute; left: 0; top: 0; max-width: none; padding: 34px 16px 14px; background: var(--slate); border: 3px solid var(--brass); box-shadow: 0 0 0 3px var(--ink); font: 14.5px/1.6 var(--mono); }
 .caret { position: absolute; left: 0; top: 0; width: 9px; height: 18px; background: #f5ede4; }
 @media (max-width: 760px) { .slip { padding: 32px 12px 12px; font-size: 12.5px; } }
+main > * { overflow-x: clip; }
 
 /* The way along the bank. --s is the size of one pixel of the art; 340 rows, the last 14 lie below the edge. */
 .bank { --s: 2; position: relative; height: calc(340px * var(--s)); overflow: hidden; background: linear-gradient(var(--above), var(--under)); }
@@ -214,6 +215,7 @@ kbd { color: var(--ink); font: 600 .86em/1 var(--body); background: var(--card);
   .bank { --s: 1.5; }
   .do .panel, .catch .panel { order: -1; width: 100%; max-width: 380px; justify-self: center; }
   .catch .panel { margin-top: -110px; }
+  .deep { padding-top: 28px; }
   .note-slip { width: 112px; padding: 7px 6px; font-size: 18px; line-height: 19px; } .pond b { padding: 4px 6px 5px; font-size: 18px; }
 }
 @media (max-width: 680px) and (max-resolution: 1.4dppx) { .bank { --s: 2; } }
@@ -228,6 +230,7 @@ kbd { color: var(--ink); font: 600 .86em/1 var(--body); background: var(--card);
   .catch, .trust { grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; }
   .less { grid-template-columns: 320px minmax(0, 1fr); gap: 36px; }
   .install { grid-template-columns: minmax(0, 1fr); }
+  .pitch p { max-width: 540px; }
   .pitch { max-width: 620px; }
   .stage { --man: 56%; }
   .dock { position: relative; width: min(400px, 100%); aspect-ratio: 400 / 620; margin: 48px auto 56px; border: 0; box-shadow: 0 0 0 3px var(--ink); }

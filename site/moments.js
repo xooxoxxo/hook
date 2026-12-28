@@ -114,7 +114,7 @@
   // 4. Done: a bite, the reel, the fish out of the water, and from his hand into the bucket in Hook.
   function caught(el) {
     const panel = el.querySelector('.panel'), last = panel.querySelector('img'), lake = window.banks?.all.find(b => b.el.dataset.bank === 'pier');
-    const picture = n => { const i = new Image(760, 1240); i.src = last.src.replace('fish-6', `fish-${n}`); i.alt = ''; panel.append(i); return i; };
+    const picture = n => { const i = new Image(760, 1240); i.dataset.src = last.src.replace('fish-6', `fish-${n}`); i.alt = ''; panel.append(i); return i; };
     const [splash, away, ready] = [5, 2, 1].map(picture), done = make('i', 'press'), fish = make('canvas', 'flying');
     fish.ariaHidden = 'true'; panel.append(done); el.append(fish); el.classList.add('live');
     const PRESS = .4, FLY = 4.15, IN = 4.85, END = 7.1;
@@ -147,7 +147,7 @@
   // 2. The steps, in pictures of the app: copied, pasted, ticked, done; and the agent carries on.
   function steps(el) {
     const panel = el.querySelector('.panel'), last = panel.querySelector('img'), list = [...el.querySelectorAll('.steps > li')], [paste, reply] = el.querySelectorAll('.said');
-    const shots = [4, 3, 2, 1].map(n => { const i = new Image(760, 1240); i.src = last.src.replace('steps-5', `steps-${n}`); i.alt = ''; panel.append(i); return i; }).reverse();
+    const shots = [4, 3, 2, 1].map(n => { const i = new Image(760, 1240); i.dataset.src = last.src.replace('steps-5', `steps-${n}`); i.alt = ''; panel.append(i); return i; }).reverse();
     const slip = make('p', 'copied', paste.innerHTML), done = make('i', 'press'), copy = make('i', 'press copy');
     slip.ariaHidden = 'true'; el.append(slip); panel.append(done, copy); el.classList.add('live');
     const letters = [...reply.textContent].map(c => Object.assign(make('span', ''), { textContent: c })); reply.replaceChildren(...letters);
@@ -209,6 +209,7 @@
   function start(m) {
     if (playing || m.done || document.hidden) return;
     if (off()) return finish(m);
+    if (m.late.some(i => !i.complete || !i.src)) return bring(m);         // its pictures first
     playing = m; m.t = 0; m.measure(); tell([m.el, m.stage]); clock = performance.now(); requestAnimationFrame(tick);
   }
   function finish(m) {
@@ -223,6 +224,9 @@
     if (m.t >= m.END) return finish(m);
     m.at(m.t); requestAnimationFrame(tick);
   }
+  function bring(m) {                                                     // the pictures of a moment come when it is near
+    m.late.forEach(i => { if (i.src) return; i.onload = i.onerror = () => look(m); i.src = i.dataset.src; });
+  }
   function look(m) {
     if (m.done) return;
     const b = m.el.getBoundingClientRect(), seen = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0), room = Math.min(b.height, innerHeight);
@@ -232,16 +236,18 @@
   if (calm.matches) return;
   for (const el of document.querySelectorAll('[data-moment]')) {
     const m = Object.defineProperties({ el, t: 0 }, Object.getOwnPropertyDescriptors(kinds[el.dataset.moment](el)));
-    m.measure(); m.at(0); all.push(m);
+    m.late = [...el.querySelectorAll('img[data-src]')]; m.measure(); m.at(0); all.push(m);
+    new IntersectionObserver((list, me) => list.some(e => e.isIntersecting) && (bring(m), me.disconnect()), { rootMargin: '700px 0px' }).observe(el);
     el.addEventListener('pointerdown', () => playing === m && finish(m));
     new IntersectionObserver(() => look(m), { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe(el);
   }
   addEventListener('resize', () => all.forEach(m => { m.measure(); m.at(m.done ? m.END : m.t); }));
   document.fonts?.ready.then(() => all.forEach(m => { if (m !== playing) { m.measure(); m.at(m.done ? m.END : m.t); } }));
-  addEventListener('scroll', () => playing || all.forEach(look), { passive: true });
+  for (const e of ['scroll', 'hook-bank']) addEventListener(e, () => playing || all.forEach(look), { passive: true });
+  if (off()) all.forEach(finish);
   addEventListener('hook-fish', () => off() && all.forEach(finish));
   addEventListener('beforeprint', () => all.forEach(finish));
   calm.addEventListener('change', () => calm.matches && all.forEach(finish));
   // for the films: hold a moment and draw one point of it
-  window.moments = { all, hold(i) { const m = all[i]; playing = null; m.held = true; m.done = true; m.measure(); return m.END; }, at(i, t) { all[i].at(t); } };
+  window.moments = { all, hold(i) { const m = all[i]; bring(m); playing = null; m.held = true; m.done = true; m.measure(); return m.END; }, at(i, t) { all[i].at(t); } };
 })();
