@@ -55,7 +55,7 @@
       me.cam = place.cam(w).map(Math.round);
       // the section above ends in mist of its own colour, the one below begins in ragged steps
       edge = document.createElement('canvas'); edge.width = w; edge.height = h;
-      const k = edge.getContext('2d'), HIGH = top + 60;
+      const k = edge.getContext('2d'), HIGH = Math.max(top + 60, 52);
       k.fillStyle = css.getPropertyValue('--above');
       for (let y = 0; y < HIGH; y++) for (let x = 0, n = 0; x < w; n++) {
         const run = 6 + Math.floor(random(y * 37 + n) * 22), drift = Math.sin(x / 61 + y / 9) * .05 + Math.sin(x / 23 - y / 17) * .035 + (random(y * 91 + n * 7) - .5) * .05;
@@ -182,7 +182,7 @@
       const want = me.wants(), gap = want - me.p;
       me.p = Math.abs(gap) < .0006 ? want : me.p + gap * (1 - Math.exp(-dt * 11));
       if (!place.walk) return me.p !== want;
-      const goal = mix(...place.walk, soft(.22, .66, me.p)), far = goal - me.x;
+      const goal = mix(...place.walk, soft(.22, el.dataset.bank === 'home' ? .5 : .66, me.p)), far = goal - me.x;
       if (me.step || Math.abs(far) > 14) {
         const pace = Math.min(108, 46 + Math.abs(far) * .5);
         me.since += dt * pace;
@@ -190,7 +190,7 @@
         if (me.step) { me.facing = me.step; me.act = null; }
         while (me.since >= 4) { me.since -= 4; if (me.step) { me.x += me.step * Math.min(4, Math.abs(goal - me.x)); me.way++; } }
       }
-      if (!me.step && el.dataset.bank === 'home' && me.p > .5) me.act = (me.act ?? 0) + dt; else if (el.dataset.bank === 'home' && !me.step && me.act !== null && me.p < .3) me.act = null;
+      if (!me.step && Math.abs(far) <= 14 && el.dataset.bank === 'home' && me.p >= .5) me.act = (me.act ?? 0) + dt; else if (el.dataset.bank === 'home' && !me.step && me.act !== null && me.p < .3) me.act = null;
       return me.p !== want || !!me.step || (el.dataset.bank === 'home' && me.act !== null && me.act < 4.7);
     };
     return me;

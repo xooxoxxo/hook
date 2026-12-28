@@ -1,6 +1,6 @@
 """The homepage (site/index.html): every file, link and picture on it exists, pictures carry
-their real size and a description, nothing loads from another site, and the page stays light.
-Standard library only."""
+their real size and a description, nothing loads from another site, the page stays light, and
+the pictures its scripts name exist, too. Standard library only."""
 from __future__ import annotations
 
 import importlib.util
@@ -14,7 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 PAGE = SITE / "index.html"
-WEIGHT_LIMIT = 1_000_000
+FIRST_LIMIT = 700_000            # what a visitor loads before scrolling
+WEIGHT_LIMIT = 3_000_000         # the page with every scene
+SCRIPTS = ("valley.js", "lake.js", "moments.js", "site.js")
+PICTURES = ("img/app", "img/lake")
 spec = importlib.util.spec_from_file_location("build_docs_site", ROOT / "scripts" / "build-docs-site.py")
 docs_site = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(docs_site)
@@ -142,9 +145,41 @@ class Homepage(unittest.TestCase):
         away = [u for u in self.page.loads() if ELSEWHERE.match(u) and not u.startswith("data:")]   # data: is in the page
         self.assertEqual(away, [])
 
+    def scripts(self) -> str:
+        return "".join((SITE / name).read_text("utf-8") for name in SCRIPTS)
+
     def test_the_page_stays_light(self):
         files = {PAGE} | {SITE / u for u in self.page.loads() if not ELSEWHERE.match(u)}
+        files |= {f for folder in PICTURES for f in (SITE / folder).iterdir()}
         self.assertLess(sum(f.stat().st_size for f in files), WEIGHT_LIMIT)
+
+    def test_the_first_screen_stays_light(self):
+        names = re.search(r"const names = \[(.*?)\]", (SITE / "valley.js").read_text("utf-8")).group(1)
+        scene = [next((SITE / "img/lake").glob(f"{n}.*")) for n in re.findall(r"'(\w+)'", names)]
+        self.assertGreater(len(scene), 3)
+        early = [SITE / a["src"] for a in self.page.every("img") if a.get("loading") != "lazy" and "still" not in a.get("class", "")]
+        fonts = [SITE / u for u in self.page.loads() if u.endswith(".woff2")]
+        files = {PAGE, *(SITE / name for name in SCRIPTS), *scene, *early, *fonts}
+        self.assertLess(sum(f.stat().st_size for f in files), FIRST_LIMIT)
+
+    def test_the_pictures_the_scripts_name_exist(self):
+        files = {f.name for f in (SITE / "img/lake").iterdir()}
+        named = re.findall(r"'([\w*-]+\.(?:avif|webp))'", (SITE / "lake.js").read_text("utf-8"))
+        self.assertGreater(len(named), 10)
+        lost = [n for n in named if not any(re.fullmatch(re.escape(n).replace(r"\*", r"\w+"), f) for f in files)]
+        self.assertEqual(lost, [])
+        plain = [a["data-plain"] for a in self.page.every("img") if "data-plain" in a]
+        self.assertEqual([p for p in plain if not (SITE / "img/app" / f"{p}.webp").is_file()], [])
+
+    def test_no_picture_is_left_over(self):
+        text = self.html + self.scripts()
+        for folder in PICTURES:
+            for file in sorted((SITE / folder).iterdir()):
+                stem = file.stem
+                forms = {file.name, f"data-plain=\"{stem}\"", re.sub(r"\d$", "${n}", stem), re.sub(r"^(day|sunset|night|dawn)-man$", "${name}-man", stem),
+                         re.sub(r"-(west|east|pond)$", "-*", stem) + file.suffix, f"'{stem}'"}
+                with self.subTest(file.name):
+                    self.assertTrue(any(form in text for form in forms))
 
     def test_headings_step_down_one_level_at_a_time(self):
         levels = [int(tag[1]) for tag, _ in self.page.tags if re.fullmatch(r"h[1-6]", tag)]

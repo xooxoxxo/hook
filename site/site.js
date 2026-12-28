@@ -20,7 +20,14 @@ document.querySelectorAll("[data-copy]").forEach(function (button) {
 // The switch for the fish: without them the lake on this page keeps still, too. The choice stays for the visit.
 (function (button) {
   var root = document.documentElement;
-  function show() { button.setAttribute("aria-checked", String(root.dataset.fish !== "off")); }
+  function show() {
+    var off = root.dataset.fish === "off";
+    button.setAttribute("aria-checked", String(!off));
+    document.querySelectorAll("[data-plain]").forEach(function (image) {        // the app's own look with the catches hidden
+      image.dataset.fish = image.dataset.fish || image.getAttribute("src");
+      image.src = off ? "img/app/" + image.dataset.plain + ".webp" : image.dataset.fish;
+    });
+  }
   button.hidden = false;
   show();
   button.addEventListener("click", function () {

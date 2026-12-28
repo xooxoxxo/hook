@@ -158,7 +158,7 @@
       slip.style.width = `${q.width}px`; a = [p.left - o.left + 16 * k, p.top - o.top + 690 * k]; b = [q.left - o.left, q.top - o.top];
     }
     function at(t) {
-      shots.forEach((i, n) => { i.style.opacity = 1 - clamp((t - NEXT[n]) / .12); });
+      shots.forEach((i, n) => { i.style.opacity = 1 - clamp((t - NEXT[n]) / .06); });
       copy.style.opacity = t > COPY && t < COPY + .16 ? 1 : 0; done.style.opacity = t > DONE && t < DONE + .16 ? 1 : 0;
       const now = t < .9 ? 0 : t < SAY - .1 ? 1 : 2; list.forEach((l, n) => l.classList.toggle('now', n === now && t < END));
       const u = inOut(clamp((t - COPY - .12) / (PASTE - COPY - .12)));
