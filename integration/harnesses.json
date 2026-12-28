@@ -195,14 +195,14 @@
     "home": {"default": "~/.gemini/antigravity-cli"},
     "detect": {"bins": ["agy"], "paths": ["~/.gemini/antigravity-cli"], "apps": [], "probe": null},
     "pieces": {
-      "mcp": [{"method": "plugin", "verified": "docs-only"}],
-      "skill": [{"method": "plugin", "verified": "docs-only"}],
-      "instructions": [{"method": "plugin", "verified": "docs-only", "note": "A rule in the plugin."}],
+      "mcp": [{"method": "plugin", "verified": "machine"}],
+      "skill": [{"method": "plugin", "verified": "machine"}],
+      "instructions": [{"method": "plugin", "verified": "machine", "note": "A rule in the plugin."}],
       "replies": [
         {
           "method": "plugin",
-          "verified": "docs-only",
-          "note": "A SessionStart hook: Antigravity lists no per-prompt hook."
+          "verified": "machine",
+          "note": "A native SessionStart hook."
         }
       ]
     },
@@ -211,15 +211,27 @@
       "render": "plugins/antigravity",
       "dest": "{{plugins}}/antigravity",
       "add": [["agy", "plugin", "install", "{{plugins}}/antigravity"]],
-      "update": [["agy", "plugin", "uninstall", "hook"], ["agy", "plugin", "install", "{{plugins}}/antigravity"]],
+      "update": [["agy", "plugin", "install", "{{plugins}}/antigravity"]],
       "remove": [["agy", "plugin", "uninstall", "hook"]],
-      "verified": "docs-only"
+      "verified": "machine"
     },
     "owner_steps": [],
-    "smoke": [{"argv": ["agy", "plugin", "list", "--json"], "expect": "hook"}],
-    "sources": ["https://www.antigravity.google/docs/plugins?tab=cli"],
-    "checked": "2026-11-03",
-    "verified": "docs-only"
+    "smoke": [{
+      "argv": ["agy", "plugin", "list", "--json"],
+      "pluginList": {
+        "name": "hook",
+        "validate": ["agy", "plugin", "validate", "{{home}}/.gemini/config/plugins/hook", "--strict", "--json"],
+        "components": {
+          "mcp": ["mcpServers", "relay"],
+          "skill": ["skills", "instructables"],
+          "instructions": ["rules", "hook.md"],
+          "replies": ["hooks", "hook"]
+        }
+      }
+    }],
+    "sources": ["https://antigravity.google/docs/build-plugins/", "https://antigravity.google/docs/hooks/?tab=cli"],
+    "checked": "2026-12-28",
+    "verified": "machine"
   },
   {
     "id": "copilot-cli",

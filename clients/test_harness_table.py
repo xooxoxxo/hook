@@ -97,7 +97,8 @@ class HarnessTableTest(unittest.TestCase):
                 if entry["plugin"]:
                     levels.append(entry["plugin"]["verified"])
                 self.assertEqual(entry["verified"], min(levels, key=LEVELS.index))
-                self.assertEqual(entry["verified"], "pending" if entry["id"] in ON_THE_MAC else "docs-only")
+                expected = "pending" if entry["id"] in ON_THE_MAC else "docs-only"
+                self.assertEqual(entry["verified"], "machine" if entry["id"] == "antigravity" else expected)
 
     def test_placeholders_known(self):
         for entry in self.table:
@@ -165,7 +166,7 @@ class HarnessTableTest(unittest.TestCase):
                 self.assertTrue(entry["sources"])
                 for url in entry["sources"]:
                     self.assertTrue(url.startswith("https://"), url)
-                self.assertEqual(entry["checked"], "2026-11-03")
+                self.assertEqual(entry["checked"], "2026-12-28" if entry["id"] == "antigravity" else "2026-11-03")
 
     def test_shared_skill_target(self):
         agents = [e["id"] for e in self.table for alt in e["pieces"]["skill"]

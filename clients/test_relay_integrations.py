@@ -677,6 +677,61 @@ class CodexToolsTest(Base):
         self.check_approvals(True)
 
 
+class AntigravityTest(Base):
+    table = [e for e in real_table() if e["id"] == "antigravity"]
+
+    def setUp(self):
+        super().setUp()
+        self.w.add_cli("agy")
+        self.installed = {"name": "hook", "enabled": True, "version": "9.9.9",
+                          "skills": ["instructables"], "mcpServers": ["relay"],
+                          "rules": ["hook.md"], "hooks": ["hook"]}
+        self.listing([self.installed])
+        self.assertEqual(self.w.run("sync")[0], 0)
+        self.w.clear_calls()
+
+    def listing(self, rows, valid=True):
+        self.w.config["rules"] = [
+            {"prog": "agy", "prefix": ["plugin", "list"], "action": "print",
+             "text": rows if isinstance(rows, str) else json.dumps(rows)},
+            {"prog": "agy", "prefix": ["plugin", "validate"], "action": "print",
+             "text": json.dumps({"components": {"rules": int(valid), "skills": 1, "mcpServers": 1, "hooks": 1}})}]
+        self.w.save_config()
+
+    def test_status_checks_the_enabled_plugin_and_each_component(self):
+        self.assertEqual(self.w.harness("antigravity")["state"], "installed")
+        self.assertEqual(self.w.calls()[0]["argv"], ["plugin", "list", "--json"])
+        self.assertEqual(self.w.calls()[1]["argv"][:2], ["plugin", "validate"])
+        for key, piece in (("skills", "skill"), ("rules", "instructions"), ("hooks", "replies"),
+                           ("mcpServers", "mcp")):
+            with self.subTest(key):
+                self.listing([dict(self.installed, name="migrated-settings"), dict(self.installed, **{key: []})])
+                h = self.w.status("--smoke")["harnesses"][0]
+                self.assertFalse(h["smoke"]["ok"])
+                self.assertEqual([p["piece"] for p in h["pieces"] if p["state"] != "installed"], [piece])
+
+    def test_invalid_rule_even_when_listed(self):
+        self.listing([self.installed], valid=False)
+        self.assertNotEqual(self.w.piece("antigravity", "instructions")["state"], "installed")
+
+    def test_unavailable_disabled_or_invalid_list_is_never_installed(self):
+        for rows in ([], [dict(self.installed, enabled=False)], SECRET, {}, [{"name": "hookish"}]):
+            with self.subTest(rows=rows):
+                self.listing(rows)
+                h = self.w.harness("antigravity")
+                self.assertNotIn(SECRET, json.dumps(h))
+                self.assertNotEqual(h["state"], "installed")
+        self.w.drop_cli("agy")
+        self.assertEqual(self.w.harness("antigravity")["state"], "blocked")
+
+    def test_sync_replaces_an_old_plugin_without_uninstalling(self):
+        self.w.build("9.9.10")
+        self.assertEqual(self.w.run("sync")[0], 0)
+        self.assertEqual([c["argv"][:2] for c in self.w.calls()], [["plugin", "install"]])
+        self.listing([dict(self.installed, version="9.9.10")])
+        self.assertEqual(self.w.harness("antigravity")["state"], "installed")
+
+
 class PluginTest(unittest.TestCase):
     """The plugin path, with the real claude-code entry and a fake `claude`."""
 

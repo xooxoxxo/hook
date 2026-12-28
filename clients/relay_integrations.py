@@ -1934,9 +1934,8 @@ def _changes(ctx: Context, hid: str) -> List[Dict[str, str]]:
     return out
 
 
-def status(table, manifest, detections, values, runner, *, smoke: bool) -> Dict[str, Any]:
-    """The status JSON (T11 reads it; its keys are stable). Fast: files and the manifest only,
-    unless smoke runs the harnesses' own checks."""
+def status(table, manifest, detections, values, runner, *, smoke: bool, harness: Optional[str] = None) -> Dict[str, Any]:
+    """The status JSON. Check registered plugin components even without --smoke."""
     ctx = Context(table, manifest, values, runner)
     harnesses = []
     asks = manifest.data.get("asks") or {}
@@ -1946,6 +1945,9 @@ def status(table, manifest, detections, values, runner, *, smoke: bool) -> Dict[
         det = detections.get(hid) or Detection(hid, False, [])
         managed = bool(manifest.owned_by(hid)) or hid in manifest.harnesses
         items = [it for it in ctx.items(entry) if it.piece != "plugin"]
+        checks = None
+        if (smoke or managed) and (harness is None or harness == hid):
+            checks = _smoke(ctx, entry, items, full=smoke)
         pieces = [_piece_json(ctx, it) for it in items]
         steps = [{"id": s["id"], "title": (asks.get(s["id"]) or {}).get("title", s["title"]),
                   "askId": (asks.get(s["id"]) or {}).get("askId"), "state": asks[s["id"]].get("state")}
@@ -1960,7 +1962,7 @@ def status(table, manifest, detections, values, runner, *, smoke: bool) -> Dict[
              "removed": hid in removed, "state": state,
              "verified": entry.get("verified"), "pieces": pieces, "ownerSteps": steps, "changes": _changes(ctx, hid)}
         if smoke:
-            h["smoke"] = _smoke(ctx, entry, items)
+            h["smoke"] = checks
         harnesses.append(h)
     errors = []
     if manifest.problem:
@@ -1978,11 +1980,60 @@ def status(table, manifest, detections, values, runner, *, smoke: bool) -> Dict[
     }
 
 
-def _smoke(ctx: Context, entry: Dict[str, Any], items: List[Item]) -> Dict[str, Any]:
+def _plugin_status(ctx: Context, check: Dict[str, Any], ph: Dict[str, str], items: List[Item]) -> bool:
+    """Check the installed copy. A list can include rule files the loader skips.
+    Never echo command output: other plugins may have private settings."""
+    spec = check["pluginList"]
+    name = spec["name"]
+    issues = {}
+
+    def read(argv):
+        rc, out, _ = ctx.runner.run(_argv(argv, ph), timeout=3)
+        try:
+            return rc, json.loads(out)
+        except ValueError:
+            return rc, None
+
+    rc, rows = read(check["argv"])
+    matches = [r for r in rows if isinstance(r, dict) and r.get("name") == name] if isinstance(rows, list) else []
+    if rc or not isinstance(rows, list):
+        note = f"could not check installed plugins with `{check['argv'][0]}`"
+    elif len(matches) != 1:
+        note = f"expected one installed {name} plugin"
+    elif matches[0].get("enabled") is not True:
+        note = f"the {name} plugin is disabled"
+    else:
+        plugin = matches[0]
+        rc, report = read(spec["validate"])
+        counts = report.get("components") if isinstance(report, dict) else None
+        for piece, (field, component) in spec["components"].items():
+            listed = plugin.get(field)
+            if not isinstance(listed, list) or component not in listed:
+                issues[piece] = f"the installed plugin does not list {component} in {field}"
+            elif not isinstance(counts, dict) or counts.get(field) != 1:
+                issues[piece] = f"the installed plugin did not validate {field}"
+        note = None
+        if rc and not issues:
+            note = "the installed plugin failed strict validation"
+        elif plugin.get("version") != ctx.values.version:
+            note = "the installed plugin has a different version"
+    for item in items:
+        issue = issues.get(item.piece, note)
+        if issue and item.method == "plugin" and item.state in ("installed", "accepted"):
+            item.state, item.note = "blocked", issue
+    return not issues and not note
+
+
+def _smoke(ctx: Context, entry: Dict[str, Any], items: List[Item], *, full: bool) -> Dict[str, Any]:
     checks = []
     ph = placeholders(ctx.values, entry)
     for check in entry.get("smoke") or []:
-        if "argv" in check:
+        if "pluginList" in check:
+            ok = _plugin_status(ctx, check, ph, items)
+            checks.append({"check": " ".join(check["argv"][:3]), "ok": ok})
+        elif not full:
+            continue
+        elif "argv" in check:
             argv = _argv(check["argv"], ph)
             rc, out, err = ctx.runner.run(argv)
             ok = rc == 0 and (check.get("expect") is None or check["expect"] in out)
@@ -2266,7 +2317,7 @@ def main(argv: Optional[List[str]] = None, *, env=None, runner=None, client_fact
 def _cmd_status(args, table, manifest, values, run, out) -> int:
     if args.harness and args.harness not in {e["id"] for e in table}:
         raise UsageError(f"no harness {args.harness!r} in the table")
-    st = status(table, manifest, detect(table, values, run), values, run, smoke=args.smoke)
+    st = status(table, manifest, detect(table, values, run), values, run, smoke=args.smoke, harness=args.harness)
     if args.harness:
         st["harnesses"] = [h for h in st["harnesses"] if h["id"] == args.harness]
     if args.json:
