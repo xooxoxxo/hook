@@ -183,6 +183,12 @@ class BuildTest(unittest.TestCase):
         with self.assertRaisesRegex(rb.BundleError, "24000"):
             rb._antigravity_skill("é" * 12001 + "## Correcting an open ask", self.tmp)
 
+    def test_claude_strict_marketplace_metadata(self):
+        manifest = json.loads(self.read("plugins/claude/.claude-plugin/marketplace.json"))
+        plugin = json.loads(self.read("plugins/claude/.claude-plugin/plugin.json"))
+        self.assertTrue(manifest.get("description"))
+        self.assertEqual(plugin.get("author"), manifest["owner"])
+
     def test_no_mcp_json_in_claude_plugin(self):
         names = [p.name for p in (self.out / "plugins" / "claude").rglob("*")]
         self.assertNotIn(".mcp.json", names)

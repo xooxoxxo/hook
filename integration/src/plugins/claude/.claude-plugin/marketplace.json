@@ -1,5 +1,6 @@
 {
   "name": "hook",
   "owner": {"name": "Hook"},
+  "description": "Hook instructables and owner replies for Claude Code",
   "plugins": [{"name": "hook", "source": "./"}]
 }
