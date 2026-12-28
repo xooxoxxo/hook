@@ -23,7 +23,7 @@ INSTRUCTABLE = json.loads((ROOT / "schema" / "instructable.v1.json").read_text("
 
 IDS = ["claude-code", "codex", "gemini-cli", "antigravity", "copilot-cli", "vscode-copilot", "cursor",
        "opencode", "zed", "pi", "devin", "factory", "kiro", "amp", "cline", "goose", "junie", "warp"]
-ON_THE_MAC = {"claude-code", "codex", "gemini-cli", "copilot-cli", "cursor", "opencode", "zed", "pi"}
+ON_THE_MAC = {"claude-code", "codex", "gemini-cli", "antigravity", "copilot-cli", "cursor", "opencode", "zed", "pi"}
 PIECES = ("mcp", "skill", "instructions", "replies")
 LEVELS = ("docs-only", "pending", "machine")       # lowest first
 DUMMY = {
@@ -98,7 +98,7 @@ class HarnessTableTest(unittest.TestCase):
                     levels.append(entry["plugin"]["verified"])
                 self.assertEqual(entry["verified"], min(levels, key=LEVELS.index))
                 expected = "pending" if entry["id"] in ON_THE_MAC else "docs-only"
-                self.assertEqual(entry["verified"], "machine" if entry["id"] == "antigravity" else expected)
+                self.assertEqual(entry["verified"], expected)
 
     def test_placeholders_known(self):
         for entry in self.table:

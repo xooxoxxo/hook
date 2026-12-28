@@ -27,7 +27,7 @@ Every config points to a stable path, never a versioned folder: `~/.local/share/
 | Claude Code | `claude mcp add-json --scope user relay` | plugin `hook@hook` | `~/.claude/rules/hook.md` | per prompt (plugin) | none | not yet |
 | Codex | `codex mcp add relay` | `~/.agents/skills` | block in `~/.codex/AGENTS.md` (`AGENTS.override.md` when that has text) | per prompt (`~/.codex/hooks.json`) | trust the hook in `/hooks`, once | not yet |
 | Gemini CLI | extension, `gemini extensions link` | `~/.agents/skills` | the extension's context file | per prompt (extension) | none | not yet |
-| Antigravity CLI | plugin, `agy plugin install` | plugin | a rule in the plugin | session start (plugin) | none | yes |
+| Antigravity CLI | plugin, `agy plugin install` | plugin | a rule in the plugin | session start (plugin) | none | not yet |
 | Copilot CLI | `copilot mcp add relay` | `~/.agents/skills` | `~/.copilot/instructions/hook.instructions.md` | session start (`~/.copilot/hooks/hook.json`) | none | not yet |
 | VS Code Copilot | Copilot CLI's `~/.copilot/mcp-config.json` | `~/.agents/skills` | Copilot CLI's file | session start (Copilot CLI's file) | none | from docs |
 | Cursor | plugin in `~/.cursor/plugins/local/hook` | `~/.agents/skills` | `rules/hook.mdc` in the plugin | session start (plugin) | Reload Window after Hook adds or updates the plugin | not yet |

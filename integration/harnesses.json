@@ -201,7 +201,7 @@
       "replies": [
         {
           "method": "plugin",
-          "verified": "machine",
+          "verified": "pending",
           "note": "A native SessionStart hook."
         }
       ]
@@ -231,7 +231,7 @@
     }],
     "sources": ["https://antigravity.google/docs/build-plugins/", "https://antigravity.google/docs/hooks/?tab=cli"],
     "checked": "2026-12-28",
-    "verified": "machine"
+    "verified": "pending"
   },
   {
     "id": "copilot-cli",
