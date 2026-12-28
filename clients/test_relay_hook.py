@@ -73,6 +73,7 @@ class FormatTest(Base):
             "claude": lambda t: {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": t}},
             "gemini": lambda t: {"hookSpecificOutput": {"hookEventName": "BeforeAgent", "additionalContext": t}},
             "cursor": lambda t: {"additional_context": t},
+            "antigravity": lambda t: {"injectSteps": [{"userMessage": t}]},
             "copilot": lambda t: {"additionalContext": t},
         }
         for fmt in rh.FORMATS:
@@ -100,16 +101,24 @@ class FormatTest(Base):
     def test_emit_is_empty_without_lines(self):
         for fmt in rh.FORMATS:
             for when in rh.WHENS:
-                self.assertEqual(rh.emit([], fmt, when), "")
+                self.assertEqual(rh.emit([], fmt, when), "{}\n" if fmt == "antigravity" else "")
 
-    def test_no_lines_no_output_at_all(self):
+    def test_no_lines_no_injected_context(self):
         for fmt in rh.FORMATS:
             with self.subTest(fmt=fmt):
-                self.assertEqual(self.hook("--format", fmt, stdin=stdin_of({"session_id": "s1"})), ("", ""))
-                self.assertEqual(self.hook("--format", fmt, stdin=stdin_of({"session_id": "s1"})), ("", ""))
+                self.assertEqual(self.hook("--format", fmt, stdin=stdin_of({"session_id": "s1"})),
+                                 ("{}\n" if fmt == "antigravity" else "", ""))
+                self.assertEqual(self.hook("--format", fmt, stdin=stdin_of({"session_id": "s1"})),
+                                 ("{}\n" if fmt == "antigravity" else "", ""))
+
+    def test_antigravity_injects_recent_replies_at_session_start(self):
+        self.assertEqual(self.hook("--format", "antigravity"), ("{}\n", ""))
+        self.add(A, "reply", "yes")
+        out, err = self.hook("--format", "antigravity")
+        self.assertEqual(json.loads(out), {"injectSteps": [{"userMessage": LINE}]})
 
     def test_default_when_per_format(self):
-        self.assertEqual(rh.SESSION_START, {"cursor", "copilot"})
+        self.assertEqual(rh.SESSION_START, {"cursor", "copilot", "antigravity"})
         self.add(A, "reply", "yes")
         # Session start prints at once (no cursor), prompt formats start silent.
         self.assertEqual(json.loads(self.hook("--format", "cursor")[0]), {"additional_context": LINE})
