@@ -16,3 +16,17 @@ document.querySelectorAll("[data-copy]").forEach(function (button) {
     setTimeout(function () { button.textContent = "Copy"; }, 1600);
   });
 });
+
+// The switch for the fish: without them the lake on this page keeps still, too. The choice stays for the visit.
+(function (button) {
+  var root = document.documentElement;
+  function show() { button.setAttribute("aria-checked", String(root.dataset.fish !== "off")); }
+  button.hidden = false;
+  show();
+  button.addEventListener("click", function () {
+    if (root.dataset.fish === "off") { delete root.dataset.fish; } else { root.dataset.fish = "off"; }
+    try { sessionStorage.setItem("hook-fish", root.dataset.fish || "on"); } catch (e) {}
+    show();
+    dispatchEvent(new Event("hook-fish"));
+  });
+})(document.getElementById("fish"));

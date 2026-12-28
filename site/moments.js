@@ -115,7 +115,7 @@
   function caught(el) {
     const panel = el.querySelector('.panel'), last = panel.querySelector('img'), lake = window.banks?.all.find(b => b.el.dataset.bank === 'pier');
     const picture = n => { const i = new Image(760, 1240); i.src = last.src.replace('fish-6', `fish-${n}`); i.alt = ''; panel.append(i); return i; };
-    const [ready, away, splash] = [1, 2, 5].map(picture), done = make('i', 'press'), fish = make('canvas', 'flying');
+    const [splash, away, ready] = [5, 2, 1].map(picture), done = make('i', 'press'), fish = make('canvas', 'flying');
     fish.ariaHidden = 'true'; panel.append(done); el.append(fish); el.classList.add('live');
     const PRESS = .4, FLY = 4.15, IN = 4.85, END = 7.1;
     let from = [0, 0], to = [0, 0], size = 2;
@@ -137,16 +137,78 @@
       }
     }
     // the man and the upper half of the panel are on the screen
-    const here = () => { const r = panel.getBoundingClientRect(); return lake?.ready && r.top < innerHeight - Math.min(r.height * .68, innerHeight * .47) && r.top > 60; };
+    const here = () => {
+      const r = panel.getBoundingClientRect(), head = innerWidth > 680 ? 130 : 230;
+      return lake?.ready && lake.p > .55 && r.top < Math.max(innerHeight - r.height * .97, head + 40) && r.top > head - 60;
+    };
     return { measure, at, here, stage: lake?.el, get END() { return END; } };
   }
 
+  // 2. The steps, in pictures of the app: copied, pasted, ticked, done; and the agent carries on.
+  function steps(el) {
+    const panel = el.querySelector('.panel'), last = panel.querySelector('img'), list = [...el.querySelectorAll('.steps > li')], [paste, reply] = el.querySelectorAll('.said');
+    const shots = [4, 3, 2, 1].map(n => { const i = new Image(760, 1240); i.src = last.src.replace('steps-5', `steps-${n}`); i.alt = ''; panel.append(i); return i; }).reverse();
+    const slip = make('p', 'copied', paste.innerHTML), done = make('i', 'press'), copy = make('i', 'press copy');
+    slip.ariaHidden = 'true'; el.append(slip); panel.append(done, copy); el.classList.add('live');
+    const letters = [...reply.textContent].map(c => Object.assign(make('span', ''), { textContent: c })); reply.replaceChildren(...letters);
+    const COPY = 1.1, PASTE = 2.1, NEXT = [COPY + .06, 2.9, 3.9, 4.6], DONE = 5.3, SAY = 5.6, END = 6.8;
+    let a = [0, 0], b = [0, 0];
+    function measure() {
+      const o = el.getBoundingClientRect(), p = panel.getBoundingClientRect(), q = paste.getBoundingClientRect(), k = p.width / 760;
+      slip.style.width = `${q.width}px`; a = [p.left - o.left + 16 * k, p.top - o.top + 690 * k]; b = [q.left - o.left, q.top - o.top];
+    }
+    function at(t) {
+      shots.forEach((i, n) => { i.style.opacity = 1 - clamp((t - NEXT[n]) / .12); });
+      copy.style.opacity = t > COPY && t < COPY + .16 ? 1 : 0; done.style.opacity = t > DONE && t < DONE + .16 ? 1 : 0;
+      const now = t < .9 ? 0 : t < SAY - .1 ? 1 : 2; list.forEach((l, n) => l.classList.toggle('now', n === now && t < END));
+      const u = inOut(clamp((t - COPY - .12) / (PASTE - COPY - .12)));
+      slip.style.visibility = u > 0 && u < 1 ? 'visible' : 'hidden';
+      slip.style.transform = `translate(${(a[0] + (b[0] - a[0]) * u).toFixed(1)}px,${(a[1] + (b[1] - a[1]) * u - 46 * Math.sin(Math.PI * u)).toFixed(1)}px)`;
+      paste.style.opacity = t >= PASTE ? 1 : 0;
+      letters.forEach((l, n) => { l.style.opacity = t >= SAY + n * .016 ? 1 : 0; });
+    }
+    const here = () => { const r = panel.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(r.height, innerHeight) * .75; };
+    return { measure, at, here, get END() { return END; } };
+  }
+
+  // 6. An ask comes to one Mac, and the rings carry it to the others.
+  function pond(el) {
+    const water = window.banks?.all.find(b => b.el === el), posts = [...el.querySelectorAll('li')], notes = posts.map(p => p.querySelector('.note-slip'));
+    el.classList.add('live');
+    const DROP = .5; let reach = [0, 0, 0], END = 4.6, foot = [];
+    function measure() {
+      const o = el.getBoundingClientRect(); foot = posts.map(p => { const r = p.querySelector('img').getBoundingClientRect(); return [r.left + r.width / 2 - o.left, r.top + r.height * .7 - o.top]; });
+      reach = foot.map(f => Math.hypot(f[0] - foot[0][0], (f[1] - foot[0][1]) / .24 * .3)); END = DROP + 3.2 + .7;
+    }
+    const when = n => DROP + reach[n] / Math.max(1, reach[2]) * 3.2 * .94;
+    function at(t) {
+      if (water) water.act = t > 0 && t < END ? { foot, r: Math.max(0, t - DROP) / 3.2 * reach[2], live: t < END, hit: posts.map((p, n) => t - when(n)) } : null;
+      notes.forEach((n, i) => { const u = clamp((t - when(i) + (i ? 0 : .3)) / .32), v = out(u); n.style.opacity = u ? 1 : 0; n.style.transform = `translate(-50%,${((1 - v) * (i ? 26 : -60)).toFixed(1)}px)`; });
+    }
+    return { measure, at, stage: el, here: () => { const r = el.getBoundingClientRect(); return water?.ready && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > r.height * .85; }, get END() { return END; } };
+  }
+
+  // 7. What changed in a command, looked at part by part. Quiet.
+  function changed(el) {
+    const light = make('i', 'spot'), BOX = [[24, 232, 712, 120], [130, 640, 576, 124], [130, 764, 576, 158], [440, 1364, 292, 80]], AT = [.5, 1.9, 3, 4.5], END = 6.4;
+    el.append(light); el.classList.add('live');
+    function at(t) {
+      const k = el.clientWidth / 760; let n = 0; while (n < 3 && t >= AT[n + 1]) n++;
+      const u = inOut(clamp((t - AT[n]) / .45)), was = BOX[Math.max(0, n - 1)], v = BOX[n].map((b, i) => (was[i] + (b - was[i]) * u) * k);
+      light.style.cssText = `left:${v[0]}px;top:${v[1]}px;width:${v[2]}px;height:${v[3]}px;opacity:${clamp(t / .5) * clamp((END - t) / .5)}`;
+    }
+    const here = () => { const r = el.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(r.height * .85, innerHeight * .85); };
+    return { measure() {}, at, here, get END() { return END; } };
+  }
+
   // ---- when they play
-  const kinds = { asked, caught }, all = [];
+  const kinds = { asked, steps, caught, pond, changed }, all = [];
   let playing = null, clock = 0;
   const tell = busy => dispatchEvent(new CustomEvent('hook-moment', { detail: busy }));
+  const off = () => document.documentElement.dataset.fish === 'off';
   function start(m) {
     if (playing || m.done || document.hidden) return;
+    if (off()) return finish(m);
     playing = m; m.t = 0; m.measure(); tell([m.el, m.stage]); clock = performance.now(); requestAnimationFrame(tick);
   }
   function finish(m) {
@@ -176,6 +238,8 @@
   }
   addEventListener('resize', () => all.forEach(m => { m.measure(); m.at(m.done ? m.END : m.t); }));
   document.fonts?.ready.then(() => all.forEach(m => { if (m !== playing) { m.measure(); m.at(m.done ? m.END : m.t); } }));
+  addEventListener('scroll', () => playing || all.forEach(look), { passive: true });
+  addEventListener('hook-fish', () => off() && all.forEach(finish));
   addEventListener('beforeprint', () => all.forEach(finish));
   calm.addEventListener('change', () => calm.matches && all.forEach(finish));
   // for the films: hold a moment and draw one point of it

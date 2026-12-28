@@ -17,8 +17,8 @@
 <link rel="preload" href="fonts/jersey15.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 /* Before the first paint: is there an arrival to wait for? Then the panel waits outside, too. */
-(d => { let been; try { been = sessionStorage.getItem('hook-arrived'); } catch {}
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !been) d.classList.add('coming'); })(document.documentElement);
+(d => { let been; try { been = sessionStorage.getItem('hook-arrived'); if (sessionStorage.getItem('hook-fish') === 'off') d.dataset.fish = 'off'; } catch {}
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !been && !d.dataset.fish) d.classList.add('coming'); })(document.documentElement);
 </script>
 <script src="valley.js" defer></script>
 <script src="lake.js" defer></script>
@@ -84,7 +84,7 @@ img { max-width: 100%; height: auto; }
 .lake { background: linear-gradient(var(--lake-deep), #1f5863); padding-block: 92px 104px; }
 .lake p { color: #e8f4f4; }
 .note { position: absolute; z-index: 1; left: var(--edge); bottom: 34px; background: var(--paper); border: 3px solid var(--ink); padding: 9px 14px; font-size: 16px; line-height: 1.4; }
-kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; border-radius: 4px; }
+kbd { color: var(--ink); font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; border-radius: 4px; }
 .coming .note { visibility: hidden; } .coming.here .note { visibility: visible; }
 .frame { box-shadow: 0 0 0 3px var(--ink), 0 14px 34px rgba(8, 12, 26, .35); }
 .compare { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 22px clamp(28px, 4vw, 56px); margin-top: 36px; }
@@ -97,33 +97,21 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
 .lines .tool { color: #b3a598; }
 .lines mark, .slip mark { background: var(--straw); color: var(--ink); padding: 2px 0; box-shadow: 4px 0 0 var(--straw), -4px 0 0 var(--straw); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .compare > p { grid-column: 1 / -1; max-width: none; }
-.start { margin-top: 104px; }
-.steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px clamp(28px, 4vw, 56px); margin-top: 36px; }
-.steps li { counter-increment: step; display: grid; gap: 10px; align-content: start; }
-.steps li::before { content: counter(step); width: 44px; height: 44px; margin-bottom: 6px; display: grid; place-items: center; background: var(--paper); color: var(--plum); border: 3px solid var(--ink); font: 400 27px/1 var(--pixel); }
 .replies { display: grid; grid-template-columns: minmax(210px, 1fr) repeat(2, minmax(0, 400px)); grid-template-rows: auto 1fr; gap: 34px clamp(28px, 3vw, 40px); align-items: start; margin-top: 68px; }
 .replies figure { display: contents; }
 .replies figcaption { grid-column: 1; display: grid; gap: 8px; }
 .replies img { grid-area: 1 / 2 / span 2; }
 .replies figure + figure img { grid-column: 3; }
-.dusk .under { background: linear-gradient(var(--dusk), var(--dusk-deep)); padding-block: 84px 104px; }
 .dusk p, .dusk li { color: #f0e6f2; }
-.catch { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--gap); align-items: center; }
-.catch > div { display: grid; gap: 22px; }
-.catch .market { width: 380px; margin-top: 10px; }
-.less { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: var(--gap); align-items: center; margin-top: 88px; }
 .less ul { list-style: none; display: grid; gap: 14px; margin-block: 22px; }
 .less li { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 16px; max-width: 58ch; }
 .less li::before { content: ""; height: 10px; margin-top: calc((1.55em - 10px) / 2); background: #d8a24a; }
-.dark .under { background: linear-gradient(var(--night), var(--night-deep)); padding-block: 84px 110px; }
 .dark p, .dark dd { color: #cfd9ef; }
 .away { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px var(--gap); }
 .away h2 { grid-column: 1 / -1; margin-bottom: 4px; }
 .away > div { display: grid; gap: 10px; align-content: start; border-top: 3px solid #35507f; padding-top: 18px; }
-.trust { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--gap); align-items: center; margin-top: 88px; }
 .trust dl { display: grid; gap: 22px; margin-top: 26px; }
 .trust dd { margin-top: 6px; max-width: 56ch; }
-.dawn { background: var(--dawn); color: #1d1f3d; }
 .install { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: var(--gap); align-items: baseline; padding-block: 76px 64px; }
 .install > div { display: grid; gap: 20px; align-content: start; }
 .cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 3px; background: var(--slate); color: #f5ede4; border: 3px solid var(--brass); outline: 3px solid var(--ink); }
@@ -148,7 +136,7 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
 .live .lines .earlier { position: relative; bottom: auto; }
 .live .lines .more { display: block; }
 .live .lines mark:not(.lit) { background: none; box-shadow: none; color: inherit; }
-.live .slot { z-index: 0; background: repeating-linear-gradient(90deg, #7a4424 0 50px, #5f341b 50px 52px); }
+.live .slot { z-index: 0; background: url(img/app/empty.webp) 0 0 / 100% 100%; }
 .tackle { position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; }
 .tackle i, .tackle div { position: absolute; left: 0; top: 0; }
 .tackle i { width: 2px; height: 1px; margin-left: -1px; background: #dfe9ea; transform-origin: 1px 0; }
@@ -167,17 +155,66 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
 [data-bank="market"] { --above: var(--dusk-deep); --under: var(--night); }
 [data-bank="home"] { --above: var(--night-deep); --under: #8792c0; }
 
-/* Moment 4. Hook's panel reaches up into the picture of the lake. */
-.catch { position: relative; }
-.catch .panel { position: relative; z-index: 2; margin-top: -330px; }
-.panel img { width: 100%; }
-.live .panel img + img { position: absolute; inset: 0; }
+.bank.pond { height: calc(232px * var(--s)); --above: var(--night); --under: var(--night-deep); }
+
+.start { margin-top: 96px; }
+.panel { position: relative; } .panel img { width: 100%; }
+.live .panel img:not([class]) + img:not([class]), .live .with ~ img:not([class]) { position: absolute; inset: 0; }
 .press { position: absolute; left: 66.3%; top: 92.4%; width: 28.4%; height: 4.9%; background: rgba(20, 8, 20, .35); opacity: 0; }
+.press.copy { left: 87.6%; top: 57.3%; width: 6.2%; height: 3.6%; background: rgba(255, 226, 180, .4); }
+
+/* Moment 2. The steps in words on the left, the same steps in the app on the right. */
+.do { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--gap); align-items: center; margin-top: 40px; }
+.steps { list-style: none; counter-reset: step; display: grid; gap: 38px; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px 22px; }
+.steps li > * { grid-column: 2; }
+.steps li::before { content: counter(step); grid-area: 1 / 1 / span 3; width: 44px; height: 44px; margin-top: -7px; display: grid; place-items: center; background: var(--paper); color: var(--plum); border: 3px solid var(--ink); font: 400 27px/1 var(--pixel); }
+.steps li.now::before { background: var(--straw); }
+.tty { min-height: 47px; margin-top: 6px; padding: 9px 14px; background: var(--slate); border: 3px solid var(--brass); font: 14px/1.6 var(--mono); overflow-wrap: anywhere; } .lake .tty { color: #f5ede4; }
+.copied { position: absolute; z-index: 3; left: 0; top: 0; max-width: none; padding: 9px 14px; background: var(--slate); border: 3px solid var(--straw); font: 14px/1.6 var(--mono); overflow-wrap: anywhere; visibility: hidden; pointer-events: none; }
+
+/* Moment 4. Hook's panel reaches up into the picture of the lake. */
+.dusk .under { background: linear-gradient(var(--dusk), var(--dusk-deep)); padding-block: 40px 72px; }
+.catch { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--gap); align-items: start; }
+.catch > div:first-child { display: grid; gap: 22px; padding-top: 24px; }
+.catch .panel { z-index: 2; margin-top: -330px; }
 .flying { position: absolute; z-index: 3; left: 0; top: 0; image-rendering: pixelated; transform-origin: 38% 0; visibility: hidden; pointer-events: none; }
+
+/* Moment 5. A switch for the fish on this page. */
+.less { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: var(--gap); align-items: center; margin-top: 88px; }
+.tried { display: grid; gap: 24px; }
+.board { aspect-ratio: 760 / 440; overflow: hidden; } .board img { width: 100%; }
+.switch { justify-self: start; display: inline-flex; align-items: center; gap: 16px; padding: 0; border: 0; background: none; color: #fff; font: 400 27px/1 var(--pixel); cursor: pointer; }
+.switch[hidden] { display: none; }
+.track { position: relative; width: 134px; height: 54px; overflow: hidden; background: var(--slate); border: 3px solid var(--brass); outline: 3px solid var(--ink); }
+.track::before, .track::after { position: absolute; top: 0; line-height: 48px; } .track::before { content: "On"; left: 12px; } .track::after { content: "Off"; right: 12px; opacity: 0; }
+.track img { position: absolute; right: 9px; top: 4px; width: 66px; height: 40px; image-rendering: pixelated; transition: transform .32s cubic-bezier(.4, 0, .8, .4); }
+[data-fish="off"] .track img { transform: translate(90px, 6px) rotate(8deg); } [data-fish="off"] .track::before { opacity: 0; } [data-fish="off"] .track::after { opacity: 1; }
+.without, [data-fish="off"] .with, [data-fish="off"] .with ~ img:not(.without), [data-fish="off"] .flying { display: none; } [data-fish="off"] .without { display: block; }
+
+/* Moment 6. The posts stand in the page, the water and its rings are drawn. */
+.dark .under { background: linear-gradient(var(--night), var(--night)); padding-block: 64px 24px; }
+.deep { background: linear-gradient(var(--night-deep), var(--night-deep)); padding-block: 64px 40px; }
+.pond ol { list-style: none; position: absolute; z-index: 1; inset: 0; max-width: 1280px; margin-inline: auto; }
+.pond li { position: absolute; bottom: calc(26px * var(--s)); left: 17%; transform: translateX(-50%); display: grid; justify-items: center; }
+.pond li + li { left: 51%; bottom: calc(10px * var(--s)); } .pond li + li + li { left: 84%; bottom: calc(34px * var(--s)); }
+.pond li img { width: calc(23px * var(--s)); height: calc(114px * var(--s)); image-rendering: pixelated; }
+.pond b { position: absolute; top: calc(27px * var(--s)); padding: 5px 10px 6px; background: var(--paper); border: 3px solid var(--ink); color: var(--ink); font: 400 22px/1 var(--pixel); white-space: nowrap; }
+.note-slip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: 196px; padding: 9px 12px; background: #f9a857; border: 3px solid var(--ink); color: var(--ink); font: 400 22px/24px var(--pixel); text-align: center; }
+
+/* Moment 7. */
+.trust { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--gap); align-items: center; }
+.review { position: relative; overflow: hidden; } .review img { width: 100%; }
+.spot { position: absolute; box-shadow: 0 0 0 3px var(--straw), 0 0 0 1600px rgba(12, 23, 48, .62); opacity: 0; pointer-events: none; }
+
+.dawn { background: var(--dawn); color: #1d1f3d; } main .dawn { background: linear-gradient(#8792c0, var(--dawn) 150px); } main .dawn .install { padding-top: 120px; }
+
 @media (max-width: 1080px) { .catch .panel { margin-top: -250px; } }
 @media (max-width: 680px) {
   .bank { --s: 1.5; }
-  .catch .panel { order: -1; margin-top: -110px; width: 100%; max-width: 380px; justify-self: center; }
+  .do .panel, .catch .panel { order: -1; width: 100%; max-width: 380px; justify-self: center; }
+  .catch .panel { margin-top: -110px; }
+  .note-slip { width: 112px; padding: 7px 6px; font-size: 18px; line-height: 19px; } .pond b { padding: 4px 6px 5px; font-size: 18px; }
 }
 @media (max-width: 680px) and (max-resolution: 1.4dppx) { .bank { --s: 2; } }
 @media (max-width: 680px) and (min-resolution: 2.5dppx) { .bank { --s: 1.3333; } }
@@ -204,11 +241,11 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
 @media (max-width: 760px) { .live .term { height: 320px; } }
 @media (max-width: 680px) {
   .lake { padding-block: 64px 72px; }
-  .steps, .replies, .catch, .less, .trust, .away { grid-template-columns: minmax(0, 1fr); }
+  .do, .replies, .catch, .less, .trust, .away { grid-template-columns: minmax(0, 1fr); }
   .replies { gap: 44px; margin-top: 52px; }
-  .replies .frame, .less .frame, .trust .frame { width: 100%; max-width: 400px; }
+  .replies .frame, .less .frame, .trust .frame, .do .panel { width: 100%; max-width: 400px; }
   .start { margin-top: 72px; }
-  .dusk .under, .dark .under { padding-block: 60px 72px; }
+  .dusk .under, .dark .under, .deep { padding-block: 60px 72px; }
   .less, .trust { margin-top: 68px; }
   .install { padding-block: 60px 52px; }
   .foot .brand { width: 100%; }
@@ -271,11 +308,14 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
     </div>
 
     <h2 class="start">Hook turns it into steps you can tick off</h2>
-    <ol class="steps" role="list">
-      <li><h3>The agent writes an ask</h3><p>An ask is one request. It says what to do, step by step, and what you should see.</p></li>
-      <li><h3>You do the steps</h3><p>Copy the command, open the link, tick the box. Nothing you paste runs by itself.</p></li>
-      <li><h3>The agent carries on</h3><p>Your answers go back to the session that asked, whichever window that was.</p></li>
-    </ol>
+    <div class="do" data-moment="steps">
+      <ol class="steps" role="list">
+        <li><h3>The agent writes an ask</h3><p>An ask is one request. It says what to do, step by step, and what you should see.</p></li>
+        <li><h3>You do the steps</h3><p>Copy the command, open the link, tick the box. Nothing you paste runs by itself.</p><p class="tty" aria-label="Your terminal, an example"><span class="said">ssh-keygen -t ed25519 -f ~/.ssh/atlas-deploy -C deploy@staging</span></p></li>
+        <li><h3>The agent carries on</h3><p>Your answers go back to the session that asked, whichever window that was.</p><p class="tty" aria-label="The agent's terminal, an example"><span class="said">The new key works. Going on with the release.</span></p></li>
+      </ol>
+      <div class="panel frame"><img src="img/app/steps-5.webp" width="760" height="1240" alt="An ask in Hook, Rotate the staging deploy key, with its four steps ticked and the Done button ready" loading="lazy"></div>
+    </div>
     <div class="replies">
       <figure>
         <img class="frame" src="img/app/ask-question.webp" width="760" height="804" alt="A step that asks where the printer should stand, with three choices and a Mark button" loading="lazy">
@@ -289,7 +329,7 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
   </div>
 </section>
 
-<div class="bank" data-bank="pier"><noscript><picture><source media="(max-width: 680px)" srcset="img/lake/pier-small.avif"><img class="still" src="img/lake/pier.avif" width="1280" height="340" alt="The old man on the pier at sunset, a carp in his hand"></picture></noscript><canvas aria-hidden="true"></canvas></div>
+<div class="bank" data-bank="pier"><noscript><img class="still" src="img/lake/pier.avif" width="1280" height="340" alt="The old man on the pier at sunset, a carp in his hand"></noscript><canvas aria-hidden="true"></canvas></div>
 <section class="dusk" aria-labelledby="t-catch">
   <div class="under"><div class="wrap">
     <div class="catch" data-moment="caught">
@@ -298,15 +338,18 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
         <p>An old man fishes above your list. He is calm. Somebody around here has to be.</p>
         <p>Finish an ask and he lands a fish, a bigger one for more work. Sell it at the market and buy a bigger bucket, for more fish. Nobody said it was a sensible economy.</p>
       </div>
-      <div class="panel frame"><img src="img/app/fish-6.webp" width="760" height="1240" alt="A finished ask in Hook: stamped Caught, with a fish in the bucket and the old man's thumb up"></div>
+      <div class="panel frame"><img src="img/app/fish-6.webp" class="with" width="760" height="1240" alt="A finished ask in Hook: stamped Caught, with a fish in the bucket and the old man's thumb up"><img class="without" src="img/app/plain-1.webp" width="760" height="1240" alt="The same finished ask with the fish and the coins hidden" loading="lazy"></div>
     </div>
     <div class="less">
-      <img class="frame" src="img/app/queue-folded.webp" width="760" height="702" alt="The queue with the lake folded away" loading="lazy">
+      <div class="tried">
+        <button class="switch" type="button" role="switch" aria-checked="true" id="fish" hidden><span class="track"><img src="img/lake/carp.webp" width="132" height="80" alt=""></span>Fish on this page</button>
+        <div class="board frame"><img class="with" src="img/app/fish-1.webp" width="760" height="1240" alt="A finished ask with its fish and its price in coins" loading="lazy"><img class="without" src="img/app/plain-1.webp" width="760" height="1240" alt="The same ask with the fish and the coins hidden" loading="lazy"></div>
+      </div>
       <div>
         <h2>Allergic to fish?</h2>
         <ul role="list">
           <li><span><kbd>⌃⌘S</kbd> folds the lake away.</span></li>
-          <li><span>One setting hides the fish and the coins.</span></li>
+          <li><span>One setting hides the catches and the coins.</span></li>
           <li><span>Another keeps the lake still, and so does your Mac's Reduce Motion.</span></li>
         </ul>
         <p><a href="docs/using.html#the-lake-and-the-fish">More about the lake and the fish</a></p>
@@ -315,7 +358,7 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
   </div></div>
 </section>
 
-<div class="bank" data-bank="market"><noscript><picture><source media="(max-width: 680px)" srcset="img/lake/market-small.avif"><img class="still" src="img/lake/market.avif" width="1280" height="340" alt="The market by the lake at night, lamps lit"></picture></noscript><canvas aria-hidden="true"></canvas></div>
+<div class="bank" data-bank="market"><noscript><img class="still" src="img/lake/market.avif" width="1280" height="340" alt="The market by the lake at night, lamps lit"></noscript><canvas aria-hidden="true"></canvas></div>
 <section class="dark" id="away" aria-labelledby="t-away">
   <div class="under"><div class="wrap">
     <div class="away">
@@ -324,6 +367,11 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
       <div><h3>With a Pond</h3><p>A small server you run. All your Macs and agents share one list, and Telegram finds you on the sofa. Messages, corrections and required steps need one. <a href="docs/run-your-own-pond.html">Run your own Pond</a></p></div>
       <div><h3>Two names, one project?</h3><p>Agents are careless with names. With a Pond you can rename a project, or merge two and undo it.</p></div>
     </div>
+  </div></div>
+  <div class="bank pond" data-bank="pond" data-moment="pond"><noscript><img class="still" src="img/lake/pond.avif" width="1280" height="250" alt=""></noscript><canvas aria-hidden="true"></canvas>
+    <ol role="list" aria-label="An example: one ask, on all your devices"><li><span class="note-slip">Rotate the staging deploy key</span><img src="img/lake/post.webp" width="23" height="114" alt=""><b>Your Mac</b></li><li><span class="note-slip">Rotate the staging deploy key</span><img src="img/lake/post.webp" width="23" height="114" alt=""><b>Your other Mac</b></li><li><span class="note-slip">Rotate the staging deploy key</span><img src="img/lake/post.webp" width="23" height="114" alt=""><b>Your phone</b></li></ol>
+  </div>
+  <div class="deep"><div class="wrap">
     <div class="trust">
       <div>
         <h2>Hook doesn't take the agent's word for it</h2>
@@ -333,12 +381,12 @@ kbd { font: 600 .86em/1 var(--body); background: var(--card); padding: 3px 7px; 
           <div><dt>Nobody is watching you work</dt><dd>No analytics. <a href="docs/privacy.html">What Hook does send, crash reports included</a></dd></div>
         </dl>
       </div>
-      <img class="frame" src="img/app/ask-review.webp" width="760" height="1076" alt="Reviewing a corrected ask: the agent's reasons and the changed commands, with a new host flagged" loading="lazy">
+      <div class="review frame" data-moment="changed"><img src="img/app/changed-1.webp" width="760" height="1470" alt="Reviewing a corrected ask: the agent's reason, the old and the new command, the new host marked, and a button that waits for a fingerprint" loading="lazy"></div>
     </div>
   </div></div>
 </section>
 
-<div class="bank" data-bank="home"><noscript><picture><source media="(max-width: 680px)" srcset="img/lake/home-small.avif"><img class="still" src="img/lake/home.avif" width="1280" height="340" alt="The old man in front of his house at dawn, with a mug"></picture></noscript><canvas aria-hidden="true"></canvas></div>
+<div class="bank" data-bank="home"><noscript><img class="still" src="img/lake/home.avif" width="1280" height="340" alt="The old man in front of his house at dawn, with a mug"></noscript><canvas aria-hidden="true"></canvas></div>
 <section class="dawn" id="install" aria-labelledby="t-install">
   <div class="wrap install">
     <div>

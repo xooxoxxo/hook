@@ -14,13 +14,14 @@
   const LIGHT = {
     day: { files: { near: 'near.webp', water: 'water.avif', far: 'far.avif' }, sky: [[0, 175, 219, 252], [20, 184, 223, 252], [60, 196, 231, 253], [147, 198, 232, 251]], near: 0, far: 0, glint: '244,246,226' },
     sunset: { files: { water: 'sunset-water-*.avif', near: 'sunset-near-*.avif', far: 'sunset-far.avif', sky: 'sunset-sky.avif', road: 'sunset-road.webp' }, near: { west: 300, east: 1780 }, far: 0, road: [53, 149], glint: '255,190,120' },
-    night: { files: { water: 'night-water-*.avif', near: 'night-near-*.avif', far: 'night-far.avif', sky: 'night-sky.avif', road: 'night-road.webp' }, near: { east: 1490 }, far: 0, road: [18, 149], glint: '170,205,235' },
+    night: { files: { water: 'night-water-*.avif', near: 'night-near-*.avif', far: 'night-far.avif', sky: 'night-sky.avif', road: 'night-road.webp' }, near: { east: 1490, pond: 0 }, far: 0, road: [18, 149], glint: '170,205,235' },
     dawn: { files: { water: 'dawn-water-*.avif', near: 'dawn-near-*.avif', far: 'dawn-far.avif', sky: 'dawn-sky.avif' }, near: { east: 1490 }, far: 600, glint: '232,232,250' },
   };
   // where the camera starts and ends for a window this wide, and where he walks
   const PLACE = {
     pier: { from: 'day', to: 'sunset', part: 'west', cam: w => { const end = SEAT[0] - Math.round(w * (w < 420 ? .6 : .44)); return [end - Math.min(220, w * .4), end]; } },
     market: { from: 'sunset', to: 'night', part: 'east', walk: [2330, 2650], cam: w => [Math.max(1780, 2330 - w * .42), Math.min(3370 - w, 2650 - w * .5)] },
+    pond: { from: 'night', to: 'night', part: 'pond', cam: w => [Math.max(0, 60 - w * .05), Math.min(1280 - w, 90)] },
     home: { from: 'night', to: 'dawn', part: 'east', walk: [2440, 2104], cam: w => [Math.max(1490, 2440 - w * .6), Math.max(1490, 2104 - w * .4)] },
   };
   const FIREFLIES = [[1904, 200], [1970, 192], [2060, 178], [2276, 206], [2450, 150], [2520, 182], [2600, 160], [2658, 204], [2726, 198], [3090, 170], [3180, 188], [3260, 192]];
@@ -40,7 +41,7 @@
 
     me.load = () => loading ||= Promise.all(lights.map(async name => {
       const L = LIGHT[name], a = art[name] = { ...L, near0: L.near[place.part] ?? L.near };
-      await Promise.all([...Object.entries(L.files), ['man', `${name}-man.avif`]].map(async ([k, f]) => { a[k] = await load(f.replace('*', place.part)); }));
+      await Promise.all([...Object.entries(L.files), ['man', `${name}-man.avif`]].filter(([k]) => place.part !== 'pond' || k !== 'near' && k !== 'man').map(async ([k, f]) => { a[k] = await load(f.replace('*', place.part)); }));
       if (L.sky) { const c = a.sky = document.createElement('canvas'), k = c.getContext('2d'); c.width = 1; c.height = SHORE;
         for (let y = 0; y < SHORE; y++) { let i = 0; while (i < 2 && y > L.sky[i + 1][0]) i++; const [m, n] = [L.sky[i], L.sky[i + 1]], t = clamp((y - m[0]) / (n[0] - m[0])); k.fillStyle = `rgb(${[1, 2, 3].map(c => Math.round(mix(m[c], n[c], t)))})`; k.fillRect(0, y, 1, 1); } }
     })).then(() => { me.ready = true; fit(); });
@@ -79,7 +80,7 @@
     function scene(k, L, night, cam, t) {
       const x = v => Math.round(v - cam), y = v => top + v;
       const put = (name, px, py) => { const p = POSE[name]; k.drawImage(L.man, p[0], p[1], p[2], p[3], x(px) - p[4], y(py) - p[5], p[2], p[3]); return p; };
-      k.drawImage(L.sky, 0, 0, L.sky.width, 1, 0, 0, w, top + 1);                       // the sky goes on above the art
+      if (top > 0) k.drawImage(L.sky, 0, 0, L.sky.width, 1, 0, 0, w, top + 1);                       // the sky goes on above the art
       if (L.sky.width === 1) k.drawImage(L.sky, 0, 0, 1, SHORE, 0, top, w, SHORE); else k.drawImage(L.sky, 0, top);
       k.drawImage(L.far, L.far0 ?? LIGHT[L.name].far - Math.round(3 + .6 * cam), top);
       k.drawImage(L.water, x(L.near0), y(SHORE));
@@ -91,14 +92,23 @@
         const gx = Math.round((((random(i * 78.2) * 1400 - cam) % (w + 60)) + w + 60) % (w + 60)) - 30;
         k.fillStyle = `rgba(${L.glint},.6)`; k.fillRect(gx - (long >> 1), y(SHORE + 8 + Math.round(deep * 130)), long, deep > .7 ? 2 : 1);
       }
-      k.drawImage(L.near, x(L.near0), y(0));
-      if (place.walk) walker(k, put, t); else angler(k, L, put, x, y, t);
+      if (L.near !== 0 && L.near.width) k.drawImage(L.near, x(L.near0), y(0));
+      if (place.part === 'pond') rings(k); else if (place.walk) walker(k, put, t); else angler(k, L, put, x, y, t);
       if (night) for (const [i, [fx, fy]] of FIREFLIES.entries()) {
         const glow = Math.max(0, Math.sin(t * (.7 + random(i) * .5) + i * 2.1)), px = x(fx + Math.sin(t * .31 + i * 4) * 14), py = y(fy + Math.sin(t * .43 + i) * 9);
         if (glow < .08) continue;
         k.fillStyle = `rgba(255,226,130,${.22 * glow})`; k.fillRect(px - 2, py - 1, 6, 4); k.fillRect(px - 1, py - 2, 4, 6);
         k.fillStyle = `rgba(255,244,190,${glow})`; k.fillRect(px, py, 2, 2);
       }
+    }
+
+    // ---- the pond: rings go out from the first post, and small ones answer from the posts they reach
+    function rings(k) {
+      const a = me.act; if (!a) return;
+      const ring = (cx, cy, r, much) => { if (r < 2 || much <= .02) return; k.fillStyle = `rgba(214,232,250,${clamp(much)})`; const n = Math.max(60, Math.round(r * 5)); for (let i = 0; i < n; i++) { if (i % 19 > 13) continue; const v = i / n * 6.283, py = Math.floor(cy + r * .24 * Math.sin(v)); if (py > top + SHORE + 2) k.fillRect(Math.floor(cx + r * Math.cos(v)), py, 2, 1); } };
+      const at = a.foot.map(f => [f[0] / s, f[1] / s]), r = a.r / s, far = Math.hypot(at[2][0] - at[0][0], at[2][1] - at[0][1]);
+      for (const [n, d] of [0, 9, 22].entries()) ring(...at[0], r - d, (.85 - n * .22) * clamp(1.25 - r / far));
+      a.hit.forEach((age, n) => { if (age > 0) for (const d of [0, 8]) ring(...at[n], age * 22 - d, .7 * (1 - age / 1.6)); });
     }
 
     // ---- him, on the way
@@ -157,11 +167,11 @@
     // ---- one frame
     me.draw = t => {
       const [A, B] = lights.map(n => art[n]), light = soft(.3, .62, me.p), cam = Math.round(mix(...me.cam, soft(.12, .72, me.p)));
-      for (const [i, n] of lights.entries()) { art[n].name = n; art[n].roadAt = LIGHT[n].road; }
-      if (light < 1) scene(g, A, lights[0] === 'night', cam, t);
-      if (light > 0) {
-        const k = light < 1 ? b : g; scene(k, B, lights[1] === 'night', cam, t);
-        if (light < 1) { g.globalAlpha = light; g.drawImage(back, 0, 0); g.globalAlpha = 1; }
+      for (const n of lights) { art[n].name = n; art[n].roadAt = LIGHT[n].road; }
+      if (light < 1 && A !== B) scene(g, A, lights[0] === 'night', cam, t);
+      if (light > 0 || A === B) {
+        const whole = light === 1 || A === B, k = whole ? g : b; scene(k, B, lights[1] === 'night', cam, t);
+        if (!whole) { g.globalAlpha = light; g.drawImage(back, 0, 0); g.globalAlpha = 1; }
       }
       g.drawImage(edge, 0, 0);
     };
@@ -188,8 +198,14 @@
 
   // ---- all of them: only what is on screen is drawn, and nothing in a hidden tab
   const still = el => el.insertAdjacentHTML('afterbegin', el.querySelector('noscript').textContent);
-  if (calm.matches) return banks.forEach(still);
   const all = banks.map(bank);
+  function rest(m) {                                                                      // the end of this bank as one picture
+    m.p = .82; m.x = m.place.walk?.[1]; m.step = 0; m.facing = 1; m.act = { pier: 4.05, home: 4 }[m.el.dataset.bank] ?? null; m.draw(0);
+  }
+  if (calm.matches) {
+    const later = new IntersectionObserver(list => list.forEach(e => { if (!e.isIntersecting) return; later.unobserve(e.target); const m = all.find(m => m.el === e.target); m.load().then(() => { m.el.classList.add('drawn'); rest(m); addEventListener('resize', () => { m.fit(); rest(m); }); }, () => still(m.el)); }), { rootMargin: '1400px 0px' });
+    return all.forEach(m => later.observe(m.el));
+  }
   let running = 0, before = 0, held = false, busy = null;
   function tick() {
     running = 0;
@@ -211,5 +227,5 @@
   document.addEventListener('visibilitychange', wake);
   addEventListener('hook-moment', e => { busy = e.detail || null; wake(); });
   addEventListener('hook-fish', wake);
-  window.banks = { all, wake, hold() { held = true; } };
+  window.banks = { all, wake, rest, hold() { held = true; } };
 })();

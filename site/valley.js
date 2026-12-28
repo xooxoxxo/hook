@@ -172,6 +172,7 @@
     const left = x(SEAT.x) - ax, up = y0 + SEAT.y - ay;
     g.drawImage(art.man, 410, 0, 43, 8, x(SEAT.x) - 19, y0 + SEAT.y - 3, 43, 8);
     g.drawImage(art.man, sx, 0, 134, 134, left, up, 134, 134);
+    if (off()) return;
     // line and float
     const bob = Math.round(Math.sin(t * 1.5) * .9);
     const fx = x(FLOAT.x), fy = y0 + FLOAT.y + bob;
@@ -209,6 +210,7 @@
     return 3 * .06 * m * (1 - m) ** 2 + 3 * 1 * m * m * (1 - m) + m ** 3; };
   let shown = 0;
 
+  const off = () => root.dataset.fish === 'off';
   const now = () => performance.now() / 1000 - from;
 
   function arrive(at) {
@@ -222,6 +224,7 @@
   function tick() {
     running = 0;
     if (!seen || held || busy || document.hidden) return;
+    if (off()) { finish(); running = 0; return draw(1, 0); }              // without fish the lake keeps still
     const t = now();
     if (!done) {
       shown = ease(Math.min(1, t / LENGTH));
@@ -235,7 +238,7 @@
   function finish() {                                       // a click, a key or a scroll: we are there
     if (done) return;
     root.classList.add('at-once');
-    from = performance.now() / 1000 - LENGTH; shown = 1; arrive(LENGTH); wake();
+    from = performance.now() / 1000 - LENGTH; shown = 1; arrive(LENGTH); if (!off()) wake();
   }
 
   // Nothing moves: the last frame as a picture, the same one as without this script
@@ -253,6 +256,7 @@
     for (const e of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(e, finish, { passive: true });
     addEventListener('resize', () => { fit(); wake(); });
     document.addEventListener('visibilitychange', wake);
+    addEventListener('hook-fish', wake);
     addEventListener('hook-moment', e => { busy = e.detail; wake(); });     // one stage moves at a time
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }).observe(stage);
     wake();
