@@ -216,7 +216,7 @@ Some things are in another place:
 | To | In the plain look |
 |---|---|
 | Go back from an ask | Click the arrow at the top left, or press Esc or ⌘[ |
-| Look at one project | Click its name. You see what waits, then what you did and skipped. ✕ beside the name, Esc or ⌘[ goes back to all projects |
+| Look at one project | Click its name. You see what waits, then what you did and skipped. ✕ beside the name, Esc or ⌘[ goes back to the queue |
 | Fold a project | Click the arrow beside its name |
 | Rename or merge a project | Right-click its name and choose **Rename…** or **Merge With…** |
 | Move an ask | Right-click it and choose the project under **Move to** |
