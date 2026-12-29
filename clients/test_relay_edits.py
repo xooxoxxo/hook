@@ -293,6 +293,27 @@ class TOMLTests(unittest.TestCase):
         self.assertTrue(new.startswith("# hook:begin id=mcp "))
         self.assertEqual(ed.toml_remove_table(new, "mcp"), "")
 
+    def test_codex_approvals_do_not_belong_to_the_server(self):
+        tools = ('\n# keep this comment\n[mcp_servers.relay.tools.relay_list]  # mine\n'
+                 'approval_mode = "approve"\n\n[ mcp_servers . relay . tools . "relay.post" ]\n'
+                 "approval_mode = 'prompt'\n")
+        for lib in (ed._tomllib, None):
+            with self.subTest(tomllib=lib), mock.patch.object(ed, "_tomllib", lib):
+                text = self.set(CODEX).replace("# hook:end", tools + "# hook:end")
+                self.assertEqual(ed.toml_get_owned(text, "mcp"), TOML_VALUES)
+                new = self.set(text, {"command": "other"})
+                self.assertIn(tools, new)
+                self.assertEqual(self.set(new, {"command": "other"}), new)
+                self.assertEqual(ed.toml_get_owned(new, "mcp"), {"command": "other"})
+                for source in (text, new, self.set(CODEX) + tools):
+                    self.assertEqual(ed.toml_remove_table(source, "mcp"), CODEX + tools)
+
+    def test_unrelated_second_table_still_blocks_the_edit(self):
+        for header in ("[other]", "[mcp_servers.relay.env]", "[mcp_servers.relay.tools_extra.x]"):
+            text = self.set("", {"command": "x"}).replace("# hook:end", header + "\na = 1\n# hook:end")
+            with self.subTest(header), self.assertRaises(ed.EditError):
+                self.set(text)
+
     def test_refusals(self):
         for text in [
             '[mcp_servers.relay]\ncommand = "x"\n',

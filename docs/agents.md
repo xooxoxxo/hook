@@ -27,7 +27,7 @@ Every config points to a stable path, never a versioned folder: `~/.local/share/
 | Claude Code | `claude mcp add-json --scope user relay` | plugin `hook@hook` | `~/.claude/rules/hook.md` | per prompt (plugin) | none | not yet |
 | Codex | `codex mcp add relay` | `~/.agents/skills` | block in `~/.codex/AGENTS.md` (`AGENTS.override.md` when that has text) | per prompt (`~/.codex/hooks.json`) | trust the hook in `/hooks`, once | not yet |
 | Gemini CLI | extension, `gemini extensions link` | `~/.agents/skills` | the extension's context file | per prompt (extension) | none | not yet |
-| Antigravity CLI | plugin, `agy plugin install` | plugin | a rule in the plugin | session start (plugin) | none | from docs |
+| Antigravity CLI | plugin, `agy plugin install` | plugin | a rule in the plugin | session start (plugin) | none | not yet |
 | Copilot CLI | `copilot mcp add relay` | `~/.agents/skills` | `~/.copilot/instructions/hook.instructions.md` | session start (`~/.copilot/hooks/hook.json`) | none | not yet |
 | VS Code Copilot | Copilot CLI's `~/.copilot/mcp-config.json` | `~/.agents/skills` | Copilot CLI's file | session start (Copilot CLI's file) | none | from docs |
 | Cursor | plugin in `~/.cursor/plugins/local/hook` | `~/.agents/skills` | `rules/hook.mdc` in the plugin | session start (plugin) | Reload Window after Hook adds or updates the plugin | not yet |
@@ -43,6 +43,8 @@ Every config points to a stable path, never a versioned folder: `~/.local/share/
 | Junie | `mcpServers.relay` in `~/.junie/mcp/mcp.json` | `~/.agents/skills` | block in `~/.junie/AGENTS.md` | none | none | from docs |
 | Warp | `mcpServers.relay` in `~/.warp/.mcp.json` | `~/.agents/skills` | a rule you add in Warp | none | paste Hook's rule into Settings › AI › Rules | from docs |
 
+**Antigravity CLI 1.6.4** passed a local install and upgrade on a Mac. `agy plugin list --json` listed the enabled Hook plugin with its server, skill, rule and session hook. Both the rendered and installed copies passed `agy plugin validate --strict`. The plugin's server returned its tools directly. These checks did not start a conversation. The posting guide fits in Antigravity's 24,000 bytes. It links to `follow-up.md` for corrections and answers.
+
 Without the agent's command, Hook writes the same key into its config file. A **session start** hook shows up to 10 answers from the last 24 h when a session starts. **none** means no hook. For both, the skill and the instructions tell the agent to call `relay_list` at the start of a session and `relay_status {id}` before waiting on an ask.
 
 ## Commands
@@ -51,7 +53,7 @@ Run `relay integrations` (or `hook integrations`). Every command takes `--json`.
 
 | Command | Does |
 |---|---|
-| `relay integrations status [--harness X] [--smoke]` | Shows each agent and the state of each piece. States: installed, outdated (Update ready), drifted or foreign (Edited by you), needs-owner or blocked (Needs you), not-set-up. It reads the files, the manifest and the asks' last known states. `--smoke` also runs each agent's own check, such as `claude plugin list` |
+| `relay integrations status [--harness X] [--smoke]` | Shows each agent and the state of each piece. States: installed, outdated (Update ready), drifted or foreign (Edited by you), needs-owner or blocked (Needs you), not-set-up. It reads the files, the manifest and the asks' last known states. For Antigravity it also asks `agy` to list and validate the installed plugin. `--smoke` also runs each agent's own check, such as `claude plugin list` |
 | `relay integrations sync [--harness X] [--include-new\|--include-removed\|--only-known] [--if-changed] [--no-asks]` | Installs what's missing, updates what's outdated and posts your steps. It skips edited and blocked items and never prompts. `--include-new` also sets up new agents while automatic setup is off. `--only-known` touches only agents Hook already set up. An agent you removed Hook from stays removed, unless you name it with `--harness X` (Set Up) or pass `--include-removed`. `--if-changed` only prints the status when the last sync is under 24 h old and nothing changed. `--no-asks` posts nothing yet |
 | `relay integrations reinstall [--harness X [--piece P]] [--force]` | Writes everything again, even what looks current. Edited items need `--force`, which saves a `.bak` first |
 | `relay integrations accept --harness X [--piece P]` | Keeps your edit. The piece stops showing as edited until Hook's text changes or you edit it again |
@@ -81,6 +83,8 @@ In Settings › Agents, an edited piece has a Fix… menu:
 
 Codex reads `AGENTS.override.md` instead of `AGENTS.md` once the override has text, so Hook moves its block there. A block you edited in `AGENTS.md` stays put, where Codex no longer reads it. Keep Mine is off for that piece, because your edit would do nothing. Use Hook's moves the block and saves a `.bak`. Or take your edit out of `AGENTS.md`, and the next sync moves the block.
 
+When you always allow a tool in Codex, Codex adds a table under `mcp_servers.relay.tools` in `config.toml`. Hook keeps these tables as you wrote them when it updates the server. On removal it comments them out in place so Codex can start without the server. If you reinstall Hook, you can uncomment them to restore those approvals.
+
 A file that doesn't parse is **blocked**. Hook leaves it untouched and reports it until you fix it.
 
 ## The manifest and backups
@@ -101,10 +105,10 @@ An agent is data, not code. Add an entry to `integration/harnesses.json` (checke
 
 ## The replies hook
 
-`relay hook replies --format claude|gemini|kiro|cursor|copilot|plain [--when prompt|session-start]` prints your new answers in the shape the agent's hook expects. With nothing new it prints nothing. It never starts Hook, gives up after 2 s and always exits 0. Its 0.12 name, `relay replies --new --hook`, still works.
+`relay hook replies --format claude|gemini|kiro|cursor|copilot|antigravity|plain [--when prompt|session-start]` prints your new answers in the shape the agent's hook expects. With nothing new Antigravity gets an empty JSON object and other agents get no output. It never starts Hook, gives up after 2 s and always exits 0. Its 0.12 name, `relay replies --new --hook`, still works.
 
 - **Per prompt** (the default) keeps a cursor for each session in `~/.config/relay/replies-cursor.json`. Like the first `relay replies` in a terminal, its first run only marks where to start.
-- **Session start** (`cursor`, `copilot`, or `--when session-start`) shows up to 10 answers from the last 24 h and keeps no cursor.
+- **Session start** (`cursor`, `copilot`, `antigravity`, or `--when session-start`) shows up to 10 answers from the last 24 h and keeps no cursor.
 
 ## MCP tools
 
@@ -134,7 +138,7 @@ Every command starts Hook if it isn't running, except `relay replies --hook`, `r
 | `relay docs <id> [--json]` | One line per document: `<n>  <field>  "<path>"  <bytes> bytes  <first 12 characters of the hash>`, or `no documents in ask <id>`. See [Documents](#documents) |
 | `relay docs <id> get <n> [-o FILE]` | The document's text, exactly as the Pond keeps it. `-o` writes it to a new file instead |
 | `relay docs <id> release` | `released <n> documents of <id>` |
-| `relay --version` | `relay 0.22.0` (`hook --version` prints `hook 0.22.0`) |
+| `relay --version` | `relay 0.23.0` (`hook --version` prints `hook 0.23.0`) |
 
 Exit codes of these commands: 0 success, 1 refused or not found, 2 no config or Hook unreachable, 3 `relay wait` timed out.
 

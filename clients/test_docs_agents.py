@@ -17,7 +17,7 @@ SRC = ROOT / "integration" / "src"
 TABLE = json.loads((ROOT / "integration" / "harnesses.json").read_text("utf-8"))
 DOCS = ROOT / "docs"
 TESTED = {"machine": "yes", "pending": "not yet", "docs-only": "from docs"}
-SESSION_START = ("{{replies:cursor}}", "{{replies:copilot}}", "{{replies:plain-session}}")
+SESSION_START = ("{{replies:cursor}}", "{{replies:copilot}}", "{{replies:plain-session}}", "{{replies:antigravity}}")
 
 
 def read(path: Path) -> str:
@@ -164,7 +164,7 @@ class DocsSetTests(unittest.TestCase):
         self.assertNotIn("git pull", text)
         self.assertNotIn("updates your checkout", text)
         self.assertNotRegex(text, r"(?i)copy the CLAUDE\.md section")
-        for words in ("General, Panel, Queue, Notifications, Agents", "Settings › Agents", "Check for Updates…",
+        for words in ("General, Panel, Queue, Projects, Notifications, Agents", "Settings › Agents", "Check for Updates…",
                       "~/.claude/rules/hook.md", "relay integrations", "8,000", "Pond 1.4.0"):
             self.assertIn(words, text)
 

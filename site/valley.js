@@ -1,5 +1,5 @@
 // The way into the valley: the lake's layers on one canvas, drawn in the art's own pixels and enlarged in
-// whole steps. It plays once, by itself; a click, a key or a scroll ends it. Afterwards the lake stays quietly alive.
+// whole steps. It plays once a visit and after a refresh, by itself; a click, a key or a scroll ends it. Afterwards the lake stays quietly alive.
 // Scrolling takes the scene away in layers and slides the panel into the edge, as Hook does; it follows the scroll both ways.
 // Without this script, or with Reduce Motion, there is one still picture instead.
 (() => {
@@ -281,7 +281,12 @@
     for (const e of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(e, finish, { passive: true });
     addEventListener('resize', () => { fit(); if (!held) draw(shown, now()); wake(); });      // even while a moment plays elsewhere
     calm.addEventListener('change', wake);
-    document.addEventListener('visibilitychange', wake);
+    let hid = document.hidden ? performance.now() : 0;                      // the arrival waits until somebody looks: a hidden tab does not count
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) hid = performance.now();
+      else if (hid) { if (!done) from += (performance.now() - hid) / 1000; hid = 0; }
+      wake();
+    });
     addEventListener('hook-fish', wake);
     addEventListener('hook-moment', e => { busy = e.detail; wake(); });     // one stage moves at a time
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }).observe(stage);

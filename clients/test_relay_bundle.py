@@ -41,7 +41,8 @@ LAYOUT = [
     "plugins/cursor/hooks/hooks.json",
     "plugins/cursor/render.json",
     "plugins/antigravity/.antigravity-plugin/plugin.json",
-    "plugins/antigravity/hooks/hooks.json",
+    "plugins/antigravity/hooks.json",
+    "plugins/antigravity/mcp_config.json",
     "plugins/antigravity/render.json",
     "files/copilot-hooks.json",
     "files/opencode-hook.ts",
@@ -151,6 +152,42 @@ class BuildTest(unittest.TestCase):
         head, body = frontmatter((out / "skills" / "instructables" / "SKILL.md").read_text("utf-8"))
         self.assertEqual(head, ["name: x", "description: y", "metadata:", f'  version: "{VERSION}"', "  owner: z"])
         self.assertEqual(body, "body\n")
+
+    def test_antigravity_native_plugin(self):
+        dest = self.tmp / "rendered"
+        rb.render_tree(self.out / "plugins/antigravity", dest, VALUES, rb.plugin_extras(self.out, "antigravity"))
+        self.assertNotIn("mcpServers", json.loads((dest / ".antigravity-plugin/plugin.json").read_text()))
+        server = json.loads((dest / "mcp_config.json").read_text())["mcpServers"]["relay"]
+        self.assertEqual(server, {"command": VALUES["python"], "args": [VALUES["mcp_server"]]})
+        rule, body = frontmatter((dest / "rules/hook.md").read_text())
+        self.assertEqual(rule, ["trigger: always_on"])
+        self.assertEqual(body, self.read("instructions/hook.md"))
+        group = json.loads((dest / "hooks.json").read_text())["hook"]
+        self.assertTrue(group["enabled"])
+        self.assertEqual(group["SessionStart"], [
+            {"type": "command", "command": f"'{VALUES['relay']}' hook replies --format antigravity"}])
+
+    def test_antigravity_keeps_every_post_rule_and_links_the_rest(self):
+        dest = self.tmp / "rendered"
+        rb.render_tree(self.out / "plugins/antigravity", dest, VALUES, rb.plugin_extras(self.out, "antigravity"))
+        skill = dest / "skills/instructables"
+        main = (skill / "SKILL.md").read_bytes()
+        self.assertLessEqual(len(main), 24000)
+        original = self.read("skills/instructables/SKILL.md")
+        before, after = original.split("## Correcting an open ask")
+        self.assertTrue(main.decode().startswith(before))
+        self.assertIn(b"(follow-up.md)", main)
+        self.assertEqual((skill / "follow-up.md").read_text(), "## Correcting an open ask" + after)
+
+    def test_antigravity_refuses_to_truncate_post_rules(self):
+        with self.assertRaisesRegex(rb.BundleError, "24000"):
+            rb._antigravity_skill("é" * 12001 + "## Correcting an open ask", self.tmp)
+
+    def test_claude_strict_marketplace_metadata(self):
+        manifest = json.loads(self.read("plugins/claude/.claude-plugin/marketplace.json"))
+        plugin = json.loads(self.read("plugins/claude/.claude-plugin/plugin.json"))
+        self.assertTrue(manifest.get("description"))
+        self.assertEqual(plugin.get("author"), manifest["owner"])
 
     def test_no_mcp_json_in_claude_plugin(self):
         names = [p.name for p in (self.out / "plugins" / "claude").rglob("*")]

@@ -13,7 +13,7 @@ env:
   # match conformance/ byte for byte. Change this pin together with the Pond's
   # HOOK_REF (see conformance/README.md).
   POND_REPOSITORY: xooxoxxo/pond
-  POND_REF: 551c7cf8e07c78dd4a4ecb3d2b9915d095612ea6
+  POND_REF: 5f6a7e38239546d3e9a1b84c8e7ef5aa181dbfe8
 
 jobs:
   test:

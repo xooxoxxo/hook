@@ -771,7 +771,7 @@ def _toml_refuse(lines: List[str], table: Sequence[str]) -> None:
             continue
         for q in triple:
             triple[q] += line.count(q)
-        if header.match(line):
+        if header.match(line) and not (list(table) == ["mcp_servers", "relay"] and _CODEX_TOOL.match(line)):
             raise EditError(f"{'.'.join(table)} is already defined outside Hook's block")
         if array.match(line):
             raise EditError(f"{table[0]} is an array of tables, so Hook can't add {table[1]} to it")
@@ -846,12 +846,13 @@ def _toml_scan(s: str, i: int, n: int, state: Dict[str, Any]) -> None:
         i += 1
 
 
-def _toml_check(text: str) -> None:
+def _toml_check(text: str) -> List[int]:
     """Refuse a file that is obviously not TOML, on every Python (from 3.11 tomllib checks the
     rest): a line that is neither a table header nor `key = value`, a key without a value, an
     unclosed string, array or inline table, a stray closing bracket, a table defined twice."""
     state: Dict[str, Any] = {"ml": None, "depth": 0}
     tables = set()
+    headers = []  # zero-based, excluding lookalikes in arrays and multi-line strings
     for n, line in enumerate(text.splitlines(), 1):
         if state["ml"] is not None or state["depth"] > 0:
             _toml_scan(line, 0, n, state)
@@ -863,6 +864,7 @@ def _toml_check(text: str) -> None:
             m = _TOML_HEADER.match(line)
             if not m or len(m.group(1)) != len(m.group(3)):
                 raise ParseError(f"line {n}: a broken table header")
+            headers.append(n - 1)
             if m.group(1) == "[":
                 name = re.sub(r"\s*\.\s*", ".", m.group(2))
                 if name in tables:
@@ -879,6 +881,7 @@ def _toml_check(text: str) -> None:
         raise ParseError("a multi-line string that never ends")
     if state["depth"]:
         raise ParseError("an array or inline table that never closes")
+    return headers
 
 
 class _TomlReader:
@@ -1014,9 +1017,71 @@ def _toml_read(lines: List[str]) -> Dict[str, Any]:
     return values
 
 
+_SERVER = r"\s*\.\s*".join(_toml_part(k) for k in ("mcp_servers", "relay"))
+_CODEX_SERVER = re.compile(rf"^\s*\[\s*{_SERVER}\s*\]")
+_CODEX_TOOL = re.compile(rf"^\s*\[\s*{_SERVER}\s*\.\s*{_toml_part('tools')}\s*\.\s*{_TOML_KEY_PART}\s*\]")
+
+
+def _toml_block(lines: List[str], block_id: str) -> Optional[Tuple[int, int]]:
+    """Codex adds tool approvals before our end marker. Move the marker ahead of
+    them in memory so reads, updates and removal agree on what Hook owns."""
+    found = _hash_block(lines, block_id)
+    if found is None:
+        return None
+    b, e = found
+    headers = [i for i in _toml_check("".join(lines)) if b < i < e]
+    if block_id == "mcp" and headers and not _CODEX_SERVER.match(lines[headers[0]]):
+        raise EditError("a different server inside Hook's block")
+    if len(headers) < 2:
+        return found
+    if not _CODEX_SERVER.match(lines[headers[0]]) or not all(_CODEX_TOOL.match(lines[i]) for i in headers[1:]):
+        raise EditError("another table inside Hook's block")
+    stop = headers[1]
+    while stop > headers[0] + 1 and (not lines[stop - 1].strip() or lines[stop - 1].lstrip().startswith("#")):
+        stop -= 1
+    marker = lines.pop(e)
+    lines.insert(stop, marker if marker.endswith("\n") else marker + _newline("".join(lines)))
+    return b, stop
+
+
+def toml_disable_tools(text: str) -> str:
+    """An active tool table without a transport stops Codex starting. Keep each
+    approval in place as comments when its server is removed."""
+    lines = text.splitlines(keepends=True)
+    headers = _toml_check(text)
+    for start, end in zip(headers, headers[1:] + [len(lines)]):
+        if _CODEX_TOOL.match(lines[start]):
+            for i in range(start, end):
+                if lines[i].strip() and not lines[i].lstrip().startswith("#"):
+                    lines[i] = "# " + lines[i]
+    return "".join(lines)
+
+
+def toml_cli_server(text: str, values: Optional[Dict[str, Any]]) -> Optional[str]:
+    """Codex mcp add/remove replaces the whole subtree, including user approvals.
+    For an unmarked CLI install with approvals, edit only the parent in place."""
+    lines = text.splitlines(keepends=True)
+    headers = _toml_check(text)
+    if not any(_CODEX_TOOL.match(lines[i]) for i in headers):
+        return None
+    for start, end in zip(headers, headers[1:] + [len(lines)]):
+        if _CODEX_SERVER.match(lines[start]):
+            while end > start + 1 and (not lines[end - 1].strip() or lines[end - 1].lstrip().startswith("#")):
+                end -= 1
+            _toml_read(lines[start:end])
+            if values is None:
+                return toml_disable_tools("".join(lines[:start] + lines[end:]))
+            nl = _newline(text)
+            body = [f"{_toml_key(k)} = {_toml_value(v)}{nl}" for k, v in values.items()]
+            if _toml_read([lines[start]] + body) != values:
+                raise EditError("the TOML table does not read back")
+            return "".join(lines[:start + 1] + body + lines[end:])
+    raise EditError("tool approvals without a server")
+
+
 def toml_get_owned(text: str, block_id: str) -> Optional[Dict[str, Any]]:
     lines = text.splitlines(keepends=True)
-    found = _hash_block(lines, block_id)
+    found = _toml_block(lines, block_id)
     if found is None:
         return None
     return _toml_read(lines[found[0] + 1:found[1]])
@@ -1025,7 +1090,7 @@ def toml_get_owned(text: str, block_id: str) -> Optional[Dict[str, Any]]:
 def toml_set_table(text: str, table: Sequence[str], values: Dict[str, Any], block_id: str, sha: str) -> str:
     nl = _newline(text)
     lines = text.splitlines(keepends=True)
-    found = _hash_block(lines, block_id)
+    found = _toml_block(lines, block_id)
     outside = lines[:found[0]] + lines[found[1] + 1:] if found else lines
     _toml_refuse(outside, table)
     _toml_check(text)
@@ -1055,6 +1120,8 @@ def toml_set_table(text: str, table: Sequence[str], values: Dict[str, Any], bloc
                 got = got[t]
         except (_tomllib.TOMLDecodeError, KeyError, TypeError) as exc:
             raise EditError(f"the edit is not valid TOML: {exc}") from None
+        if list(table) == ["mcp_servers", "relay"] and "tools" not in values:
+            got.pop("tools", None)
         if _canon(got) != _canon(values):
             raise EditError("tomllib reads the block back differently")
     return new
@@ -1062,7 +1129,7 @@ def toml_set_table(text: str, table: Sequence[str], values: Dict[str, Any], bloc
 
 def toml_remove_table(text: str, block_id: str) -> str:
     lines = text.splitlines(keepends=True)
-    found = _hash_block(lines, block_id)
+    found = _toml_block(lines, block_id)
     if found is None:
         return text
     return _drop_block(lines, *found)
