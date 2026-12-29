@@ -16,8 +16,8 @@
 <link rel="apple-touch-icon" href="img/brand/apple-touch-icon.png">
 <link rel="preload" href="fonts/jersey15.woff2" as="font" type="font/woff2" crossorigin>
 <script>
-/* Before the first paint: is there an arrival to wait for? Then the panel waits outside, too. */
-(d => { let been; try { been = sessionStorage.getItem('hook-arrived'); if (sessionStorage.getItem('hook-fish') === 'off') d.dataset.fish = 'off'; } catch {}
+/* Before the first paint: is there an arrival to wait for? Then the panel waits outside, too. After a refresh there is one again. */
+(d => { let been; try { if (performance.getEntriesByType('navigation')[0]?.type === 'reload') sessionStorage.removeItem('hook-arrived'); been = sessionStorage.getItem('hook-arrived'); if (sessionStorage.getItem('hook-fish') === 'off') d.dataset.fish = 'off'; } catch {}
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !been && !d.dataset.fish) d.classList.add('coming');
   /* A script that does not come must not take anything away: the panel stands, and the lake is a picture. */
   window.plain = where => { d.classList.remove('coming');
