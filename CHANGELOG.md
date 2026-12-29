@@ -3,6 +3,21 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- **Finished projects stay within reach.** A project whose asks are all closed now stands under **Finished projects** at the end of the queue. Until now it disappeared with its last ask. See [Finished projects](docs/using.md#finished-projects).
+- **Every project has a log.** Click a project's sign to see everything you did and skipped there, with the fish of each ask. You can reopen an ask from the log. It goes back three months at first, and further if you want.
+- **The document window shows pictures from Obsidian notes.** `![[picture.png]]` shows the picture, `[[Note]]` links to the note next to the document, and a click on a picture opens it in its default app. A missing picture now says so.
+
+### Fixed
+
+- **Asks that waited more than two weeks land their fish.** When such an ask was done, it brought no fish and never showed under **Recently closed**. Now it does both.
+
+<!-- hook:pond=^1.1.0 -->
+<!-- hook:mailbox-protocol=5 -->
+
 ## [0.23.0] - 2026-12-29
 
 **Renaming, merging and moving need Pond 1.19.0 or newer.** Update Hook on every Mac first, then your Pond. The rest works with the Pond you have.
