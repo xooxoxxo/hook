@@ -164,7 +164,7 @@ class DocsSetTests(unittest.TestCase):
         self.assertNotIn("git pull", text)
         self.assertNotIn("updates your checkout", text)
         self.assertNotRegex(text, r"(?i)copy the CLAUDE\.md section")
-        for words in ("General, Panel, Queue, Notifications, Agents", "Settings › Agents", "Check for Updates…",
+        for words in ("General, Panel, Queue, Projects, Notifications, Agents", "Settings › Agents", "Check for Updates…",
                       "~/.claude/rules/hook.md", "relay integrations", "8,000", "Pond 1.4.0"):
             self.assertIn(words, text)
 

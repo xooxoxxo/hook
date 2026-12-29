@@ -40,6 +40,20 @@ A "now" ask slides the hidden panel in on that ask, without taking focus from yo
 - **The status bar** at the bottom starts with the profile: **This Mac**, or your Pond named by its `context` ("Personal"). Click it to switch queues, or for **Queue Settings…** and **Set Up a Pond…**. The Pond is listed once its URL and token file are saved. Switching saves `source` to the config, so it is off while `config.json` can't be saved.
 - Next to the profile is one word for the connection. **Pond** in green means all is fine; on This Mac, no word means the same. Otherwise it names the state in its colour: **Offline**, **Not ready**, **Connecting…**, **Updating…** or a config problem. Click it for details.
 
+## Projects
+
+In the queue, each project has a sign with its name. Click its **⋯** to change the project. On the project's own page, which a click on the sign opens, the same buttons are under the title.
+
+- **Rename…** changes the name everywhere. Type the new name and press Return. Agents can still post to the old one. If another project has the name already, Hook offers to merge the two.
+- **Merge With…** brings two projects together. Pick the other one, then choose which name to keep. Their asks and buckets join. If the bucket is then too full, new fish go to the keep net.
+- **Undo Merge** takes them apart again, at any time. Each ask goes back to the project it was posted to, but an ask you moved stays where you put it.
+- **Move to…** puts one open ask into another project. Right-click the ask in the queue. **Undo** shows for 10 seconds, and a small tag says where the ask came from until you restart Hook. The session that posted it can see the move. It doesn't count as an answer.
+- **Settings › Projects** lists every project with its key, its open asks and its other names, and has the same actions. **Look alike** shows names that could be one project: choose **Merge…** or **Not the Same**. Hook never merges them by itself. Only names that differ in capitals, spaces, dashes or `_` are one project from the start.
+
+These actions need Hook 0.23.0, a Pond 1.19.0 or newer, a connection to it and this Mac's [owner key](#the-owner-key). Without one of them, they are dimmed and say why. This Mac's own queue has no such actions.
+
+Update Hook on every Mac before you merge. A Mac with Hook 0.21.1 or older puts new fish into the project you kept, and an undo doesn't move them back.
+
 ## Work through an ask
 
 - **Steps** are one list. Tick each step as you go. The current step is open, done steps fold to a ✓, and later steps show only their title. Click any step to open it. **Sub-steps** ("2a", "2b") have their own ticks; ticking the parent ticks them all.
@@ -205,7 +219,7 @@ The weather behind the scene is off until you turn it on in Settings › Panel �
 | Answer field of a step | Return / ⌥Return | Mark or Send / new line |
 | Report field | ⌘↩ / Return / Esc | Send / new line / cancel |
 | Messages field | ⌘↩ / Return | Send / new line |
-| Settings | ⌘1 … ⌘7 | General, Panel, Queue, Notifications, Agents, Documents, Privacy |
+| Settings | ⌘1 … ⌘8 | General, Panel, Queue, Projects, Notifications, Agents, Documents, Privacy. Hook 0.22.0 and older have no Projects: ⌘1 … ⌘7 |
 
 ## Away mode
 
@@ -221,11 +235,12 @@ Hook checks GitHub for a release a minute after launch, then once a day. **Check
 
 ## Settings
 
-Settings writes the [config file](configuration.md). Its tabs are General, Panel, Queue, Notifications, Agents, Documents, Privacy (⌘1 … ⌘7):
+Settings writes the [config file](configuration.md). Its tabs are General, Panel, Queue, Projects, Notifications, Agents, Documents, Privacy (⌘1 … ⌘8):
 
 - **General:** shortcut, presence and away time, Start Hook when I log in, the terminal for Resume Session, appearance, version and updates.
 - **Panel:** edge, display, Re-dock Now, whether "now" asks slide the panel in, and what follows Done or Skip. The [scene, the catches](#the-lake-and-the-fish) and the weather are here too.
 - **Queue:** This Mac only or Pond, and how long closed asks stay. The Pond URL, token file, context and check interval, saved with the Connect button. The connection, whether the Pond's version suits this Hook, Send a Test Ask, and the [owner key](#the-owner-key).
+- **Projects:** every project on your Pond, with its key, open asks and other names. Rename, merge and undo a merge here ([Projects](#projects)). From Hook 0.23.0.
 - **Notifications:** which urgencies notify, sound, permission, and a test notification.
 - **Agents:** the coding agents on this Mac and what Hook set up in each. That is the MCP server, the skill, the instructions and the replies hook. For Claude Code, the instructions are the Hook plugin and `~/.claude/rules/hook.md`. A piece you edited says **Edited by you** and stays until you choose. Here too: **Reinstall All**, and whether Hook sets up new agents by itself. `relay integrations` does the same in a terminal ([Agents](agents.md)).
 - **Documents:** where a file row's Open goes, and the viewer's theme, colours and reading width.

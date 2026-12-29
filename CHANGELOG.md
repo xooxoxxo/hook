@@ -3,24 +3,32 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
-## [Unreleased]
+## [0.23.0] - 2026-12-29
+
+**Renaming, merging and moving need Pond 1.19.0 or newer.** Update Hook on every Mac first, then your Pond. The rest works with the Pond you have.
 
 ### Added
 
 - **Mark an answer now, send it later.** **Mark** ticks a question's step and opens the next one, and the session hears nothing yet. **Send 2** at the bottom sends everything that waits. Hold ⌥ to send one answer at once. Marked answers survive a restart. See [Answer an ask](docs/using.md#answer-an-ask).
+- **Rename a project.** Click ⋯ on the project's sign and choose **Rename…**. Agents can still post to the old name.
+- **Merge two projects** from the same menu. You choose which name stays, and their asks and buckets come together. **Undo Merge** takes them apart again, at any time.
+- **Move an ask to another project.** Right-click it in the queue and choose **Move to…**. You have 10 seconds to undo. The session that asked can see the move.
+- **Settings › Projects** lists all your projects and their other names. It also shows names that look alike, so that you can merge them or say that they are not the same.
+
+You need this Mac's [owner key](docs/using.md#the-owner-key) to change projects. No fish or coins get lost. See [Projects](docs/using.md#projects).
 
 ### Changed
 
 - **The open step is one card.** The title, the place, the instruction, the command and what you should see lie together. The place has a blue sign of its own under the title, so you find it at a glance.
 - **Report moves into the step's ⋯ menu.** Mark as Done, Copy Command and the new Copy Step as Text are there too.
 - **Answers look like the rest of the boathouse.** Choices are wooden planks, and your pick turns to brass. Where a step said "Not sent", a small letter now shows that its answer still waits.
+- **No more bucket below the last step.** It showed up when an ask was ready for Done. The bucket is still on the project's sign, on the project's page and at the bottom when you catch a fish.
+- In Settings, Projects is ⌘4. Notifications, Agents, Documents and Privacy move to ⌘5 to ⌘8.
 
 ### Fixed
 
-- **Antigravity CLI now loads Hook's tools, rule and replies hook.** The next sync repairs the plugin. The posting guide fits in the skill, and Settings › Agents checks the installed plugin with Antigravity.
-- **Codex keeps your tool approvals when Hook updates.** Choosing Always allow no longer makes Hook report a broken `config.toml`. When you remove Hook, it leaves those approvals as comments so Codex can start without the server.
-- **Claude Code's plugin passes strict validation.** Hook now supplies the marketplace description and plugin author.
-
+- **Antigravity CLI gets all of Hook.** Until now it loaded only the posting guide, although Hook said that everything was set up. Hook repairs this by itself after the update.
+- **Codex keeps your tool approvals.** If you chose Always allow for one of Hook's tools, Hook called your `config.toml` broken and stopped updating its part. Both now work together.
 - **Weather warnings that have no region code now show**, such as coastal warnings for France. Hook finds them by the name of your region, or by their drawn area when it touches the square of about 10 km around your place. If you choose another place in the same region, Hook fetches the warnings again at once.
 
 <!-- hook:pond=^1.1.0 -->
