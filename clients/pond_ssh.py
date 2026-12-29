@@ -40,16 +40,28 @@ class TransportError(ValueError):
     """SSH itself failed or the reply was unreadable: the host may not have answered at all."""
 
 
+class DroppedConnection(TransportError):
+    """SSH could not connect, lost the connection or timed out. A later try can work."""
+
+
+# A poll only reads a small file. One that hangs on a dead connection must not hold up the next.
+POLL_TIMEOUT = 60
+
+
 def request(host, payload):
     source = program(payload.get("action", ""))
     command = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
                "-o", "ConnectTimeout=12", "--", host_name(host), "python3 -c " + shlex.quote(source)]
     try:
-        process = subprocess.run(command, input=json.dumps(payload_with_files(payload)), capture_output=True, text=True, timeout=1100)
-    except (OSError, subprocess.SubprocessError):
-        raise TransportError("SSH did not complete. Check the host, then run pond status") from None
+        process = subprocess.run(command, input=json.dumps(payload_with_files(payload)), capture_output=True, text=True,
+                                 timeout=POLL_TIMEOUT if payload.get("action") == "worker" else 1100)
+    except (OSError, subprocess.SubprocessError) as exc:
+        kind = DroppedConnection if isinstance(exc, subprocess.TimeoutExpired) else TransportError
+        raise kind("SSH did not complete. Check the host, then run pond status") from None
     if process.returncode:
-        raise TransportError("SSH failed. Check the host key, SSH access and remote Python 3")
+        # 255 is ssh's own exit status; anything else is the remote program's.
+        kind = DroppedConnection if process.returncode == 255 else TransportError
+        raise kind("SSH failed. Check the host key, SSH access and remote Python 3")
     try:
         envelope = json.loads(process.stdout)
     except ValueError:

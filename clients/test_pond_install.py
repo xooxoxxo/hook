@@ -176,6 +176,91 @@ class ReviewRegressions(unittest.TestCase):
                 self.assertEqual(pond_install.management(Namespace(action="update"),path,io.StringIO()),0)
             self.assertEqual(steps,["pending","resume","worker"])
 
+    def follow(self, polls, clock=None):
+        """`hook pond update` with a worker already running; each poll answers or raises the next of `polls`."""
+        from argparse import Namespace
+        with TemporaryDirectory() as tmp:
+            path, out = Path(tmp) / "config.json", io.StringIO()
+            pond_install.bind_config(path, "host", "~/pond", "https://pond.example", "b"*32)
+            steps, replies = [], iter(polls)
+            def remote(host, req):
+                steps.append(req["action"])
+                if req["action"] == "pending":
+                    return {"resume": True, "worker": {"id": "job", "state": "running"}}
+                reply = next(replies)
+                if isinstance(reply, Exception):
+                    raise reply
+                return dict({"id": "job"}, **reply)
+            now = clock or [0]
+            def sleep(seconds):
+                now[0] += seconds
+            with patch.object(pond_ssh, "request", remote), patch.object(pond_install.time, "sleep", sleep), \
+                    patch.object(pond_install.time, "monotonic", lambda: now[0]):
+                try:
+                    code = pond_install.management(Namespace(action="update"), path, out)
+                except ValueError as exc:
+                    code = exc
+            return code, out.getvalue(), steps
+
+    def test_a_dropped_poll_is_asked_again(self):
+        dropped = pond_ssh.DroppedConnection("SSH failed")
+        code, out, steps = self.follow([{"state": "running"}, dropped, dropped, {"state": "running"}, dropped,
+                                        {"state": "completed"}])
+        self.assertEqual(code, 0)
+        self.assertEqual(steps, ["pending"] + ["worker"] * 6)
+        self.assertEqual(out.count("Lost the connection"), 2, out)
+        self.assertIn("Pond operation: completed", out)
+
+    def test_dropped_polls_end_after_their_time(self):
+        clock, dropped = [0], pond_ssh.DroppedConnection("SSH failed")
+        code, _, steps = self.follow(iter(lambda: dropped, None), clock)
+        self.assertIsInstance(code, ValueError)
+        self.assertIn("continues on the host", str(code))
+        self.assertIn("hook pond status", str(code))
+        self.assertGreaterEqual(clock[0], pond_install.POLL_PATIENCE)
+        self.assertLess(clock[0], pond_install.POLL_PATIENCE + 10)
+        self.assertGreater(steps.count("worker"), 10)
+
+    def test_the_time_starts_again_after_an_answer(self):
+        clock, dropped = [0], pond_ssh.DroppedConnection("SSH failed")
+        nearly = [dropped] * (pond_install.POLL_PATIENCE // 2 - 1)
+        code, _, _ = self.follow(nearly + [{"state": "running"}] + nearly + [{"state": "completed"}], clock)
+        self.assertEqual(code, 0)
+        self.assertGreater(clock[0], pond_install.POLL_PATIENCE)
+
+    def test_a_real_failure_ends_the_poll_at_once(self):
+        for reply, words in (({"state": "failed", "error": "Not enough disk space"}, "Not enough disk space"),
+                             ({"state": "interrupted"}, "interrupted"),
+                             ({"id": "other", "state": "running"}, "replaced"),
+                             (ValueError("No managed Pond"), "No managed Pond"),
+                             (pond_ssh.TransportError("The SSH host returned an unreadable reply"), "unreadable")):
+            with self.subTest(words=words):
+                code, out, steps = self.follow([reply])
+                self.assertIsInstance(code, ValueError)
+                self.assertIn(words, str(code))
+                self.assertEqual(steps, ["pending", "worker"])
+                self.assertNotIn("Lost the connection", out)
+
+    def test_only_ssh_itself_counts_as_a_dropped_connection(self):
+        import subprocess
+        def ask(action="worker", **result):
+            with patch("pond_ssh.subprocess.run") as run:
+                run.return_value.returncode = result.get("code", 0)
+                run.return_value.stdout = result.get("stdout", '{"result": {}}')
+                run.side_effect = result.get("error")
+                try:
+                    pond_ssh.request("operator@pond.example", {"action": action})
+                except pond_ssh.TransportError as exc:
+                    return isinstance(exc, pond_ssh.DroppedConnection), run.call_args.kwargs["timeout"]
+        self.assertEqual(ask(code=255)[0], True)
+        self.assertEqual(ask(error=subprocess.TimeoutExpired("ssh", 1))[0], True)
+        self.assertEqual(ask(code=1)[0], False)
+        self.assertEqual(ask(stdout="not json")[0], False)
+        self.assertEqual(ask(error=OSError("no ssh"))[0], False)
+        # A poll that hangs on a dead connection is given up long before a request that works.
+        self.assertLess(ask(code=255)[1], pond_install.POLL_PATIENCE)
+        self.assertEqual(ask("update", code=255)[1], 1100)
+
     def test_claimed_status_requires_version_from_admitted_client(self):
         from unittest.mock import Mock
         descriptor={"version":"1.16.0", "features":["admission"]}
