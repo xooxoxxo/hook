@@ -1,0 +1,8 @@
+{
+  "hook": {
+    "enabled": true,
+    "SessionStart": [
+      {"type": "command", "command": "{{replies:antigravity}}"}
+    ]
+  }
+}

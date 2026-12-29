@@ -296,7 +296,25 @@
           "additionalProperties": false,
           "required": ["argv"],
           "description": "Run argv: it must exit 0 and, with expect, print it.",
-          "properties": {"argv": {"$ref": "#/$defs/argv"}, "expect": {"type": "string", "minLength": 1}}
+          "properties": {
+            "argv": {"$ref": "#/$defs/argv"},
+            "expect": {"type": "string", "minLength": 1},
+            "pluginList": {
+              "description": "Also check during status. Match an enabled plugin by name, then check each [list field, component name] against the installed plugin's validation report.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "validate", "components"],
+              "properties": {
+                "name": {"type": "string", "minLength": 1},
+                "validate": {"$ref": "#/$defs/argv"},
+                "components": {
+                  "type": "object",
+                  "required": ["mcp", "skill", "instructions", "replies"],
+                  "additionalProperties": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}}
+                }
+              }
+            }
+          }
         },
         {
           "type": "object",

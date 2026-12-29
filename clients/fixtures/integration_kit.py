@@ -213,6 +213,19 @@ class World:
         self.config["rules"] = rules
         self.save_config()
 
+    def agy_listing(self, rows=None, *, valid=True):
+        """The two independent reports agy returns for a plugin installed in this HOME."""
+        if rows is None:
+            rows = [{"name": "hook", "enabled": True, "version": self.values().version,
+                     "skills": ["instructables"], "mcpServers": ["relay"], "rules": ["hook.md"], "hooks": ["hook"]}]
+        counts = {"rules": int(valid), "skills": 1, "mcpServers": 1, "hooks": 1}
+        self.config["rules"] = [r for r in self.config["rules"] if r["prog"] != "agy"] + [
+            {"prog": "agy", "prefix": ["plugin", "list"], "action": "print",
+             "text": rows if isinstance(rows, str) else json.dumps(rows)},
+            {"prog": "agy", "prefix": ["plugin", "validate"], "action": "print",
+             "text": json.dumps({"components": counts})}]
+        self.save_config()
+
     def placeholders(self, entry: Dict[str, Any]) -> Dict[str, str]:
         values = self.values()
         return ri.placeholders(values, entry)
