@@ -14,6 +14,7 @@ and versions follow Semantic Versioning.
 ### Fixed
 
 - **Asks that waited more than two weeks land their fish.** When such an ask was done, it brought no fish and never showed under **Recently closed**. Now it does both.
+- **The queue keeps its place when an ask comes in above.** At the top of the list, the new ask could end up out of view above the edge. Now the list stays at the top and you see the ask. If you had scrolled down, the rows slid away while you read. Now they stay where they are.
 
 <!-- hook:pond=^1.1.0 -->
 <!-- hook:mailbox-protocol=5 -->
