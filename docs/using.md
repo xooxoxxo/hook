@@ -48,6 +48,7 @@ A "now" ask slides the hidden panel in on that ask, without taking focus from yo
 - **Required steps** have a mark on the step number and a tinted row. An ask can also require your reply or a message. **Done** stays off until every marked item is finished, and each mark clears as you finish it. **Skip** always works. Telegram shows no Done button until then either. Required steps need a Pond 1.3.0 or newer, not This Mac.
 - Step text can use **bold**, *italic*, `code` and web links, and keeps its line breaks.
 - **Copy** copies exactly the code shown, with no newline at the end, so a paste never runs by itself.
+- **The ⋯ menu** of an open step has **Mark as Done**, **Copy Command**, **Copy Step as Text** and **Report a Problem…**. It shows only what fits the step. A right-click on the open step opens the same menu.
 - **From** shows the folder, Mac and short session id of the asking session, with a command that resumes it in Claude Code.
 - Drafts, ticks and scroll position survive going back, switching asks and hiding the panel. Ticks also survive a relaunch.
 
@@ -102,7 +103,7 @@ Hook touches the file only when you press a button, and says **File not found** 
 
 On a Pond, you can send the session that posted an ask a note without opening its terminal. This doesn't work on This Mac.
 
-- **Report a Problem.** An open step with code or a tick has **Report** at its bottom right. The step's context menu and the card's context menu have **Report a Problem…** too. Type what went wrong under **Problem with step 2**, or paste the error. ⌘↩ sends and never presses Done.
+- **Report a Problem.** Open the ⋯ menu of an open step with code or a tick, and choose **Report a Problem…**. The step's context menu and the card's context menu have it too. In Hook 0.22.0 and older, **Report** is at the step's bottom right. Type what went wrong under **Problem with step 2**, or paste the error. ⌘↩ sends and never presses Done.
 - **What the session gets.** The report arrives as a quoted note about that step, never as an instruction. The step shows a filled report icon until the session corrects it. Closed asks don't offer reports.
 - **A report needs the owner key.** Without this Mac's [owner key](#the-owner-key), Send opens the key setup and holds the note. The field says **Sends once the owner key is approved.** If the ask closes first, the note is dropped.
 - **Messages.** With a Pond 1.2.0 or newer, an open ask has a **Messages** section after the replies. A message is a side note, like typing in the session's chat. It doesn't answer, close or change the ask, and you can't edit it once sent. The field's own ⌘↩ sends it, and so does the bar's **Send**. On an ask that wants a reply, the field is behind **Message the session**. **Message Session…** in a card's context menu opens the field. Only the session that posted the ask sees its messages.
