@@ -7,6 +7,7 @@ and versions follow Semantic Versioning.
 
 ### Added
 
+- **A plain look, if the lake is too much.** Settings › Panel › **Look** › **Plain** turns Hook into a normal Mac panel: no lake, no wood, no fish and no coins. The panel changes at once, and an open ask keeps what you typed. Your fish are still counted, so they are there when you switch back. See [The plain look](docs/using.md#the-plain-look).
 - **Finished projects stay within reach.** A project whose asks are all closed now stands under **Finished projects** at the end of the queue. Until now it disappeared with its last ask. See [Finished projects](docs/using.md#finished-projects).
 - **Every project has a log.** Click a project's sign to see everything you did and skipped there, with the fish of each ask. You can reopen an ask from the log. It goes back three months at first, and further if you want.
 - **The document window shows pictures from Obsidian notes.** `![[picture.png]]` shows the picture, `[[Note]]` links to the note next to the document, and a click on a picture opens it in its default app. A missing picture now says so.
