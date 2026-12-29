@@ -164,6 +164,27 @@ The key goes only over https, or plain http to this Mac itself, and only to the 
 
 **Require the owner key.** With two Macs approved, this one among them, **Require Owner Key…** makes the Pond refuse owner acts without a key. Then sessions and scripts can't answer, press Done or reopen as you. Turning it off waits for your tap on Telegram.
 
+## The lake and the fish
+
+A fisherman sits on a pier at the top of the queue. He is part of a small game around your asks. No ask depends on it.
+
+- **Every ask gives a fish.** The more there is to do, the bigger the fish: small, medium, large or trophy. The queue names it and what it sells for, such as "Medium perch · sells for 8 coins".
+- **Done lands it** in the project's bucket. **Skip** lets it go, and an ask that the session closes gives no fish.
+- **The market** buys your fish. Open the menu below the scene, choose **Market**, and press **Deliver**. The **Gear** tab sells bigger buckets. When a bucket is full, new fish go to the keep net and sell for half.
+
+To have less of it:
+
+| To | Do this |
+|---|---|
+| Fold the scene away | Press ⌃⌘S, or the arrow button below the scene. The same brings it back |
+| Keep the scene still | Turn off Settings › Panel › **Tiny Animations**. Reduce Motion in System Settings does it too |
+| Show a catch without animation | Settings › Panel › **Catches and rewards** › **Show without animation** |
+| Hide fish, prices and catches | Settings › Panel › **Catches and rewards** › **Hide** |
+
+Hidden fish are still caught and kept, so nothing is missing if you show them again. The wooden look of the panel stays; Hook has no setting for that.
+
+The weather behind the scene is off until you turn it on in Settings › Panel › **Weather**. [Privacy](privacy.md#weather) says what it sends.
+
 ## Keys
 
 | Where | Key | Action |
@@ -177,6 +198,7 @@ The key goes only over https, or plain http to this Mac itself, and only to the 
 | Panel | ⌃⌘← / ⌃⌘→ | Dock on the left / right edge |
 | Panel | ⌃⌘G | Switch grouping |
 | Panel | ⌃⌘A | Show all projects |
+| Panel | ⌃⌘S | Fold or show the [scene](#the-lake-and-the-fish) |
 | List | ↑ ↓ | Move the selection |
 | List | Return | Open the selected ask |
 | List | ⌘↩ / ⌘⌫ | Send or Done / Skip the selected ask; Send opens it and sends only its changes |
@@ -216,7 +238,7 @@ Hook checks GitHub for a release a minute after launch, then once a day. **Check
 Settings writes the [config file](configuration.md). Its tabs are General, Panel, Queue, Projects, Notifications, Agents, Documents, Privacy (⌘1 … ⌘8):
 
 - **General:** shortcut, presence and away time, Start Hook when I log in, the terminal for Resume Session, appearance, version and updates.
-- **Panel:** edge, display, Re-dock Now, whether "now" asks slide the panel in, and what follows Done or Skip.
+- **Panel:** edge, display, Re-dock Now, whether "now" asks slide the panel in, and what follows Done or Skip. The [scene, the catches](#the-lake-and-the-fish) and the weather are here too.
 - **Queue:** This Mac only or Pond, and how long closed asks stay. The Pond URL, token file, context and check interval, saved with the Connect button. The connection, whether the Pond's version suits this Hook, Send a Test Ask, and the [owner key](#the-owner-key).
 - **Projects:** every project on your Pond, with its key, open asks and other names. Rename, merge and undo a merge here ([Projects](#projects)). From Hook 0.23.0.
 - **Notifications:** which urgencies notify, sound, permission, and a test notification.

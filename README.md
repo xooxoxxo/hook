@@ -59,4 +59,4 @@ Everything else: [docs/](docs/README.md).
 
 ## License
 
-This repository is MIT: the `hook` command, the MCP server, the skill, the installer and the docs. See [LICENSE](LICENSE). The Hook app itself is closed source after 0.18.0; the app code still here is that last public version.
+This repository is MIT: the `hook` command, the MCP server, the skill, the installer and the docs. See [LICENSE](LICENSE). The pictures in `site/img` are not: they show the Hook app and its art, all rights reserved. The Hook app itself is closed source after 0.18.0; the app code still here is that last public version.
