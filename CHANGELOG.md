@@ -3,7 +3,7 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
-## [0.23.0] - YYYY-MM-DD
+## [0.23.0] - 2026-12-29
 
 **Renaming, merging and moving need Pond 1.19.0 or newer.** Update Hook on every Mac first, then your Pond. The rest works with the Pond you have.
 
