@@ -15,7 +15,7 @@ How an ask goes:
 - You follow it in the panel. **Send** passes your answers on, **Done** closes the ask, **Skip** closes it unfinished.
 - The session carries on with your answer.
 
-Every ask you finish gives you a fish: a small fishing scene sits above the queue. You can fold it away, keep it still or hide the catches in Settings › Panel.
+Every ask you finish gives you a fish: a small fishing scene sits above the queue. You can fold it away, keep it still or hide the catches in Settings › Panel. Or choose Plain there, for a normal Mac panel without any of it.
 
 Runs entirely on your Mac by default. With an optional [Pond](docs/run-your-own-pond.md) (formerly called the mailbox), a small server you run, your Macs and agents share one queue, and Telegram can reach you when you are away.
 
