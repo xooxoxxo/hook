@@ -106,7 +106,7 @@ figcaption { font-size: 13px; line-height: 1.45; color: var(--ink-2); }
 .state { white-space: nowrap; }
 .state.machine { color: var(--ink); font-weight: 650; }
 kbd { font: 550 13px/1 var(--body); padding: 3px 7px; background: var(--card); color: var(--ink); white-space: nowrap; }
-.codeblock { margin: 0; padding: 14px 16px; background: var(--slate); color: var(--code-ink); border: 2px solid var(--brass); font: 13px/1.6 var(--mono); overflow-x: auto; white-space: pre; }
+.codeblock { margin: 0; padding: 14px 16px; background: var(--slate); color: var(--code-ink); border: 2px solid var(--brass); font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .codeblock .cm { color: #c9b8a4; }
 .steps { counter-reset: s; padding: 0; display: grid; gap: 11px; }
 .steps li { list-style: none; counter-increment: s; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 14px; }
@@ -156,7 +156,7 @@ kbd { font: 550 13px/1 var(--body); padding: 3px 7px; background: var(--card); c
   h1 { font-size: 108px; margin: 16px 0 0 -3px; } .thesis { font-size: 27px; line-height: 1; max-width: 9em; margin-top: 14px; }
   .sec-num, h2 { font-size: 33.75px; }
   .tbl { font-size: 15px; } .tbl td { min-width: 15em; } .tbl td:first-child, .tbl.dense td { min-width: 0; } .tbl.dense { min-width: 640px; font-size: 14px; }
-  figcaption { font-size: 14px; } .codeblock { white-space: pre-wrap; overflow-wrap: anywhere; }
+  figcaption { font-size: 14px; }
   .shot { max-width: 400px; } .shot[width="1600"], .shot[width="1040"] { max-width: 100%; }
 }
 
@@ -337,7 +337,7 @@ Left before Done: step 2, step 3, the reply</pre>
         <div class="box"><h3>The menu-bar icon</h3><p>An outline hook while nothing is new; a caught fish when an ask arrived that you haven't seen. Hover for a summary of what's waiting. Right-click for Presence, Refresh, Panel, Settings, About, Check for Updates, Update Pond and Quit.</p></div>
         <div class="box"><h3>The panel</h3><p>Docked to the left or right edge of any display, full height. Drag it by its top bar to move it. A “now” ask slides it in without taking focus from the app you're typing in. The arrow below the fishing scene, or ⌃⌘S, folds the scene away.</p></div>
         <div class="box"><h3>The queue</h3><p>Group by project or urgency, filter to one project, and find the last 24 hours under Recently closed, each with Reopen. The status bar shows This Mac or your Pond; click it to switch.</p></div>
-        <div class="box"><h3>An ask</h3><p>Tick steps as you go. Copy takes a command exactly as shown, with no trailing newline, so a paste never runs by itself. Each question has its own Send. The main button reads Send while something is unsent; once nothing is left, it reads Done, which closes the ask.</p></div>
+        <div class="box"><h3>An ask</h3><p>Tick steps as you go. Copy takes a command exactly as shown, with no trailing newline, so a paste never runs by itself. Mark an answer and the next step opens; nothing goes out yet. The main button sends all your answers. Once nothing is left, it reads Done, which closes the ask.</p></div>
       </div>
       <div class="tbl-wrap">
         <table class="tbl">
@@ -532,7 +532,7 @@ last seq: 41</pre>
     <div class="blk">
       <header class="sec-head"><span class="sec-num">13</span><span class="eyebrow">Install</span><h2 id="t-install">One command, nothing to compile</h2></header>
       <p class="intro ink-2">You need a Mac with macOS 14 or later, Apple silicon or Intel, and Python 3.9 or later for the <code>relay</code> command and the MCP server. Hook has no third-party Python dependencies.</p>
-      <pre class="codeblock">curl -fsSL https://raw.githubusercontent.com/xooxoxxo/hook/main/scripts/get.sh | bash</pre>
+      <pre class="codeblock">curl -fsSL https://raw.githubusercontent.com/xooxoxxo/hook/main/scripts/get.sh <span class="state">| bash</span></pre>
       <ol class="steps">
         <li><span>The script downloads the latest release and its <code>SHA256SUMS</code>, and refuses a zip that doesn't match.</span></li>
         <li><span>It installs Hook.app to <code>~/Applications</code>, and the <code>relay</code> command, MCP server and skill to <code>~/.local/share/hook</code>. It starts Hook and adds it to your login items.</span></li>
