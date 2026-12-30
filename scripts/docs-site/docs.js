@@ -1,9 +1,10 @@
-/* Hook docs pages: the light and dark switch, Copy buttons on code, and "On this page"
-   following the reader. Loaded in <head> so a saved theme applies before first paint. */
+/* Hook docs pages: the switch between day and night, Copy buttons on code, the menu, and
+   "On this page" following the reader. Loaded in <head> so a saved theme applies before first paint. */
 (function () {
   "use strict";
   var root = document.documentElement;
   var KEY = "hook-docs-theme";
+  root.classList.add("js");
   try {
     var saved = localStorage.getItem(KEY);
     if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
@@ -79,11 +80,22 @@
     if (heads.length) update();
   }
 
-  function activeTabInView() {
-    var on = document.querySelector(".tabs a.on");
-    var strip = document.querySelector(".tabs");
-    if (!on || !strip || strip.scrollWidth <= strip.clientWidth) return;
-    strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
+  /* The menu gets the page's own colour once the lake has gone by. */
+  function menuOverTheLake() {
+    var lake = document.querySelector(".lake"), top = document.querySelector(".top");
+    if (!window.IntersectionObserver) { root.classList.add("past"); return; }
+    new IntersectionObserver(function (seen) {
+      root.classList.toggle("past", !seen[0].isIntersecting);
+    }, { rootMargin: -(top.offsetHeight + 14) + "px 0px 0px" }).observe(lake);
+  }
+
+  /* The list of all docs closes on Escape and on a click beside it. */
+  function menuCloses() {
+    var menu = document.querySelector(".menu");
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); }
+    });
+    document.addEventListener("click", function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
   }
 
   function ready(fn) {
@@ -94,6 +106,7 @@
     themeButton();
     copyButtons();
     followHeadings();
-    activeTabInView();
+    menuOverTheLake();
+    menuCloses();
   });
 })();

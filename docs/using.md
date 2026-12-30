@@ -36,6 +36,7 @@ A "now" ask slides the hidden panel in on that ask, without taking focus from yo
 - **Group by** Project (the default) or Urgency, from the filter button in the header. By project, each project is a section with its open count, and projects with a "now" ask come first.
 - **Filter** to one project from the same button or a card's context menu (Show Only …). The project shows under the header with a ✕, plus "2 more in other projects" when others wait. This Mac remembers the grouping and filter.
 - **Recently closed** lists asks closed in the last 24 hours, each with **Reopen**. It follows the filter.
+- **Finished projects**, at the end, lists the projects where nothing waits any more. See [Finished projects](#finished-projects).
 - The count of waiting asks is in the menu-bar tooltip, and VoiceOver reads it with the **Queue** header.
 - **The status bar** at the bottom starts with the profile: **This Mac**, or your Pond named by its `context` ("Personal"). Click it to switch queues, or for **Queue Settings…** and **Set Up a Pond…**. The Pond is listed once its URL and token file are saved. Switching saves `source` to the config, so it is off while `config.json` can't be saved.
 - Next to the profile is one word for the connection. **Pond** in green means all is fine; on This Mac, no word means the same. Otherwise it names the state in its colour: **Offline**, **Not ready**, **Connecting…**, **Updating…** or a config problem. Click it for details.
@@ -54,6 +55,24 @@ These actions need Hook 0.23.0, a Pond 1.19.0 or newer, a connection to it and t
 
 Update Hook on every Mac before you merge. A Mac with Hook 0.21.1 or older puts new fish into the project you kept, and an undo doesn't move them back.
 
+## Finished projects
+
+When a project's last ask is closed, the project moves to **Finished projects** at the end of the queue. Click that sign to open the list. It shows the five projects that finished last, and **Show all** adds the rest. Hook remembers whether you left the list open. A new ask moves the project back to its usual place.
+
+Click a project to open its page:
+
+- **At the top** are the asks that wait. If there are none, it says **Nothing waiting in Harbour**, and when the last ask was done.
+- **The bucket** shows how many fish the project landed and how full it is.
+- **The log** lists what you did and skipped, newest first. **Done** and **Skipped** show only one of the two. A done ask shows its fish and where the fish is now: in the bucket, in the keep net or delivered. A skipped ask shows only a shadow. Click an ask to read it again, or use its **⋯** menu to reopen it or copy its link.
+
+A project with open asks has the same page: click its sign. **Open Project**, in the menu of the filter button, lists all of them, the finished ones below a line.
+
+The log goes back three months, and further if a fish in the bucket is older. **Show asks older than 3 months** loads more. On This Mac, closed asks stay only as long as Settings › Queue › **Keep closed asks for** says.
+
+If Hook can't reach your Pond, the page still shows the fish, and **Try Again** loads the rest.
+
+Hook 0.23.0 and older have no Finished projects. There, a project leaves the queue with its last ask.
+
 ## Work through an ask
 
 - **Steps** are one list. Tick each step as you go. The current step is open, done steps fold to a ✓, and later steps show only their title. Click any step to open it. **Sub-steps** ("2a", "2b") have their own ticks; ticking the parent ticks them all.
@@ -70,7 +89,9 @@ Update Hook on every Mac before you merge. A Mac with Hook 0.21.1 or older puts 
 
 A step, or a link under **Links**, can point to a document on your Mac. Its row shows the file's icon, name and folder, an **Open** button and a ⋯ menu with **Open With**, **Reveal in Finder** and **Copy Path**. Open With lists the apps for that kind of file, default first, and **Other…**. It never lists a terminal, Script Editor, Automator, Python Launcher, or an app saved from Script Editor or Automator.
 
-**Open** shows Markdown (`.md`, `.markdown`) rendered, and `.txt` as plain text, in Hook's own viewer. The viewer window has ⌘F to find, ⌘G for the next match and ⌘W to close. The text fills the window and reflows as you resize it; tables wrap between words and scroll sideways only when they can't fit. It never goes online: scripts don't run, web links open in your browser, and images load only from the document's folder. Other files open in their default app, or in the app set in Settings › Documents › **Open documents in**.
+**Open** shows Markdown (`.md`, `.markdown`) rendered, and `.txt` as plain text, in Hook's own viewer. The viewer window has ⌘F to find, ⌘G for the next match and ⌘W to close. The text fills the window and reflows as you resize it; tables wrap between words and scroll sideways only when they can't fit. It never goes online: scripts don't run, web links open in your browser, and pictures load only from the document's folder and the folders in it. Click a picture to open it in its default app. Other files open in their default app, or in the app set in Settings › Documents › **Open documents in**.
+
+Links from Obsidian notes work too. `![[picture.png]]` shows the picture, and `![[picture.png|300]]` sets its width. `[[Note]]` opens `Note.md` when it lies in the document's folder. If a picture isn't there, the window says **Picture not found**. Hook 0.23.0 and older show these links as plain text.
 
 While a viewer window or Settings is open, Hook shows a Dock icon, so ⌘-Tab and ⌘-` bring the window back after you switch away. The menu-bar menu also lists each open document under **Show Hook**. The Dock icon goes away once the last of those windows closes and you switch to another app.
 

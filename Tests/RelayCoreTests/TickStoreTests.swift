@@ -3,10 +3,14 @@ import Testing
 @testable import RelayCore
 
 func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
-    let suite = "relay.tests.tickstore.\(UUID().uuidString)"
-    let defaults = try #require(UserDefaults(suiteName: suite))
-    defer { defaults.removePersistentDomain(forName: suite) }
-    try body(defaults)
+    try body(MemoryDefaults())
+}
+
+/// The settings a relaunched app finds: other settings, holding only what `defaults` saved.
+func afterRelaunch(_ defaults: MemoryDefaults) -> MemoryDefaults {
+    let relaunched = MemoryDefaults()
+    for (key, value) in defaults.dictionaryRepresentation() { relaunched.set(value, forKey: key) }
+    return relaunched
 }
 
 private func tree(_ steps: [Step], verify: Step? = nil) -> [DetailModel.Node] {

@@ -209,25 +209,19 @@ private let three = [item("a", urgency: "now", created: stamp(minutesAgo: 10), s
 /// 2026-10-16T09:40:00Z, the gallery clock.
 private let phase3Now = Date(timeIntervalSince1970: 1_792_143_600)
 
-/// A Store over a fake mailbox source, listed once, on its own throwaway defaults suite.
+/// A Store over a fake mailbox source, listed once, on settings of its own in memory.
 @MainActor struct PanelTestEnv {
     let store: Store
     let fake: FakeQueueSource
-    let suite: String
 
     static func make(_ items: [WireItem], details: [String: AskDetail] = [:],
                      sentHold: Duration = .seconds(4)) async -> PanelTestEnv {
-        let suite = "relay.test.phase3." + UUID().uuidString
         let fake = FakeQueueSource(items: items, details: details)
-        let store = Store(defaults: UserDefaults(suiteName: suite)!, now: { phase3Now }, sentHold: sentHold)
+        let store = Store(defaults: MemoryDefaults(), now: { phase3Now }, sentHold: sentHold)
         store.swap(to: fake, identity: SourceIdentity(key: "mailbox:mailbox.example#personal", mailbox: nil),
                    pollSeconds: 3600)
         await store.refresh(manual: false)
-        return PanelTestEnv(store: store, fake: fake, suite: suite)
-    }
-
-    func tearDown() {
-        UserDefaults().removePersistentDomain(forName: suite)
+        return PanelTestEnv(store: store, fake: fake)
     }
 }
 
@@ -239,7 +233,6 @@ private let phase3Now = Date(timeIntervalSince1970: 1_792_143_600)
             item("n1", project: "Northwind", urgency: "now", created: "2026-10-16T08:20:00+00:00"),
             item("t1", project: "Atlas", created: "2026-10-16T08:30:00+00:00"),
         ])
-        defer { env.tearDown() }
         #expect(env.store.queue.title == "Queue")
         #expect(env.store.queue.waiting == 4)
         env.store.setFilter("Acme")
@@ -263,7 +256,6 @@ private let phase3Now = Date(timeIntervalSince1970: 1_792_143_600)
 @MainActor @Suite struct QueueBarsSnapshotTests {
     @Test func offlineWithACacheKeepsTheListAndSaysSoOnce() async {
         let env = await PanelTestEnv.make([item("a1", created: "2026-10-16T08:00:00+00:00")])
-        defer { env.tearDown() }
         await env.fake.failNext(QueueError.unreachable("The Pond didn't answer within 10 seconds."))
         await env.store.refresh(manual: false)
         #expect(env.store.queue.content == .list)
@@ -304,7 +296,6 @@ private let phase3Now = Date(timeIntervalSince1970: 1_792_143_600)
             item("a1", created: "2026-10-16T08:00:00+00:00"),
             item("a2", created: "2026-10-16T08:10:00+00:00"),
         ])
-        defer { env.tearDown() }
         var announced: [String] = []
         env.store.onAnnounce = { announced.append($0) }
         env.store.close("a1", .done)
@@ -334,7 +325,6 @@ private let phase3Now = Date(timeIntervalSince1970: 1_792_143_600)
                               payload: Payload(instructable: ins), completedAt: closedAt)
         let events = [Event(seq: 1, itemId: closedID, kind: "resolved", actor: "owner", text: nil, at: closedAt)]
         let env = await PanelTestEnv.make([], details: [closedID: AskDetail(item: closed, events: events)])
-        defer { env.tearDown() }
         await env.store.focus(closedID)
         let snapshot = env.store.detail(closedID)
         #expect(snapshot?.closedText == ClosedText.detail(status: "done", closedBy: "owner", closedAt: closedAt))
@@ -470,7 +460,6 @@ private let phase3Now = Date(timeIntervalSince1970: 1_792_143_600)
     @Test func primaryFlipsWithANonBlankDraft() async {
         let free = replyItem("r1", choices: nil)
         let env = await PanelTestEnv.make([free], details: ["r1": AskDetail(item: free, events: [])])
-        defer { env.tearDown() }
         #expect(env.store.detail("r1")?.primary == .done)
         env.store.drafts["r1"] = "C0123ABCDEF"
         #expect(env.store.detail("r1")?.primary == .sendAndDone)
@@ -483,7 +472,6 @@ private let phase3Now = Date(timeIntervalSince1970: 1_792_143_600)
         let events = [Event(seq: 1, itemId: "c1", kind: "reply", actor: "owner", text: "choice: Option B",
                             at: "2026-10-16T09:12:00+00:00")]
         let env = await PanelTestEnv.make([choice], details: ["c1": AskDetail(item: choice, events: events)])
-        defer { env.tearDown() }
         let sent = env.store.detail("c1")
         #expect(sent?.sentChoices == [1])
         #expect(sent?.latestSentChoice == 1)
@@ -501,7 +489,6 @@ private let phase3Now = Date(timeIntervalSince1970: 1_792_143_600)
         let free = replyItem("r1", choices: nil)
         let env = await PanelTestEnv.make([free], details: ["r1": AskDetail(item: free, events: [])],
                                           sentHold: .milliseconds(20))
-        defer { env.tearDown() }
         #expect(env.store.detail("r1")?.reply == .idle)
         env.store.drafts["r1"] = "C0123ABCDEF"
         #expect(await env.store.sendReply("r1"))
@@ -546,9 +533,7 @@ private let phase3Now = Date(timeIntervalSince1970: 1_792_143_600)
         let fake = FakeQueueSource(items: [free])
         // The first refresh's prefetch misses, so nothing is cached when the ask opens.
         await fake.failNext(QueueError.notFound, on: "get r1")
-        let suite = "relay.test.phase3." + UUID().uuidString
-        let store = Store(defaults: UserDefaults(suiteName: suite)!, now: { phase3Now })
-        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let store = Store(defaults: MemoryDefaults(), now: { phase3Now })
         store.swap(to: fake, identity: SourceIdentity(key: "mailbox:mailbox.example#personal", mailbox: nil),
                    pollSeconds: 3600)
         await store.refresh(manual: false)

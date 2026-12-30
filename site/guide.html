@@ -8,276 +8,175 @@
 <link rel="icon" href="img/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/brand/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="preload" href="fonts/jersey15.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Layout: a printed booklet. One paper sheet on a desk; each .page is exactly one
-   A4 page in print. The body speaks the app's own calm macOS language; headings use
-   a manual's structure: a mono label line, a heavy rule and a numbered section.
+/* A printed booklet in the homepage's look: 14 sheets, each exactly one A4 page in print.
+   The cover is the lake; every page after it stands on the same bank, a little further along.
    A paper document, so one light theme. */
+@font-face { font-family: "Jersey 15"; src: url(fonts/jersey15.woff2) format("woff2"); font-display: swap; }
 :root {
   color-scheme: light;
-  --desk: #E8EAEF;
-  --paper: #FFFFFF;
-  --ink: #1B1C22;
-  --ink-2: #4A4C58;
-  --muted: #80828F;
-  --line: #E3E4EA;
-  --rule: #1B1C22;
-  --surface: #F4F5F8;
-  --accent: #4C4CC4;
-  --accent-soft: #EDEDFB;
-  --now: #D63E44;
-  --today: #CF7A16;
-  --code-bg: #17171B;
-  --code-ink: #EBEBF0;
-  --code-muted: #8C8C99;
-  --display: "Bricolage Grotesque", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --desk: #d9e6e0; --paper: #fdfaf2; --card: #f1e8d3; --ink: #2b1a16; --ink-2: #5a463d; --line: #e2d7bf; --link: #1f5863; --straw: #f4d06f;
+  --slate: #211c1b; --brass: #a2622c; --code-ink: #f2e8dc;
+  --pixel: "Jersey 15", "Avenir Next Condensed", sans-serif;
   --body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --radius: 10px;
-  --h1: 120px;
-  --h2: 34px;
-  --thesis: 27px;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --side: 60px; --bank: 100px;
 }
-
 * { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--desk);
-  color: var(--ink);
-  font: 15px/1.55 var(--body);
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 28px 56px;
-  -webkit-font-smoothing: antialiased;
-}
-h1, h2, h3 { margin: 0; color: var(--ink); text-wrap: balance; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; padding-block: 0 48px; background: var(--desk); color: var(--ink); font: 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { margin: 0; font-family: var(--pixel); font-weight: 400; text-wrap: balance; }
 p, ul, ol, dl, figure { margin: 0; }
-p { orphans: 3; widows: 3; }
+p { text-wrap: pretty; }
+img { display: block; }
 code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
-a { color: var(--accent); }
-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
-mark { background: var(--accent-soft); color: inherit; padding: 0 .12em; border-radius: 3px; }
-
-/* The sheet and its pages */
-.sheet { max-width: 820px; margin: 0 auto; background: var(--paper); box-shadow: 0 1px 2px rgba(17, 19, 24, .06), 0 16px 48px rgba(17, 19, 24, .10); }
-.page { padding: 60px 64px; display: grid; gap: 44px; align-content: start; min-width: 0; }
-.page + .page { border-top: 1px solid var(--line); }
-.blk { display: grid; gap: 22px; min-width: 0; }
-.prose { display: grid; gap: 14px; }
-.prose p, .intro { max-width: 64ch; }
+a { color: var(--link); text-underline-offset: 2px; }
+a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+b { font-weight: 650; }
 .ink-2 { color: var(--ink-2); }
 
-/* Headings: label line, heavy rule, section number */
-.sec-head { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 18px; row-gap: 8px; border-top: 3px solid var(--rule); padding-top: 14px; }
-.sec-num { grid-row: 1 / span 2; font: 800 44px/.9 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--ink); }
-.eyebrow { font: 500 11.5px/1.2 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink); }
-h2 { font: 750 var(--h2)/1.1 var(--display); letter-spacing: -0.025em; }
-h3 { font: 650 16.5px/1.3 var(--body); letter-spacing: -0.005em; }
+/* Back to the homepage, and the PDF. Screen only. */
+.sitebar { max-width: 794px; margin: 0 auto; padding: 14px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; font-weight: 550; font-size: 16px; }
+.sitebar a { color: var(--ink); text-decoration: none; padding: 6px 0; }
+.sitebar a:hover { text-decoration: underline; }
+.sitebar .home { display: inline-flex; align-items: center; gap: 10px; font: 400 40.5px/1 var(--pixel); padding: 0; }
+.sitebar .home:hover { text-decoration: none; }
+.sitebar .home img { width: 36px; height: 36px; border-radius: 9px; }
 
-/* Cover */
-.cover { gap: 34px; }
-.cover-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 18px; font: 500 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink); border-bottom: 3px solid var(--rule); padding-bottom: 12px; }
-h1 { font: 800 var(--h1)/.82 var(--display); letter-spacing: -0.055em; }
-.cover-split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
-.cover-text { display: grid; gap: 22px; padding-top: 4px; min-width: 0; }
-.thesis { font: 650 var(--thesis)/1.22 var(--body); letter-spacing: -0.012em; color: var(--ink); max-width: 22ch; text-wrap: balance; }
-.lead { font-size: 16.5px; line-height: 1.55; color: var(--ink-2); max-width: 46ch; }
-.cover-facts { display: grid; gap: 10px; padding: 8px 0 0; border-top: 1px solid var(--line); }
-.cover-facts li { list-style: none; display: grid; grid-template-columns: 22px 1fr; gap: 8px; color: var(--ink-2); font-size: 14px; }
-.tick { width: 16px; height: 16px; margin-top: 3px; }
-.tick path { stroke: var(--accent); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* The sheets */
+.sheet { width: 794px; max-width: 100%; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.page { position: relative; min-height: 1123px; padding: 48px var(--side) calc(var(--bank) + 26px); display: grid; gap: 34px; align-content: start; background: var(--paper); box-shadow: 0 2px 0 rgba(43, 26, 22, .16); }
+.page::after { content: ""; position: absolute; inset: auto 0 0; height: var(--bank); background: url(img/guide/bank.avif) var(--x, 0) 0 repeat-x; image-rendering: pixelated; }
+.blk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.prose { display: grid; gap: 12px; }
+.prose p, .intro { max-width: 66ch; }
 
-/* Figures */
-figure { display: grid; gap: 10px; min-width: 0; }
-figcaption { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
-.shot { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(17, 19, 24, .10); }
-.shot-narrow { max-width: 300px; }
+/* A section: its number in the margin column, a line on what it is about, its title */
+.sec-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; }
+.sec-num { font: 400 40.5px/.92 var(--pixel); color: var(--brass); grid-area: 2 / 1; }
+.eyebrow { font-size: 14px; line-height: 1.2; color: var(--ink-2); grid-area: 1 / 1 / auto / span 2; }
+h2 { font-size: 40.5px; line-height: .92; }
+h3 { font-size: 27px; line-height: 1; }
 
-/* The app, drawn as it looks on a Mac */
-.app {
-  --a-bg: #DEDEE0; --a-card: #F7F7F8; --a-head: #F9F9FA; --a-ink: #1D1D1F; --a-2: #6E6E73; --a-3: #9E9EA3;
-  --a-line: #D9D9DE; --a-blue: #0A7CFF; --a-sel: #D3E3F6; --a-green: #2FB84F; --a-red: #F2392F; --a-orange: #F59B00; --a-pond: #1F8A3B;
-  --a-code: #D6D9DF;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  color: var(--a-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.menubar { display: flex; align-items: center; justify-content: flex-end; gap: 16px; background: #E4E4E8; border-radius: 9px; padding: 6px 12px; font-size: 12.5px; font-weight: 500; color: #2B2B2F; }
-.mb-hook { position: relative; display: inline-flex; width: 22px; height: 16px; }
-.mb-hook svg { width: 18px; height: 16px; }
-.mb-hook path, .mb-hook circle { stroke: #2B2B2F; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.mb-badge { position: absolute; right: -3px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--a-red); color: #FFFFFF; font: 700 8.5px/12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-align: center; }
-.mb-time { font-variant-numeric: tabular-nums; }
-.panel { background: var(--a-bg); border: 1px solid #CDCDD2; border-radius: 13px; box-shadow: 0 12px 32px rgba(0, 0, 0, .14); font-size: 12px; width: 100%; max-width: 320px; overflow: hidden; }
-.p-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--a-head); border-bottom: 1px solid var(--a-line); }
-.p-head b { font-size: 13.5px; font-weight: 650; margin-right: auto; }
-.p-icon { width: 13px; height: 13px; flex: none; }
-.p-icon path, .p-icon circle { stroke: var(--a-2); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.p-list { padding: 4px 8px 6px; }
-.group { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--a-2); padding: 9px 4px 5px; }
-.card { background: var(--a-card); border-radius: 8px; padding: 8px 10px; display: grid; gap: 3px; margin-bottom: 6px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .10); }
-.card.sel { background: var(--a-sel); box-shadow: 0 0 0 1.5px var(--a-blue); }
-.card-top { display: flex; align-items: center; gap: 6px; color: var(--a-2); font-size: 11px; }
-.card-top .age { margin-left: auto; color: var(--a-2); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 3px; }
-.card-title { font-weight: 650; font-size: 12.5px; line-height: 1.3; }
-.card-sub { color: var(--a-2); font-size: 11px; display: flex; align-items: center; gap: 8px; }
-.bar { margin-left: auto; width: 44px; height: 3px; border-radius: 2px; background: #D4D4D8; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 28%; background: var(--a-blue); }
-.mb { display: inline-block; width: 16px; height: 16px; border-radius: 4px; color: #FFFFFF; font: 700 7.5px/16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-align: center; letter-spacing: .02em; flex: none; }
-.c-brown { background: #A3845F; } .c-green { background: #34C759; } .c-purple { background: #AF52DE; }
-.urg { display: inline-flex; align-items: center; gap: 3px; font-weight: 500; }
-.urg i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.urg.now { color: var(--a-red); } .urg.now i { background: var(--a-red); }
-.urg.today { color: var(--a-orange); } .urg.today i { background: var(--a-orange); }
-.p-status { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--a-head); border-top: 1px solid var(--a-line); font-size: 11.5px; }
-.p-status .pond { color: var(--a-pond); font-weight: 500; }
-.p-status .p-icon { margin-left: auto; }
+/* The cover: the lake above, the words on paper below */
+.cover { padding: 0 0 40px; gap: 26px; }
+.cover::after { content: none; }
+.sky { position: relative; height: 702px; padding: 42px var(--side) 0; overflow: hidden; background: #afdbfc; }
+.sky > :not(.art) { position: relative; }
+.art { position: absolute; left: 0; bottom: 0; width: 795px; height: auto; max-width: none; image-rendering: pixelated; }
+.sky::after { content: ""; position: absolute; inset: auto 0 -1px; height: 14px; background: var(--paper);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 3h22v-1h30v2h26v1h34v-2h18v-2h40v3h28v1h42v2H0z'/%3E%3C/svg%3E") 0 0 / 480px 14px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 3h22v-1h30v2h26v1h34v-2h18v-2h40v3h28v1h42v2H0z'/%3E%3C/svg%3E") 0 0 / 480px 14px repeat-x; }
+.cover-meta { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 14px; font-weight: 550; }
+h1 { font-size: 162px; line-height: .8; margin: 20px 0 0 -4px; }
+.thesis { font: 400 40.5px/.95 var(--pixel); max-width: 12.5em; margin-top: 22px; text-wrap: balance; }
+.cover-split { padding-inline: var(--side); display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 48px; align-items: start; }
+.cover-text { display: grid; gap: 20px; }
+.lead { font-size: 17px; line-height: 1.5; }
+.cover-facts { padding: 0; display: grid; gap: 10px; color: var(--ink-2); }
+.cover-facts li { list-style: none; position: relative; padding-left: 24px; }
+.cover-facts li::before { content: ""; position: absolute; left: 2px; top: .42em; width: 9px; height: 9px; background: var(--straw); box-shadow: 0 0 0 2px var(--ink); }
 
-/* An open ask */
-.detail { max-width: 340px; }
-.d-head { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: var(--a-head); border-bottom: 1px solid var(--a-line); color: var(--a-2); font-size: 11.5px; }
-.d-head .p-icon:first-child { margin-right: 2px; }
-.d-head .sp { margin-left: auto; }
-.d-body { padding: 12px 14px 12px; display: grid; gap: 9px; }
-.d-title { font-size: 15px; font-weight: 650; line-height: 1.25; }
-.d-why { color: var(--a-2); font-size: 12px; line-height: 1.4; }
-.d-sec { display: flex; justify-content: space-between; align-items: baseline; font-weight: 650; font-size: 12.5px; padding-top: 4px; }
-.d-sec span { font-weight: 400; color: var(--a-2); font-size: 11px; }
-.steps-box { background: var(--a-card); border-radius: 9px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .10); padding: 3px 0; }
-.st { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 9px; align-items: start; padding: 8px 10px; margin: 0 4px; border-radius: 7px; position: relative; }
-.st + .st::before { content: ""; position: absolute; left: 34px; right: -4px; top: 0; border-top: 1px solid var(--a-line); }
-.st.cur { background: var(--a-sel); box-shadow: 0 0 0 1.2px var(--a-blue); }
-.st.req { background: var(--a-sel); }
-.st.cur + .st::before, .st.req + .st::before { display: none; }
-.num { width: 18px; height: 18px; border-radius: 50%; border: 1.3px solid var(--a-2); color: var(--a-2); font-size: 10px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; position: relative; background: transparent; }
-.num.ok { background: var(--a-green); border-color: var(--a-green); color: #FFFFFF; font-size: 10px; }
-.num.on { background: var(--a-blue); border-color: var(--a-blue); color: #FFFFFF; }
-.num.must::after { content: ""; position: absolute; right: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--a-blue); box-shadow: 0 0 0 1.5px var(--a-card); }
-.st-t { font-size: 12px; line-height: 1.35; min-width: 0; }
-.st.done .st-t { color: var(--a-2); }
-.st.cur .st-t b { font-weight: 650; }
-.st-where { color: var(--a-2); font-size: 10.5px; display: block; }
-.st-end { color: var(--a-3); font-size: 11px; }
-.code { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-top: 6px; background: var(--a-code); border-radius: 6px; padding: 7px 7px 7px 9px; }
-.code code { font: 11px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--a-ink); overflow-wrap: anywhere; }
-.btn-s { font-size: 10px; font-weight: 500; color: var(--a-ink); background: #FFFFFF; border-radius: 5px; padding: 2px 7px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .18); white-space: nowrap; }
-.expect { color: var(--a-2); font-size: 10.5px; margin-top: 5px; }
-.reply-box { background: var(--a-card); border-radius: 8px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .10); padding: 7px 9px; display: flex; gap: 8px; align-items: center; font-size: 12px; }
-.reply-box .f { flex: 1; color: var(--a-ink); }
-.d-from { color: var(--a-2); font-size: 11.5px; display: flex; justify-content: space-between; }
-.d-bar { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--a-line); padding: 9px 12px; background: var(--a-head); }
-.btn { font-size: 11.5px; font-weight: 500; border-radius: 6px; padding: 4px 18px; background: #E3E3E6; }
-.btn.primary { background: var(--a-blue); color: #FFFFFF; }
-.btn.off { background: #9CC6F7; color: #FFFFFF; }
-
-/* Diagram */
-.diagram-wrap { overflow-x: auto; }
-.diagram { width: 100%; min-width: 520px; height: auto; display: block; }
-.d-box { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.2; }
-.d-hero { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-.d-life { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 5; fill: none; opacity: .7; }
-.d-msg { stroke: var(--ink-2); stroke-width: 1.3; fill: none; }
-.d-msg.opt { stroke: var(--accent); stroke-dasharray: 5 4; }
-.d-head-mark { fill: var(--ink-2); }
-.d-head-acc { fill: var(--accent); }
-.diagram text { font-family: var(--body); fill: var(--ink); text-anchor: middle; }
-.diagram .d-name { font-size: 14px; font-weight: 650; }
-.diagram .d-sub { font-size: 11.5px; fill: var(--muted); }
-.diagram .d-label { font-size: 13px; font-weight: 600; }
-.diagram .d-label.acc { fill: var(--accent); }
-.diagram .d-label-sub { font-size: 11.5px; fill: var(--muted); }
-.diagram .d-note { font-size: 11.5px; fill: var(--muted); text-anchor: start; font-style: italic; }
+/* Pictures of the app */
+figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+figcaption { font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.shot { width: 100%; height: auto; border: 2px solid var(--ink); }
+.shot-queue { aspect-ratio: 760 / 656; object-fit: cover; object-position: 0 0; }
 
 /* Lists, boxes, tables, keys, code */
 .points { display: grid; gap: 14px; padding: 0; }
-.points li { list-style: none; display: grid; gap: 3px; padding-left: 16px; border-left: 2px solid var(--line); }
-.points b { font-weight: 650; }
-.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.box { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 6px; align-content: start; background: var(--paper); min-width: 0; }
-.box p { color: var(--ink-2); font-size: 14px; }
-.tbl-wrap { overflow-x: auto; }
-.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
-.tbl th { text-align: left; font: 500 11px/1.2 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink); padding: 0 14px 9px 0; border-bottom: 1.5px solid var(--rule); }
-.tbl td { padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
-.tbl td:first-child { color: var(--ink); white-space: nowrap; }
-.tbl tr:last-child td { border-bottom: 0; }
-.tbl.dense { font-size: 12.5px; }
-.tbl.dense td { padding: 6px 12px 6px 0; }
-.tbl.dense td:first-child { font-weight: 600; }
-.state { font: 500 10.5px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
-.state.pending { color: var(--ink-2); background: var(--surface); }
-.state.docs { color: var(--muted); border: 1px dashed var(--line); }
-.state.machine { color: var(--accent); background: var(--accent-soft); }
-kbd { font: 500 12px/1 var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 3px 6px; background: var(--surface); color: var(--ink); white-space: nowrap; }
-.codeblock { background: var(--code-bg); color: var(--code-ink); border-radius: var(--radius); padding: 16px 18px; font: 12.5px/1.65 var(--mono); overflow-x: auto; white-space: pre; margin: 0; }
-.codeblock .cm { color: var(--code-muted); }
-.steps { counter-reset: s; padding: 0; display: grid; gap: 12px; }
-.steps li { list-style: none; counter-increment: s; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; color: var(--ink-2); }
-.steps li::before { content: counter(s); width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); font: 650 12px/21px var(--body); text-align: center; }
-
-/* Anatomy */
-.anatomy { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 36px; align-items: start; }
-.anatomy.wide-fig { grid-template-columns: 300px minmax(0, 1fr); }
+.points li { list-style: none; display: grid; gap: 1px; }
+.points b { font: 400 27px/1 var(--pixel); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }
+.box { display: grid; gap: 5px; align-content: start; }
+.box p { color: var(--ink-2); }
+/* A shadow at the edge shows that a wide table or picture goes on */
+.tbl-wrap, .diagram-wrap { overflow-x: auto; background: linear-gradient(90deg, var(--paper) 40%, transparent) 0 0 / 36px 100% local no-repeat, linear-gradient(-90deg, var(--paper) 40%, transparent) 100% 0 / 36px 100% local no-repeat,
+  linear-gradient(90deg, rgba(43, 26, 22, .22), transparent) 0 0 / 12px 100% no-repeat, linear-gradient(-90deg, rgba(43, 26, 22, .22), transparent) 100% 0 / 12px 100% no-repeat; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+.tbl th { text-align: left; vertical-align: bottom; font-weight: 650; padding: 0 16px 8px 0; border-bottom: 2px solid var(--ink); }
+.tbl td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
+.tbl td:first-child { color: var(--ink); }
+.tbl :first-child:is(th, td) { white-space: nowrap; }
+.tbl th:last-child, .tbl td:last-child { padding-right: 0; }
+.tbl.dense { font-size: 13px; }
+.tbl.dense td { padding-block: 6px; }
+.tbl.dense td:first-child { font-weight: 650; }
+.state { white-space: nowrap; }
+.state.machine { color: var(--ink); font-weight: 650; }
+kbd { font: 550 13px/1 var(--body); padding: 3px 7px; background: var(--card); color: var(--ink); white-space: nowrap; }
+.codeblock { margin: 0; padding: 14px 16px; background: var(--slate); color: var(--code-ink); border: 2px solid var(--brass); font: 13px/1.6 var(--mono); overflow-x: auto; white-space: pre; }
+.codeblock .cm { color: #c9b8a4; }
+.steps { counter-reset: s; padding: 0; display: grid; gap: 11px; }
+.steps li { list-style: none; counter-increment: s; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 14px; }
+.steps li::before { content: counter(s); height: 26px; background: var(--straw); box-shadow: inset 0 0 0 2px var(--ink); font: 400 20.25px/25px var(--pixel); text-align: center; }
+.note { background: var(--card); padding: 14px 18px; }
+.note > b:first-child { display: block; font: 400 27px/1 var(--pixel); margin-bottom: 5px; }
+.anatomy { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 40px; align-items: start; }
+.anatomy.crash { grid-template-columns: 400px minmax(0, 1fr); }
 .fields { display: grid; gap: 13px; }
-.fields > div { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 12px; align-items: baseline; }
-.fields dt { font: 600 12.5px/1.3 var(--mono); color: var(--ink); }
-.fields dd { margin: 0; color: var(--ink-2); font-size: 14px; }
-.u { font: 600 11.5px/1 var(--body); padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
-.u.now { color: var(--now); background: rgba(214, 62, 68, .12); }
-.u.today { color: var(--today); background: rgba(207, 122, 22, .13); }
-.u.whenever { color: var(--muted); background: var(--surface); }
-.note { border-radius: var(--radius); background: var(--surface); padding: 14px 16px; color: var(--ink-2); font-size: 14px; display: block; }
-.note > b:first-child { color: var(--ink); display: block; margin-bottom: 4px; }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
+.fields > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.fields dt { font: 400 20.25px/1 var(--pixel); }
+.fields dd { margin: 0; color: var(--ink-2); }
+.u { font-weight: 650; }
+.u.now { color: #a3271f; } .u.today { color: #8a4b00; } .u.whenever { color: var(--ink); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: start; }
+.colophon { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 13px; color: var(--ink-2); border-top: 2px solid var(--ink); padding-top: 12px; }
+.colophon a { color: inherit; }
 
-.colophon { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 11.5px/1.4 var(--mono); color: var(--ink-2); border-top: 3px solid var(--rule); padding-top: 14px; }
+/* The round trip */
+.diagram { width: 100%; min-width: 560px; height: auto; display: block; }
+.d-box { fill: var(--card); stroke: var(--ink); stroke-width: 2; rx: 0; }
+.d-hero { fill: var(--straw); }
+.d-life { stroke: var(--ink-2); stroke-dasharray: 2 6; fill: none; }
+.d-msg { stroke: var(--ink); stroke-width: 2; fill: none; }
+.d-msg.opt { stroke: var(--link); stroke-dasharray: 6 5; }
+.d-head-mark { fill: var(--ink); } .d-head-acc { fill: var(--link); }
+.diagram text { font-family: var(--body); fill: var(--ink-2); text-anchor: middle; font-size: 12px; }
+.diagram .d-name { font: 400 20.25px var(--pixel); fill: var(--ink); }
+.diagram .d-label { font-size: 13.5px; font-weight: 650; fill: var(--ink); }
+.diagram .d-label.acc { fill: var(--link); }
+.diagram .d-note { text-anchor: start; }
 
 /* Narrow screens */
-@media (max-width: 720px) {
-  body { padding-block: 16px 40px; }
-  .page { padding: 36px 22px; gap: 36px; }
-  .cover-split, .anatomy, .anatomy.wide-fig, .two, .pair { grid-template-columns: 1fr; }
-  :root { --h1: 84px; --h2: 27px; --thesis: 23px; }
-  .sec-head { grid-template-columns: 44px minmax(0, 1fr); }
-  .sec-num { font-size: 32px; }
-  .panel, .detail { max-width: 100%; }
-  .fields > div { grid-template-columns: 64px minmax(0, 1fr); }
-  .shot-narrow { max-width: 100%; }
+@media (max-width: 830px) {
+  :root { --side: clamp(20px, 5.5vw, 60px); }
+  .sitebar { padding-inline: var(--side); }
+  .page { min-height: 0; }
+}
+@media (max-width: 680px) {
+  body { font-size: 16px; padding-bottom: 0; }
+  .page { padding-top: 38px; gap: 44px; }
+  .cover { padding-top: 0; }
+  .cover-split, .anatomy, .anatomy.crash, .two, .pair { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .sky { height: 500px; padding-top: 22px; }
+  .art { width: 530px; left: calc(50vw - 250px); }
+  .cover-meta { max-width: min(285px, 78vw); gap: 0 22px; }
+  h1 { font-size: 108px; margin: 16px 0 0 -3px; } .thesis { font-size: 27px; line-height: 1; max-width: 9em; margin-top: 14px; }
+  .sec-num, h2 { font-size: 33.75px; }
+  .tbl { font-size: 15px; } .tbl td { min-width: 15em; } .tbl td:first-child, .tbl.dense td { min-width: 0; } .tbl.dense { min-width: 640px; font-size: 14px; }
+  figcaption { font-size: 14px; } .codeblock { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .shot { max-width: 400px; } .shot[width="1600"], .shot[width="1040"] { max-width: 100%; }
 }
 
+@media (max-width: 350px) { .cover-meta { font-size: 13px; gap: 0 14px; } .sitebar { gap: 8px 16px; font-size: 15px; } .art { left: calc(50vw - 226px); } }
+
 /* Print: A4, exactly one .page per sheet */
-@page { size: A4; margin: 14mm 15mm 14mm; }
+@page { size: A4; margin: 0; }
 @media print {
-  body { padding: 0; background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 13px; }
-  .sheet { max-width: none; box-shadow: none; }
-  .panel, .shot { box-shadow: none; }
-  .cover-split { gap: 48px; }
-  .page { padding: 0; gap: 26px; }
+  body { padding: 0; background: none; font-size: 13.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sitebar { display: none; } .tbl-wrap, .diagram-wrap { background: none; }
+  .sheet { display: block; width: auto; max-width: none; }
+  .page { width: 210mm; min-height: 0; height: 296.9mm; padding: 44px 60px 100px; gap: 26px; box-shadow: none; break-inside: avoid; }
+  .page + .page { break-before: page; }
   .blk { gap: 16px; }
-  .page + .page { border-top: 0; break-before: page; }
-  .sec-head, h2, h3 { break-after: avoid; }
-  .blk, figure, .box, .note, .codeblock, .panel, .tbl tr, .points li, .steps li, .fields > div { break-inside: avoid; }
-  .tbl { font-size: 12.5px; }
-  .tbl td { padding: 7px 12px 7px 0; }
-  .tbl.dense { font-size: 11.5px; }
-  .tbl.dense td { padding: 4.5px 10px 4.5px 0; }
-  .shot-print-s { max-height: 118mm; width: auto; max-width: 100%; }
-  .shot-print-m { max-height: 112mm; width: auto; max-width: 100%; }
+  .cover { padding: 0; }
+  .lead { font-size: 15px; } .tbl { font-size: 12.5px; } .tbl td { padding-block: 6.5px; } .tbl.dense { font-size: 12px; } .tbl.dense td { padding-block: 5px; }
+  figcaption { font-size: 12px; } .codeblock { font-size: 12px; } kbd { font-size: 12px; }
+  .shot[width="1600"] { width: 520px; }
+  .points { gap: 11px; } .fields { gap: 11px; } .steps { gap: 9px; }
 }
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
-/* Site bar: back to the homepage and the PDF. Screen only. It wears the homepage's brand:
-   the app-icon tile and the logo's deep purple. */
-.sitebar { --brand: #7412BE; max-width: 820px; margin: 0 auto 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font: 500 12.5px/1.4 var(--mono); }
-.sitebar a { color: var(--ink-2); text-decoration: none; }
-.sitebar a:hover { color: var(--brand); }
-.sitebar a:focus-visible { outline-color: var(--brand); }
-.sitebar .home { display: inline-flex; align-items: center; gap: 8px; font: 800 20px/1 var(--display); letter-spacing: -0.04em; color: var(--ink); margin-right: auto; }
-.sitebar .home img { width: 26px; height: 26px; filter: drop-shadow(0 1px 2px rgba(30, 21, 39, .25)); }
-.colophon a { color: inherit; }
-@media print { .sitebar { display: none; } }
 </style>
 </head>
 <body>
@@ -292,64 +191,30 @@ kbd { font: 500 12px/1 var(--mono); border: 1px solid var(--line); border-bottom
 
   <!-- Page 1: cover -->
   <section class="page cover" aria-labelledby="t-cover">
-    <div class="cover-meta"><span>Product guide</span><span>Hook 0.22 · public beta</span><span>macOS 14 and later</span></div>
-    <h1 id="t-cover">Hook</h1>
+    <div class="sky">
+      <img class="art" src="img/guide/cover.webp" width="530" height="500" alt="An old man fishes from a pier on a calm lake, under a willow.">
+      <div class="cover-meta"><span>Product guide</span><span>Hook 0.23 · public beta</span><span>macOS 14 and later</span></div>
+      <h1 id="t-cover">Hook</h1>
+      <p class="thesis">Everything your coding agents need from you, in one calm queue on your Mac.</p>
+    </div>
     <div class="cover-split">
       <div class="cover-text">
-        <p class="thesis">Everything your coding agents need from you, in <mark>one calm queue</mark> on your Mac.</p>
         <p class="lead">When a session needs a key, a decision or a manual step, it lands in Hook as numbered steps with exact commands and a Copy button. You follow them, answer, press Send or Done, and the session that asked carries on.</p>
         <ul class="cover-facts">
-          <li><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><span>One queue for Claude Code, Codex, Cursor and 15 more agents</span></li>
-          <li><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><span>Steps you can follow without stopping to think</span></li>
-          <li><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><span>Your answer goes back to the session by itself</span></li>
+          <li><span>One queue for Claude Code, Codex, Cursor and 15 more agents</span></li>
+          <li><span>Steps you can follow without stopping to think</span></li>
+          <li><span>Your answer goes back to the session by itself</span></li>
         </ul>
       </div>
       <figure>
-        <div class="menubar app" aria-hidden="true">
-          <span class="mb-hook"><svg viewBox="0 0 18 16"><path d="M1.6 4.2l1.5 1.5 2.8-2.9M8.4 4.4h8"/><circle cx="3.6" cy="11.2" r="2.1"/><path d="M8.4 11.2h8"/></svg></span>
-          <span class="mb-time">Wed 4 Nov 09:41</span>
-        </div>
-        <div class="panel app" aria-label="The Hook panel with four open asks">
-          <div class="p-head"><b>Queue</b>
-            <svg class="p-icon" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.6"/><path d="M4.4 5.6h5.2M5.2 7.3h3.6M6.1 9h1.8"/></svg>
-            <svg class="p-icon" viewBox="0 0 14 14" aria-hidden="true"><path d="M11.6 7a4.6 4.6 0 1 1-1.5-3.4M11.8 1.8v3h-3"/></svg>
-            <svg class="p-icon" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg>
-          </div>
-          <div class="p-list">
-            <div class="group"><span>Acme</span><span>3</span></div>
-            <div class="card">
-              <div class="card-top"><span class="mb c-brown">AC</span>Acme<span class="age"><span class="urg now"><i></i>Now</span> · 3h</span></div>
-              <div class="card-title">Renew the staging certificate and the deploy key</div>
-              <div class="card-sub">2 of 8<span class="bar"><i></i></span></div>
-            </div>
-            <div class="card sel">
-              <div class="card-top"><span class="mb c-brown">AC</span>Acme<span class="age"><span class="urg today"><i></i>Today</span> · 9h</span></div>
-              <div class="card-title">Choose the backup region</div>
-              <div class="card-sub">Choose 1 of 2</div>
-            </div>
-            <div class="card">
-              <div class="card-top"><span class="mb c-brown">AC</span>Acme<span class="age"><span class="urg today"><i></i>Today</span> · 10h</span></div>
-              <div class="card-title">Review the onboarding checklist</div>
-              <div class="card-sub">4 steps</div>
-            </div>
-            <div class="group"><span>Atlas</span><span>1</span></div>
-            <div class="card">
-              <div class="card-top"><span class="mb c-green">AT</span>Atlas<span class="age"><span class="urg today"><i></i>Today</span> · 11h</span></div>
-              <div class="card-title">Approve the firewall change for the Atlas staging hosts</div>
-              <div class="card-sub">2 steps · Firewall console</div>
-            </div>
-          </div>
-          <div class="p-status"><span>Personal ⌄</span><span class="pond">Pond</span>
-            <svg class="p-icon" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2"/><path d="M7 1.5v1.6M7 10.9v1.6M1.5 7h1.6M10.9 7h1.6M3.1 3.1l1.1 1.1M9.8 9.8l1.1 1.1M3.1 10.9l1.1-1.1M9.8 4.2l1.1-1.1"/></svg>
-          </div>
-        </div>
-        <figcaption>The hook in the menu bar turns into a caught fish when an ask is waiting; ⌃⌥⌘R shows the panel from any app. The status bar names the queue you're looking at. Pictures in this guide still show the look before Hook 0.21; the app now adds a fishing scene on top and wooden boards.</figcaption>
+        <img class="shot shot-queue" src="img/app/queue-panel.webp" width="760" height="2000" alt="The Hook panel with open asks from two projects">
+        <figcaption>The hook in the menu bar turns into a caught fish when an ask is waiting; ⌃⌥⌘R shows the panel from any app. The status bar names the queue you're looking at.</figcaption>
       </figure>
     </div>
   </section>
 
   <!-- Page 2: the problem and the round trip -->
-  <section class="page" aria-labelledby="t-why">
+  <section class="page" style="--x: -0px" aria-labelledby="t-why">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">01</span><span class="eyebrow">Why Hook</span><h2 id="t-why">Sessions get stuck on you</h2></header>
       <div class="prose">
@@ -405,44 +270,14 @@ kbd { font: 500 12px/1 var(--mono); border: 1px solid var(--line); border-bottom
   </section>
 
   <!-- Page 3: anatomy of an ask -->
-  <section class="page" aria-labelledby="t-ask">
+  <section class="page" style="--x: -137px" aria-labelledby="t-ask">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">03</span><span class="eyebrow">An ask, up close</span><h2 id="t-ask">Steps you can follow without thinking</h2></header>
       <p class="intro ink-2">An agent writes each ask as an instructable: a small JSON document with a title, a reason, numbered steps and a final check. Hook checks it before showing it, then gives every command its own Copy button.</p>
       <div class="anatomy">
         <figure>
-          <div class="panel detail app" aria-label="An open ask in Hook">
-            <div class="d-head">
-              <svg class="p-icon" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2L4 7l5 5"/></svg>
-              <span>Acme ·</span><span class="urg today"><i></i>Today</span><span>· 3 h ago</span>
-              <span class="sp"></span>
-              <svg class="p-icon" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 9l4-4 4 4"/></svg>
-              <svg class="p-icon" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg>
-              <svg class="p-icon" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg>
-            </div>
-            <div class="d-body">
-              <div class="d-title">Create a Slack channel for Acme</div>
-              <div class="d-why">The daily Acme brief needs a channel to post into.</div>
-              <div class="d-sec">Steps <span>1 of 3 done</span></div>
-              <div class="steps-box">
-                <div class="st done"><span class="num ok">✓</span><span class="st-t">Click + next to Channels, then Create channel</span><span class="st-end">›</span></div>
-                <div class="st cur"><span class="num on">2</span>
-                  <div class="st-t"><span class="st-where">Slack desktop</span><b>Paste this as the name, choose Private, click Create</b>
-                    <div class="code"><code>acme-brief</code><span class="btn-s">Copy</span></div>
-                    <div class="expect">↪ Expect: You land in #acme-brief</div>
-                  </div>
-                  <span class="btn-s">Report</span>
-                </div>
-                <div class="st"><span class="num">3</span><span class="st-t">Open the channel's About tab and copy the Channel ID</span><span class="st-end">›</span></div>
-              </div>
-              <div class="d-sec">Reply</div>
-              <div class="d-why">Paste the Channel ID from step 3</div>
-              <div class="reply-box"><span class="f">C07ABC123</span><span class="btn-s">Send</span></div>
-              <div class="d-from"><span>From session 3f2a9c1e</span><span>›</span></div>
-            </div>
-            <div class="d-bar"><span class="btn">Skip</span><span class="btn primary">Done</span></div>
-          </div>
-          <figcaption>Done steps fold to a ✓; the current step is open and outlined.</figcaption>
+          <img class="shot" src="img/app/steps-1.webp" width="760" height="1140" alt="An open ask in Hook: one step done, the second open with its place, a command and a copy button" loading="lazy">
+          <figcaption>Done steps fold to a ✓; the current step is open.</figcaption>
         </figure>
         <dl class="fields">
           <div><dt>title</dt><dd>One line that says what to do. The same title isn't posted twice within 24 hours.</dd></div>
@@ -460,34 +295,13 @@ kbd { font: 500 12px/1 var(--mono); border: 1px solid var(--line); border-bottom
   </section>
 
   <!-- Page 4: required before Done -->
-  <section class="page" aria-labelledby="t-req">
+  <section class="page" style="--x: -274px" aria-labelledby="t-req">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">04</span><span class="eyebrow">Before Done</span><h2 id="t-req">Finish what the session can't do without</h2></header>
       <p class="intro ink-2">An ask can mark the steps it can't do without, and can also wait for your reply or a message from you. Done stays off until every marked item is finished. Skip always works.</p>
-      <div class="anatomy wide-fig">
+      <div class="anatomy">
         <figure>
-          <div class="panel detail app" aria-label="An ask with required steps left">
-            <div class="d-head">
-              <svg class="p-icon" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2L4 7l5 5"/></svg>
-              <span>Atlas ·</span><span class="urg today"><i></i>Today</span><span>· 2 h ago</span>
-            </div>
-            <div class="d-body">
-              <div class="d-title">Rotate the staging deploy key</div>
-              <div class="d-sec">Steps <span>1 of 5 done</span></div>
-              <div class="steps-box">
-                <div class="st done"><span class="num ok">✓</span><span class="st-t">Open the staging vault</span><span class="st-end">›</span></div>
-                <div class="st cur"><span class="num on must">2</span>
-                  <div class="st-t"><span class="st-where">Mac terminal</span><b>Generate a new deploy key</b>
-                    <div class="code"><code>ssh-keygen -t ed25519 -f ~/.ssh/atlas-deploy</code><span class="btn-s">Copy</span></div>
-                  </div><span></span>
-                </div>
-                <div class="st req"><span class="num must">3</span><span class="st-t">Confirm the old key is revoked</span><span class="st-end">›</span></div>
-                <div class="st"><span class="num">4</span><span class="st-t">Update the deploy job</span><span class="st-end">0 of 2</span></div>
-                <div class="st"><span class="num">5</span><span class="st-t">Delete the old key file</span><span class="st-end">Optional</span></div>
-              </div>
-            </div>
-            <div class="d-bar"><span class="btn">Skip</span><span class="btn off">Done</span></div>
-          </div>
+          <img class="shot" src="img/guide/required.webp" width="760" height="1110" alt="An ask with required steps left: a dot on the numbers 2 and 3 and on sub-step 4a" loading="lazy">
           <figcaption>A dot on the step number and a tinted row mark what's left. Each mark clears the moment its item is finished.</figcaption>
         </figure>
         <div class="tbl-wrap">
@@ -516,7 +330,7 @@ Left before Done: step 2, step 3, the reply</pre>
   </section>
 
   <!-- Page 5: day to day -->
-  <section class="page" aria-labelledby="t-use">
+  <section class="page" style="--x: -411px" aria-labelledby="t-use">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">05</span><span class="eyebrow">Day to day</span><h2 id="t-use">Using Hook</h2></header>
       <div class="two">
@@ -547,9 +361,9 @@ Left before Done: step 2, step 3, the reply</pre>
   </section>
 
   <!-- Page 6: settings, setup and away -->
-  <section class="page" aria-labelledby="t-set">
+  <section class="page" style="--x: -548px" aria-labelledby="t-set">
     <div class="blk">
-      <header class="sec-head"><span class="sec-num">06</span><span class="eyebrow">Settings</span><h2 id="t-set">Seven pages, one config file</h2></header>
+      <header class="sec-head"><span class="sec-num">06</span><span class="eyebrow">Settings</span><h2 id="t-set">Eight pages, one config file</h2></header>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr><th scope="col">Page</th><th scope="col">What you set there</th></tr></thead>
@@ -557,6 +371,7 @@ Left before Done: step 2, step 3, the reply</pre>
             <tr><td>General</td><td>The shortcut, presence and away time, start at login, the terminal for Resume Session, appearance and updates.</td></tr>
             <tr><td>Panel</td><td>The edge and display, Re-dock Now, whether “now” asks slide the panel in, and what happens after Done or Skip. For the fishing scene: Tiny Animations, Catches and rewards, and Weather.</td></tr>
             <tr><td>Queue</td><td>This Mac only or Pond, how long closed asks stay, the Pond's address, devices and updates, its connection and version, Send a Test Ask, and the owner key.</td></tr>
+            <tr><td>Projects</td><td>Every project with its key and open asks. Rename a project, merge two, or undo a merge. Needs a Pond 1.19.0 or newer and the owner key.</td></tr>
             <tr><td>Notifications</td><td>Which urgencies notify, sound, permission and a test notification.</td></tr>
             <tr><td>Agents</td><td>Every coding agent on this Mac and what Hook set up in it, Reinstall All, and Set up new agents automatically.</td></tr>
             <tr><td>Documents</td><td>Which app opens a document, and the theme, colours and reading width of Hook’s viewer.</td></tr>
@@ -575,22 +390,22 @@ Left before Done: step 2, step 3, the reply</pre>
   </section>
 
   <!-- Page 7: talking to the session -->
-  <section class="page" aria-labelledby="t-talk">
+  <section class="page" style="--x: -685px" aria-labelledby="t-talk">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">07</span><span class="eyebrow">Talking to the session</span><h2 id="t-talk">Say something without opening its terminal</h2></header>
       <p class="intro ink-2">With a Pond, you can reach the session that posted an ask from the ask itself. Neither works in This Mac mode, and the Pond refuses a note or message that looks like a secret.</p>
       <div class="pair">
         <figure>
-          <img class="shot shot-print-s" src="img/ask-report-light.png" width="760" height="1590" alt="An open step with the Report box docked above the bottom bar, reading Problem with step 2, What went wrong?" loading="lazy">
+          <img class="shot" src="img/guide/report.webp" width="760" height="974" alt="An open step with the Report field under its place, reading Problem with step 2, and Cancel and Send" loading="lazy">
           <figcaption>Report on step 2: ⌘↩ sends, Return adds a line, Esc cancels.</figcaption>
         </figure>
         <figure>
-          <img class="shot shot-print-s" src="img/ask-messages-light.png" width="760" height="1264" alt="The Messages section of an ask, with two earlier messages and a new one being typed" loading="lazy">
+          <img class="shot" src="img/app/ask-messages.webp" width="760" height="512" alt="The Messages section of an ask, with two earlier messages and a new one being typed" loading="lazy">
           <figcaption>Messages: a side note, like typing in the session's chat.</figcaption>
         </figure>
       </div>
       <ul class="points">
-        <li><b>Report a Problem</b><span class="ink-2">An open step with code or a tick ends with a Report button. Type what went wrong or paste the error, up to 8,000 characters (300 on a Pond older than 1.4.0). The session gets it as a quoted report about that step, never as an instruction, and the step shows a filled icon until the session corrects it. Needs this Mac's owner key.</span></li>
+        <li><b>Report a Problem</b><span class="ink-2">Open the ⋯ menu of an open step with code or a tick, and choose Report a Problem…. Type what went wrong or paste the error, up to 8,000 characters (300 on a Pond older than 1.4.0). The session gets it as a quoted report about that step, never as an instruction, and the step shows a filled icon until the session corrects it. Needs this Mac's owner key.</span></li>
         <li><b>Messages</b><span class="ink-2">With a Pond 1.2.0 or newer, an open ask has a Messages section. A message answers, closes and changes nothing; only the session that posted the ask sees it. ⌘↩ sends.</span></li>
         <li><b>Verified or not</b><span class="ink-2">A message counts as yours only when Hook signed it with this Mac's owner key. Sessions treat an unsigned one as data and tell you about it.</span></li>
       </ul>
@@ -598,12 +413,12 @@ Left before Done: step 2, step 3, the reply</pre>
   </section>
 
   <!-- Page 8: corrections and the owner key -->
-  <section class="page" aria-labelledby="t-fix">
+  <section class="page" style="--x: -822px" aria-labelledby="t-fix">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">08</span><span class="eyebrow">Corrections</span><h2 id="t-fix">A changed ask waits for your review</h2></header>
-      <div class="anatomy wide-fig">
+      <div class="anatomy">
         <figure>
-          <img class="shot shot-narrow shot-print-m" src="img/ask-review-light.png" width="760" height="2360" alt="Reviewing version 3 of an ask: the session's reasons, a diff of changed steps, and flags for a new host and sudo" loading="lazy">
+          <img class="shot" src="img/guide/review.webp" width="760" height="1076" alt="Reviewing version 3 of an ask: the session's reasons, a diff of changed steps, and flags for a new host and sudo" loading="lazy">
           <figcaption>The review: every reason the session gave, one diff, and flags to look closer at.</figcaption>
         </figure>
         <div class="prose">
@@ -629,12 +444,12 @@ Left before Done: step 2, step 3, the reply</pre>
   </section>
 
   <!-- Page 9: agents -->
-  <section class="page" aria-labelledby="t-agents">
+  <section class="page" style="--x: -959px" aria-labelledby="t-agents">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">10</span><span class="eyebrow">Agents</span><h2 id="t-agents">One install sets up every agent</h2></header>
       <p class="intro ink-2">Hook sets itself up in every coding agent it finds on your Mac, keeps that setup in step with each Hook update, tells you when you've edited something it wrote, and removes exactly what it wrote.</p>
       <figure>
-        <img class="shot shot-print-s" src="img/settings-agents-light.png" width="1200" height="1240" alt="Settings, Agents tab: a list of agents on this Mac with their states, and Claude Code's four pieces, all Installed" loading="lazy">
+        <img class="shot" src="img/guide/agents.webp" width="1600" height="1280" alt="Settings, Agents tab: a list of agents on this Mac with their states, and Claude Code's four pieces, all Installed" loading="lazy">
         <figcaption>Settings › Agents: each agent and the state of each piece. An edited piece offers Keep Mine, Show Difference and Use Hook's.</figcaption>
       </figure>
       <div class="two">
@@ -647,7 +462,7 @@ Left before Done: step 2, step 3, the reply</pre>
   </section>
 
   <!-- Page 10: the agent table -->
-  <section class="page" aria-labelledby="t-table">
+  <section class="page" style="--x: -1096px" aria-labelledby="t-table">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">11</span><span class="eyebrow">Supported agents</span><h2 id="t-table">Eighteen agents, one queue</h2></header>
       <p class="intro ink-2"><b>Replies</b> says when your answers show in a session: before each prompt, at session start (the last 24 hours), or not at all, in which case the session checks with <code>relay_list</code>. <b>Tested</b> says <b>In use</b> where we work with the agent and Hook ourselves. The others are set up the way their own docs say, and covered by Hook's tests.</p>
@@ -681,7 +496,7 @@ Left before Done: step 2, step 3, the reply</pre>
   </section>
 
   <!-- Page 11: for the session -->
-  <section class="page" aria-labelledby="t-tools">
+  <section class="page" style="--x: -1233px" aria-labelledby="t-tools">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">12</span><span class="eyebrow">For the session</span><h2 id="t-tools">What every agent gets</h2></header>
       <div class="tbl-wrap">
@@ -713,7 +528,7 @@ last seq: 41</pre>
   </section>
 
   <!-- Page 12: install -->
-  <section class="page" aria-labelledby="t-install">
+  <section class="page" style="--x: -1370px" aria-labelledby="t-install">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">13</span><span class="eyebrow">Install</span><h2 id="t-install">One command, nothing to compile</h2></header>
       <p class="intro ink-2">You need a Mac with macOS 14 or later, Apple silicon or Intel, and Python 3.9 or later for the <code>relay</code> command and the MCP server. Hook has no third-party Python dependencies.</p>
@@ -740,12 +555,12 @@ last seq: 41</pre>
   </section>
 
   <!-- Page 13: crash reports and privacy -->
-  <section class="page" aria-labelledby="t-crash">
+  <section class="page" style="--x: -1507px" aria-labelledby="t-crash">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">14</span><span class="eyebrow">Crash reports and privacy</span><h2 id="t-crash">Nothing leaves without you</h2></header>
-      <div class="anatomy wide-fig">
+      <div class="anatomy crash">
         <figure>
-          <img class="shot shot-print-s" src="img/crash-sheet-light.png" width="760" height="924" alt="Send a Crash Report sheet: Send to GitHub, a note that no issue has this crash yet, and the exact redacted text that would be sent" loading="lazy">
+          <img class="shot" src="img/guide/crash.webp" width="1040" height="924" alt="Send a Crash Report sheet: Send to GitHub, a note that no issue has this crash yet, and the exact redacted text that would be sent" loading="lazy">
           <figcaption>Review… shows exactly what a send delivers, with each redacted value tinted.</figcaption>
         </figure>
         <div class="prose">
@@ -766,7 +581,7 @@ last seq: 41</pre>
   </section>
 
   <!-- Page 14: security -->
-  <section class="page" aria-labelledby="t-safe">
+  <section class="page" style="--x: -1644px" aria-labelledby="t-safe">
     <div class="blk">
       <header class="sec-head"><span class="sec-num">15</span><span class="eyebrow">Security</span><h2 id="t-safe">Safe to run on a work Mac</h2></header>
       <p class="intro ink-2">In This Mac only mode, the queue never leaves the Mac. Hook talks only to programs on the same Mac that hold its key.</p>
@@ -781,7 +596,7 @@ last seq: 41</pre>
       </ul>
       <p class="intro ink-2">The threat model and what Hook doesn't defend against are in <a href="https://github.com/xooxoxxo/hook/blob/main/SECURITY.md">SECURITY.md</a> in the repository. Report a vulnerability privately, from the repository's Security tab, never in a public issue.</p>
     </div>
-    <div class="colophon"><span>Written for Hook 0.22</span><span>Public beta</span><span><a href="https://github.com/xooxoxxo/hook/blob/main/LICENSE">MIT</a> for the command, MCP server and skill; the app is closed source</span><span><a href="https://github.com/xooxoxxo/hook">github.com/xooxoxxo/hook</a></span><span>Swift app; Python standard library for the command and MCP server</span></div>
+    <div class="colophon"><span>Written for Hook 0.23</span><span>Public beta</span><span><a href="https://github.com/xooxoxxo/hook/blob/main/LICENSE">MIT</a> for the command, MCP server and skill; the app is closed source</span><span><a href="https://github.com/xooxoxxo/hook">github.com/xooxoxxo/hook</a></span><span>Swift app; Python standard library for the command and MCP server</span></div>
   </section>
 
 </main>

@@ -449,10 +449,8 @@ private func makeHarness(_ state: HarnessState, pieces: [IntegrationStatus.Piece
         #expect(notice.actionTitle == "Open Settings")
     }
 
-    @Test func dismissedIdsRoundTripThroughDefaults() throws {
-        let name = "integrations-test-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+    @Test func dismissedIdsRoundTripThroughDefaults() {
+        let defaults = MemoryDefaults()
         #expect(IntegrationNotice.dismissed(in: defaults).isEmpty)
         IntegrationNotice.dismiss(["cursor", "zed"], in: defaults)
         IntegrationNotice.dismiss(["zed", "pi"], in: defaults)
