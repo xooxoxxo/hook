@@ -294,8 +294,8 @@ private func marker(pid: Int32 = 4242, version: String = "0.11.0", clean: Bool =
 @Suite struct CrashDecisionTests {
     private let s = CrashSummary(report: nil, hookVersion: "0.11.0", macOS: "15.6", cpu: "arm64", when: started)
 
-    @Test func handledKeepsTheLastFifty() throws {
-        let defaults = try #require(UserDefaults(suiteName: "hook-crash-tests-\(UUID().uuidString)"))
+    @Test func handledKeepsTheLastFifty() {
+        let defaults = MemoryDefaults()
         var handled = HandledCrashes.load(defaults)
         for i in 0..<60 { handled.add(String(format: "%012x", i)) }
         handled.save(defaults)

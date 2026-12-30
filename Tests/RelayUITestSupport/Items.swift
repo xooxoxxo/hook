@@ -33,11 +33,13 @@ func closed(_ item: WireItem, status: String = "done") -> WireItem {
     func advance(_ seconds: TimeInterval) { now = now.addingTimeInterval(seconds) }
 }
 
-/// A private UserDefaults suite; call `drop()` at the end of the test.
+/// Settings of the test's own, in memory: nothing is saved on the Mac. `drop()` empties them.
 struct TestDefaults {
-    let name = "relay.tests.store.\(UUID().uuidString)"
-    var defaults: UserDefaults { UserDefaults(suiteName: name)! }
-    func drop() { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
+    private let memory = MemoryDefaults()
+    var defaults: UserDefaults { memory }
+    func drop() {
+        for key in defaults.dictionaryRepresentation().keys { defaults.removeObject(forKey: key) }
+    }
 }
 
 let localIdentity = SourceIdentity(key: SourceKey.local, mailbox: nil)

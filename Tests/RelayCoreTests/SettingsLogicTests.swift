@@ -4,12 +4,6 @@ import os
 import Testing
 @testable import RelayCore
 
-/// A throwaway defaults domain; the caller removes it.
-private func scratchDefaults() -> (UserDefaults, String) {
-    let name = "relay-settings-tests-\(UUID().uuidString)"
-    return (UserDefaults(suiteName: name)!, name)
-}
-
 private let legacyKey = "relay.settings.tab"
 private let home = "/home/tester"
 
@@ -20,8 +14,7 @@ private func screen(_ id: String, primary: Bool) -> DockScreen {
 
 @Suite struct SettingsLogicTests {
     @Test func theSavedTabIDWins() {
-        let (defaults, name) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = MemoryDefaults()
         defaults.set("panel", forKey: SettingsTabID.defaultsKey)
         defaults.set(3, forKey: legacyKey)
         #expect(SettingsTabID.restore(defaults) == .panel)
@@ -31,8 +24,7 @@ private func screen(_ id: String, primary: Bool) -> DockScreen {
     @Test func aLegacyIndexMapsToTheOldFourTabs() {
         let expected: [(Int, SettingsTabID)] = [(0, .general), (1, .queue), (2, .notifications), (3, .agents)]
         for (index, tab) in expected {
-            let (defaults, name) = scratchDefaults()
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = MemoryDefaults()
             defaults.set(index, forKey: legacyKey)
             #expect(SettingsTabID.restore(defaults) == tab)
             #expect(defaults.string(forKey: SettingsTabID.defaultsKey) == tab.rawValue)
@@ -42,8 +34,7 @@ private func screen(_ id: String, primary: Bool) -> DockScreen {
 
     @Test func aLegacyStringIsItsRawValue() {
         for raw in ["queue", "notifications", "general"] {
-            let (defaults, name) = scratchDefaults()
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = MemoryDefaults()
             defaults.set(raw, forKey: legacyKey)
             #expect(SettingsTabID.restore(defaults).rawValue == raw)
             #expect(defaults.string(forKey: SettingsTabID.defaultsKey) == raw)
@@ -53,8 +44,7 @@ private func screen(_ id: String, primary: Bool) -> DockScreen {
     /// Connect became Agents in 0.13: a saved "connect", new or legacy, opens Agents and is saved as it.
     @Test func aSavedConnectTabOpensAgents() {
         for key in [SettingsTabID.defaultsKey, legacyKey] {
-            let (defaults, name) = scratchDefaults()
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = MemoryDefaults()
             defaults.set("connect", forKey: key)
             #expect(SettingsTabID.restore(defaults) == .agents)
             #expect(defaults.string(forKey: SettingsTabID.defaultsKey) == "agents")
@@ -64,8 +54,7 @@ private func screen(_ id: String, primary: Bool) -> DockScreen {
 
     @Test func anUnknownLegacyValueFallsBackToGeneralAndIsDeleted() {
         for value: Any in [7, -1, "bogus", "2"] {
-            let (defaults, name) = scratchDefaults()
-            defer { defaults.removePersistentDomain(forName: name) }
+            let defaults = MemoryDefaults()
             defaults.set(value, forKey: legacyKey)
             #expect(SettingsTabID.restore(defaults) == .general)
             #expect(defaults.object(forKey: legacyKey) == nil)
@@ -73,15 +62,13 @@ private func screen(_ id: String, primary: Bool) -> DockScreen {
     }
 
     @Test func nothingSavedIsGeneralAndWritesNothing() {
-        let (defaults, name) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = MemoryDefaults()
         #expect(SettingsTabID.restore(defaults) == .general)
         #expect(defaults.object(forKey: SettingsTabID.defaultsKey) == nil)
     }
 
     @Test func savingWritesTheID() {
-        let (defaults, name) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = MemoryDefaults()
         SettingsTabID.queue.save(defaults)
         #expect(defaults.string(forKey: SettingsTabID.defaultsKey) == "queue")
         #expect(SettingsTabID.restore(defaults) == .queue)

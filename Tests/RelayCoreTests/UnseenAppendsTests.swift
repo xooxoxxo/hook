@@ -32,10 +32,8 @@ import Testing
         #expect(unseen.counts == ["b": 1])
     }
 
-    @Test func roundTrip() throws {
-        let suite = "UnseenAppendsTests-\(UUID().uuidString)"
-        defer { UserDefaults().removePersistentDomain(forName: suite) }
-        let defaults = try #require(UserDefaults(suiteName: suite))
+    @Test func roundTrip() {
+        let defaults = MemoryDefaults()
         var unseen = UnseenAppends.load(defaults)
         #expect(unseen == UnseenAppends())
         unseen.added("a", steps: 2)
