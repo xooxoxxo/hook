@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render docs/*.md into site pages: site/docs/<name>.html, with docs/README.md as index.html.
 
-    python3 scripts/build-docs-site.py [--out DIR] [--layout sidebar|column]
+    python3 scripts/build-docs-site.py [--out DIR]
 
 Standard library only (Python 3.9). The converter covers the Markdown the docs use: ATX
 headings, paragraphs, `-` and `1.` lists with one nested level, pipe tables, fenced code,
@@ -23,7 +23,6 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 ASSETS = Path(__file__).resolve().parent / "docs-site"
 REPO = "https://github.com/xooxoxxo/hook"
-LAYOUTS = ("sidebar", "column")
 
 
 def slug(text: str) -> str:
@@ -320,17 +319,6 @@ def nav_html(groups, current: str, link) -> str:
     return "".join(parts)
 
 
-def tabs_html(groups, current: str, link) -> str:
-    parts = ['<a href="index.html"' + (' class="on" aria-current="page"' if current == "README.md" else "") + ">Overview</a>"]
-    for _, docs in groups:
-        parts.append('<span class="sep" aria-hidden="true"></span>')
-        for name, title, _ in docs:
-            on = name == current
-            parts.append(f'<a href="{page_name(name)}"' + (' class="on" aria-current="page"' if on else "")
-                         + f">{inline(title, link)}</a>")
-    return "".join(parts)
-
-
 def toc_html(toc) -> str:
     if not toc:
         return ""
@@ -350,9 +338,7 @@ def pager(order, current: str) -> str:
     return out + "</nav>"
 
 
-def build(out_dir: Path, layout: str) -> list[Path]:
-    if layout not in LAYOUTS:
-        raise SystemExit(f"--layout must be one of {', '.join(LAYOUTS)}")
+def build(out_dir: Path) -> list[Path]:
     sources = sorted(DOCS.glob("*.md"))
     if not sources:
         raise SystemExit("no docs/*.md to render")
@@ -377,13 +363,11 @@ def build(out_dir: Path, layout: str) -> list[Path]:
             lead, _, body = body.partition("\n")
         page = template
         for key, value in {
-            "{{layout}}": layout,
             "{{title}}": esc(title),
             "{{page_title}}": esc("Hook docs" if src.name == "README.md" else f"{title} · Hook docs"),
             "{{description}}": esc(next((b for n, _, b in (d for _, ds in groups for d in ds) if n == src.name), "")
                                    or "Hook documentation"),
             "{{nav}}": nav_html(groups, src.name, link),
-            "{{tabs}}": tabs_html(groups, src.name, link),
             "{{toc}}": toc,
             "{{toc_class}}": "" if toc else " empty",
             "{{h1}}": h1,
@@ -405,9 +389,8 @@ def build(out_dir: Path, layout: str) -> list[Path]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--out", type=Path, default=ROOT / "site" / "docs")
-    ap.add_argument("--layout", default="sidebar", choices=LAYOUTS)
     args = ap.parse_args(argv)
-    pages = build(args.out, args.layout)
+    pages = build(args.out)
     home = ROOT / "site" / "index.html"
     home.write_text(stamp(home.read_text("utf-8"), version()), "utf-8")
     print(f"{len(pages)} pages in {args.out}")

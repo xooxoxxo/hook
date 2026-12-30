@@ -83,7 +83,7 @@ class BuildTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.out = Path(cls.tmp.name)
-        cls.pages = {p.name: p.read_text("utf-8") for p in site.build(cls.out, "sidebar")}
+        cls.pages = {p.name: p.read_text("utf-8") for p in site.build(cls.out)}
 
     @classmethod
     def tearDownClass(cls):
