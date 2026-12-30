@@ -15,6 +15,8 @@ and versions follow Semantic Versioning.
 
 - **Asks that waited more than two weeks land their fish.** When such an ask was done, it brought no fish and never showed under **Recently closed**. Now it does both.
 - **The queue keeps its place when an ask comes in above.** At the top of the list, the new ask could end up out of view above the edge. Now the list stays at the top and you see the ask. If you had scrolled down, the rows slid away while you read. Now they stay where they are.
+- **An ask that Undo brings back is in view again.** After you take a filter off, a new ask, or one that Undo brings back, is in view at the top of the queue.
+- **`hook pond update` survives a lost connection.** It asks again for up to 5 minutes. Until now one dropped SSH connection ended the command, although the update continued on the host.
 
 <!-- hook:pond=^1.1.0 -->
 <!-- hook:mailbox-protocol=5 -->
