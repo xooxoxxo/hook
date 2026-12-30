@@ -246,6 +246,28 @@ def adoption(args, path, out):
     return 0
 
 
+# How long the polls of a running operation go on without an answer, in seconds.
+POLL_PATIENCE = 300
+
+
+def ask_patiently(remote, action, out):
+    """A read, asked again while SSH drops: the operation is detached, so it runs on without us."""
+    since = None
+    while True:
+        try:
+            return remote(action)
+        except pond_ssh.DroppedConnection as exc:
+            now = time.monotonic()
+            if since is None:
+                since = now
+                out.write("Lost the connection to the host. Asking again.\n")
+                out.flush()
+            elif now - since >= POLL_PATIENCE:
+                raise ValueError(f"{exc}. No answer for {POLL_PATIENCE // 60} minutes. A running operation continues "
+                                 "on the host. Run hook pond status") from None
+        time.sleep(2)
+
+
 def management(args, path, out):
     try:
         config = configuration(path) if path.exists() else {}
@@ -309,7 +331,7 @@ def management(args, path, out):
     out.write(f"Pond {args.action} {job['id']} started.\n")
     out.flush()
     while True:
-        result = remote("worker")
+        result = ask_patiently(remote, "worker", out)
         if result["id"] != job["id"]:
             raise ValueError("Another operation has replaced this one. Run hook pond status")
         if result["state"] == "interrupted":
@@ -321,7 +343,7 @@ def management(args, path, out):
             if result["state"] == "restored":
                 return 1
             if config.get("credentialRef"):
-                current = remote("status")
+                current = ask_patiently(remote, "status", out)
                 verify_principal(config, current["current"])
             return 0
         time.sleep(2)
