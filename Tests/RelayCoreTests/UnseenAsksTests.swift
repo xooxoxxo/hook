@@ -41,15 +41,13 @@ import Testing
         #expect(!unseen.showsDot)
     }
 
-    @Test func aRestartKeepsUnseenAsksUnseen() throws {
-        let suite = "UnseenAsksTests-\(UUID().uuidString)"
-        defer { UserDefaults().removePersistentDomain(forName: suite) }
-        let first = try #require(UserDefaults(suiteName: suite))
+    @Test func aRestartKeepsUnseenAsksUnseen() {
+        let first = MemoryDefaults()
         var unseen = UnseenAsks.load(first)
         unseen.arrived(["a", "b"], panelVisible: false)
         unseen.save(first)
 
-        let relaunched = try #require(UserDefaults(suiteName: suite))
+        let relaunched = afterRelaunch(first)
         var restored = UnseenAsks.load(relaunched)
         #expect(restored.ids == ["a", "b"])
         #expect(restored.showsDot)

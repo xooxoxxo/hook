@@ -35,15 +35,13 @@ import Testing
         }
     }
 
-    @Test func everythingSurvivesARelaunch() throws {
-        let suite = "relay.tests.prefs.\(UUID().uuidString)"
-        let first = try #require(UserDefaults(suiteName: suite))
-        defer { first.removePersistentDomain(forName: suite) }
+    @Test func everythingSurvivesARelaunch() {
+        let first = MemoryDefaults()
         PanelPrefs.setGrouping(.urgency, first)
         PanelPrefs.setFilter("Atlas", first, sourceKey: "local")
         PanelPrefs.setSelection("a1", first, sourceKey: "local")
 
-        let relaunched = try #require(UserDefaults(suiteName: suite))
+        let relaunched = afterRelaunch(first)
         #expect(PanelPrefs.grouping(relaunched) == .urgency)
         #expect(PanelPrefs.filter(relaunched, sourceKey: "local") == "Atlas")
         #expect(PanelPrefs.selection(relaunched, sourceKey: "local") == "a1")

@@ -50,7 +50,7 @@ import Testing
     @Test func collapseAllNeverReachesRecentlyClosed() {
         // Recently closed is not a QueueSection, so it is never among the headers, and its
         // flag lives under its own UserDefaults key.
-        let defaults = UserDefaults(suiteName: "CollapsedGroupsTests-\(UUID().uuidString)")!
+        let defaults = MemoryDefaults()
         defaults.set(false, forKey: "relay.closedToday.expanded")
         let sections = [QueueSection(header: .project("Acme"), items: []), QueueSection(header: .project("Beta"), items: [])]
         CollapsedGroups.update(defaults) { $0.setAll(CollapsedGroups.headers(sections), collapsed: true) }
