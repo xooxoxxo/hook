@@ -16,7 +16,7 @@ and versions follow Semantic Versioning.
 - **Three heaters for the pier.** The market's **Gear** tab now sells a Pot-Belly Stove (50 coins), a Ruby Lamp (100) and a Copper Canopy (180). They are only for looks and change no fish and no price. The small fire, the Ember Bowl, is always yours.
 - **The document window shows pictures from Obsidian notes.** `![[picture.png]]` shows the picture, `[[Note]]` links to the note next to the document, and a click on a picture opens it in its default app. A missing picture now says so.
 
-The heaters change how Hook saves your game, and an older Hook can't use the new file. If you go back to one, it leaves the file alone but may show no fish and 0 coins. They return when you update again.
+The heaters change how Hook saves your game, and an older Hook can't use the new file. If you go back to one, it leaves the file alone but shows no fish and 0 coins. They return when you update again.
 
 ### Changed
 

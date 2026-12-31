@@ -176,6 +176,7 @@ kbd { font: 550 13px/1 var(--body); padding: 3px 7px; background: var(--card); c
   figcaption { font-size: 12px; } .codeblock { font-size: 12px; } kbd { font-size: 12px; }
   .shot[width="1600"] { width: 520px; }
   .points { gap: 11px; } .fields { gap: 11px; } .steps { gap: 9px; }
+  .tight { gap: 12px; } .tight .tbl td { padding-block: 5px; } .tight .two { row-gap: 14px; } .tight figure { gap: 6px; }
 }
 </style>
 </head>
@@ -301,7 +302,7 @@ kbd { font: 550 13px/1 var(--body); padding: 3px 7px; background: var(--card); c
       <p class="intro ink-2">An ask can mark the steps it can't do without, and can also wait for your reply or a message from you. Done stays off until every marked item is finished. Skip always works.</p>
       <div class="anatomy">
         <figure>
-          <img class="shot" src="img/guide/required.webp" width="760" height="1110" alt="An ask with required steps left: a dot on the numbers 2 and 3 and on sub-step 4a" loading="lazy">
+          <img class="shot" src="img/guide/required.webp" width="760" height="1018" alt="An ask with required steps left: a dot on the numbers 2 and 3 and on sub-step 4a" loading="lazy">
           <figcaption>A dot on the step number and a tinted row mark what's left. Each mark clears the moment its item is finished.</figcaption>
         </figure>
         <div class="tbl-wrap">
@@ -362,7 +363,7 @@ Left before Done: step 2, step 3, the reply</pre>
 
   <!-- Page 6: settings, setup and away -->
   <section class="page" style="--x: -548px" aria-labelledby="t-set">
-    <div class="blk">
+    <div class="blk tight">
       <header class="sec-head"><span class="sec-num">06</span><span class="eyebrow">Settings</span><h2 id="t-set">Eight pages, one config file</h2></header>
       <div class="tbl-wrap">
         <table class="tbl">
@@ -386,6 +387,16 @@ Left before Done: step 2, step 3, the reply</pre>
         <div class="box"><h3>Documents in a step</h3><p>A step can point to a file on your Mac. Hook opens Markdown and text in its own offline viewer, and other documents in their app. It never opens apps, scripts or installers.</p></div>
         <div class="box"><h3>Resume Session</h3><p>From a card or an ask's ⋯ menu, opens a new terminal window in the session's folder and resumes the Claude Code session that asked. Pick the terminal in Settings › General.</p></div>
       </div>
+      <div class="pair">
+        <figure>
+          <img class="shot" src="img/guide/pier.avif" width="626" height="302" alt="The fishing village's scene: the old man fishes from his pier on the lake, a Ruby Lamp behind him" loading="lazy">
+          <figcaption>Look: Fishing village. The lamp is from the market.</figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="img/guide/trophies.webp" width="760" height="366" alt="The trophy room: the projects Tidepool and Heron as fish on wooden boards, with what each landed" loading="lazy">
+          <figcaption>Its trophy room: every finished project hangs there.</figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -396,7 +407,7 @@ Left before Done: step 2, step 3, the reply</pre>
       <p class="intro ink-2">With a Pond, you can reach the session that posted an ask from the ask itself. Neither works in This Mac mode, and the Pond refuses a note or message that looks like a secret.</p>
       <div class="pair">
         <figure>
-          <img class="shot" src="img/guide/report.webp" width="760" height="974" alt="An open step with the Report field under its place, reading Problem with step 2, and Cancel and Send" loading="lazy">
+          <img class="shot" src="img/guide/report.webp" width="760" height="882" alt="An open step with the Report field under its place, reading Problem with step 2, and Cancel and Send" loading="lazy">
           <figcaption>Report on step 2: ⌘↩ sends, Return adds a line, Esc cancels.</figcaption>
         </figure>
         <figure>
