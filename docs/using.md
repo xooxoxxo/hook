@@ -57,7 +57,7 @@ Update Hook on every Mac before you merge. A Mac with Hook 0.21.1 or older puts 
 
 ## Finished projects
 
-When a project's last ask is closed, the project moves to **Finished projects** at the end of the queue. Click that sign to open the list. It shows the five projects that finished last, and **Show all** adds the rest. Hook remembers whether you left the list open. A new ask moves the project back to its usual place.
+When a project's last ask is closed, the project moves to **Finished projects** at the end of the queue. Click that sign to open the list. It shows the five projects that finished last. **Show all** opens [the trophy room](#the-trophy-room), where all of them hang; in the [plain look](#the-plain-look) it adds the rest to the list. Hook remembers whether you left the list open. A new ask moves the project back to its usual place.
 
 Click a project to open its page:
 
@@ -72,6 +72,20 @@ The log goes back three months, and further if a fish in the bucket is older. **
 If Hook can't reach your Pond, the page still shows the fish, and **Try Again** loads the rest.
 
 Hook 0.23.0 and older have no Finished projects. There, a project leaves the queue with its last ask.
+
+## The trophy room
+
+Every project you ever finished hangs in the trophy room: its fish on a wooden board, over a plate with its name. Click **Show all** under Finished projects, or choose **Trophy room** in the menu below the scene.
+
+- **The plate** says what the project landed, such as "41 landed · 96 XP". Without any fish, it says when the project was finished.
+- **The board** is pine at first, oak from 10 landed fish and walnut with brass corners from 25.
+- **Click a trophy** to open the project's page. **Trophies**, at the top left, goes back to the same spot on the wall.
+- **When a new ask comes in**, the fish leaves its board and the plate says how many asks wait. It hangs again when the last one is closed.
+- **From ten projects on**, choose the order at the top: **Newest**, **Most landed** or **A to Z**.
+
+Esc or ⌘[ leaves the room. An ask that was open stays open under it, with what you typed.
+
+The plain look has no trophy room, and neither have Hook 0.23.0 and older.
 
 ## Work through an ask
 
@@ -221,7 +235,7 @@ Some things are in another place:
 | Rename or merge a project | Right-click its name and choose **Rename…** or **Merge With…** |
 | Move an ask | Right-click it and choose the project under **Move to** |
 
-**Done** moves on at once, without a catch. Hook still counts your fish, so they are there when you go back to the village. The market is closed until then.
+**Done** moves on at once, without a catch. Hook still counts your fish, so they are there when you go back to the village. The market and the trophy room are closed until then.
 
 Settings hides Tiny Animations, Catches and rewards, and Weather while Plain is on, and keeps what you chose. Hook gets no weather in this look, so it sends no place either.
 
