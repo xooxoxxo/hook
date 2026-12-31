@@ -3,7 +3,7 @@
 @font-face { font-family: "Jersey 15"; src: url(../fonts/jersey15.woff2) format("woff2"); font-display: swap; }
 :root {
   --paper: #fdfaf2; --card: #f1e8d3; --ink: #2b1a16; --ink-2: #5a463d; --line: #e2d7bf; --link: #1f5863; --mark: #f4d06f; --mark-edge: #2b1a16;
-  --slate: #211c1b; --brass: #a2622c; --code-ink: #f2e8dc; --over: #2b1a16;
+  --slate: #211c1b; --brass: #a2622c; --code-ink: #f2e8dc; --over: #2b1a16; --edge: rgba(10, 14, 24, .28);
   --lake: url(../img/lake/docs-day.avif); --water: #80b9a0; --to-night: inline; --to-day: none;
   --pixel: "Jersey 15", "Avenir Next Condensed", sans-serif;
   --body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
@@ -13,13 +13,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper: #112040; --card: #1d3158; --ink: #f1f4fb; --ink-2: #bccae2; --line: #2c4270; --link: #9ad3e6; --mark: #f4d06f; --mark-edge: #f4d06f;
-    --slate: #0a1428; --brass: #8a5a32; --code-ink: #eaf0fb; --over: #fff;
+    --slate: #0a1428; --brass: #8a5a32; --code-ink: #eaf0fb; --over: #fff; --edge: rgba(0, 0, 0, .7);
     --lake: url(../img/lake/docs-night.avif); --water: #122648; --to-night: none; --to-day: inline; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #112040; --card: #1d3158; --ink: #f1f4fb; --ink-2: #bccae2; --line: #2c4270; --link: #9ad3e6; --mark: #f4d06f; --mark-edge: #f4d06f;
-  --slate: #0a1428; --brass: #8a5a32; --code-ink: #eaf0fb; --over: #fff;
+  --slate: #0a1428; --brass: #8a5a32; --code-ink: #eaf0fb; --over: #fff; --edge: rgba(0, 0, 0, .7);
   --lake: url(../img/lake/docs-night.avif); --water: #122648; --to-night: none; --to-day: inline; color-scheme: dark;
 }
 
@@ -105,7 +105,7 @@ article blockquote > :last-child { margin-bottom: 0; }
 .copy:focus-visible { outline-color: var(--mark); outline-offset: -4px; }
 
 /* A shadow at the edge shows that a wide table goes on */
-.table { margin: 0 0 24px; overflow-x: auto; --edge: rgba(10, 14, 24, .28);
+.table { margin: 0 0 24px; overflow-x: auto;
   background: linear-gradient(90deg, var(--paper) 40%, transparent) 0 0 / 36px 100% local no-repeat, linear-gradient(-90deg, var(--paper) 40%, transparent) 100% 0 / 36px 100% local no-repeat,
     linear-gradient(90deg, var(--edge), transparent) 0 0 / 12px 100% no-repeat, linear-gradient(-90deg, var(--edge), transparent) 100% 0 / 12px 100% no-repeat; }
 table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.5; }
