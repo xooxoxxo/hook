@@ -3,7 +3,7 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
-## [Unreleased]
+## [0.24.0] - YYYY-MM-DD
 
 ### Added
 
@@ -30,6 +30,7 @@ The heaters change how Hook saves your game, and an older Hook can't use the new
 - **Asks that waited more than two weeks land their fish.** When such an ask was done, it brought no fish and never showed under **Recently closed**. Now it does both.
 - **The queue keeps its place when an ask comes in above.** At the top of the list, a new ask, or one that Undo brought back, could end up out of view above the edge. Now you see it. If you had scrolled down, the rows slid away while you read. Now they stay where they are.
 - **The "new asks" notification always leads to the queue.** If the market was open when you clicked it, the queue stayed hidden behind the market.
+- **Hook gives its memory back.** Folding the scene or opening a step left memory in use until you quit Hook, more than 20 MB in our tests. Now it doesn't, and Hook also frees memory a few seconds after you close the panel.
 - **`hook pond update` survives a lost connection.** It asks again for up to 5 minutes. Until now one dropped SSH connection ended the command, although the update continued on the host.
 
 <!-- hook:pond=^1.1.0 -->
