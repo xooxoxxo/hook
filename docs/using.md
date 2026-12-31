@@ -20,6 +20,7 @@ Close the window to skip the rest; it is all in Settings. Once a source is set, 
 
 - Click the hook icon, or press ⌃⌥⌘R anywhere, to show the panel. The same click or key focuses an open panel, and hides a focused one. Change or turn off the shortcut in Settings › General.
 - A fish shows on the hook while an ask that arrived with the panel hidden is still unseen.
+- A small ring shows in the hook's place while Hook or your Pond updates. See [Update Hook](#update-hook).
 - Hover the icon to see how many asks wait, how many are "now", and the shortcut.
 - Right-click the icon for the menu. It has Show or Hide Hook, the queue status, your presence, Refresh and Panel (dock left or right, pick a display, Re-dock Now). Then come Settings…, About Hook, Check for Updates…, Update Pond… (on a Pond) and Quit Hook.
 - Hook asks for notification permission before its first notification, or when you allow it in setup or Settings.
@@ -201,11 +202,12 @@ The key goes only over https, or plain http to this Mac itself, and only to the 
 
 ## The lake and the fish
 
-A fisherman sits on a pier at the top of the queue. He is part of a small game around your asks. No ask depends on it.
+An old man fishes from a pier at the top of the queue, by day and by night. He is part of a small game around your asks. No ask depends on it.
 
 - **Every ask gives a fish.** The more there is to do, the bigger the fish: small, medium, large or trophy. The queue names it and what it sells for, such as "Medium perch · sells for 8 coins".
 - **Done lands it** in the project's bucket. **Skip** lets it go, and an ask that the session closes gives no fish.
 - **The market** buys your fish. Open the menu below the scene, choose **Market**, and press **Deliver**. The **Gear** tab sells bigger buckets. When a bucket is full, new fish go to the keep net and sell for half.
+- **Heaters** are in the Gear tab too, under the buckets. They are only for looks. The Ember Bowl, a small fire, is always yours. You can undo a purchase for 8 seconds.
 
 To have less of it:
 
@@ -219,7 +221,17 @@ To have less of it:
 
 Hidden fish are still caught and kept, so nothing is missing if you show them again.
 
-The weather behind the scene is off until you turn it on in Settings › Panel › **Weather**. [Privacy](privacy.md#weather) says what it sends.
+The weather over the lake is off until you turn it on in Settings › Panel › **Weather**. [Privacy](privacy.md#weather) says what it sends. The old man dresses for it: a raincoat in rain, and a jacket, a scarf and gloves in snow or in dry weather at 5 °C or less.
+
+The weather also decides when the heater in use stands on the pier:
+
+| Weather | Ember Bowl | One you bought |
+|---|---|---|
+| **Off** | Never | Always |
+| **Random** | In snow | In snow, and the day you buy it |
+| **Real** | In snow, and at 5 °C or less | The same, and the day you buy it |
+
+Hook 0.23.0 and older show an older scene, without his clothes for the weather and without heaters.
 
 ## The plain look
 
@@ -288,6 +300,8 @@ Hook also keeps a [flag file](configuration.md#the-away-flag) for other tools.
 ## Update Hook
 
 Hook checks GitHub for a release a minute after launch, then once a day. **Check for Updates…** in the menu checks now. When a release is out, choose "Update Hook to X.Y.Z…" at the top of the menu. Hook installs it, updates your agents' setup and restarts ([Update](install.md#update)).
+
+Meanwhile a small ring stands in the hook's place in the menu bar and fills with the download. A dot in the ring means that an ask came in. The first line of the right-click menu says what is going on, such as "Downloading Hook 0.24.0 · 42%", and so does Settings › General › **Updates**. Hook 0.23.0 and older show words in the menu bar instead.
 
 ## Settings
 

@@ -7,17 +7,29 @@ and versions follow Semantic Versioning.
 
 ### Added
 
+- **A painted lake above your queue.** The old fishing scene is gone. The same old man now fishes on a misty lake, painted for dawn, day, sunset and night. Your fish, coins and buckets stay as they are. See [The lake and the fish](docs/using.md#the-lake-and-the-fish).
+- **He dresses for the weather.** In rain he wears a yellow raincoat. In snow and in the cold he wears a jacket, a scarf and gloves, and a small fire burns beside him. Weather is off until you turn it on in Settings › Panel › **Weather**.
 - **A plain look, if the lake is too much.** Settings › Panel › **Look** › **Plain** turns Hook into a normal Mac panel: no lake, no wood, no fish and no coins. The panel changes at once, and an open ask keeps what you typed. Your fish are still counted, so they are there when you switch back. See [The plain look](docs/using.md#the-plain-look).
-- **Finished projects stay within reach.** A project whose asks are all closed now stands under **Finished projects** at the end of the queue. Until now it disappeared with its last ask. See [Finished projects](docs/using.md#finished-projects).
 - **A trophy room for everything you finished.** Each project you finish hangs there as a fish on a board, with what it landed. The more it landed, the finer the wood. **Show all** under Finished projects leads there, and so does the menu below the scene. See [The trophy room](docs/using.md#the-trophy-room).
+- **Finished projects stay within reach.** A project whose asks are all closed now stands under **Finished projects** at the end of the queue. Until now it disappeared with its last ask. See [Finished projects](docs/using.md#finished-projects).
 - **Every project has a log.** Click a project's sign to see everything you did and skipped there, with the fish of each ask. You can reopen an ask from the log. It goes back three months at first, and further if you want.
+- **Three heaters for the pier.** The market's **Gear** tab now sells a Pot-Belly Stove (50 coins), a Ruby Lamp (100) and a Copper Canopy (180). They are only for looks and change no fish and no price. The small fire, the Ember Bowl, is always yours.
 - **The document window shows pictures from Obsidian notes.** `![[picture.png]]` shows the picture, `[[Note]]` links to the note next to the document, and a click on a picture opens it in its default app. A missing picture now says so.
+
+The heaters change how Hook saves your game, and an older Hook can't use the new file. If you go back to one, it leaves the file alone but may show no fish and 0 coins. They return when you update again.
+
+### Changed
+
+- **A quiet ring while Hook updates.** The hook in the menu bar turns into a small ring that fills with the download. Until now, words appeared there and moved the icons beside it. The percentage is in the right-click menu and in Settings › General › Updates. You see the ring from your next update on.
+- **The place on a step is a small tag.** The blue sign across the card is gone: the pin and the place stand on a small tag under the title. The step's number is always beside its title, and the villager has no window frame any more. A step in a box doesn't repeat the box's own place.
+- **Nothing is written over the scene any more.** After a catch, a line such as "Perch landed in Harbour's bucket" covered part of it. You still see the fish, and the bucket still counts it.
 
 ### Fixed
 
+- **An answer keeps its words.** You picked a choice, wrote something in its field and sent it with the step's own **Send**. The next **Send** could then send the choice again, without your words. This happened in Hook 0.22.0 and 0.23.0.
 - **Asks that waited more than two weeks land their fish.** When such an ask was done, it brought no fish and never showed under **Recently closed**. Now it does both.
-- **The queue keeps its place when an ask comes in above.** At the top of the list, the new ask could end up out of view above the edge. Now the list stays at the top and you see the ask. If you had scrolled down, the rows slid away while you read. Now they stay where they are.
-- **An ask that Undo brings back is in view again.** After you take a filter off, a new ask, or one that Undo brings back, is in view at the top of the queue.
+- **The queue keeps its place when an ask comes in above.** At the top of the list, a new ask, or one that Undo brought back, could end up out of view above the edge. Now you see it. If you had scrolled down, the rows slid away while you read. Now they stay where they are.
+- **The "new asks" notification always leads to the queue.** If the market was open when you clicked it, the queue stayed hidden behind the market.
 - **`hook pond update` survives a lost connection.** It asks again for up to 5 minutes. Until now one dropped SSH connection ended the command, although the update continued on the host.
 
 <!-- hook:pond=^1.1.0 -->
