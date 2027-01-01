@@ -59,6 +59,17 @@ let mailboxIdentity = SourceIdentity(
     return await condition()
 }
 
+/// The limit is a number of polls, not a time: each one is a turn on the main actor, which the
+/// condition needs too. When other tests hold the main actor for seconds, a clock runs out before
+/// the condition has had its turns; the polls wait along with it.
+@MainActor func eventually(polls: Int, _ condition: @MainActor () async -> Bool) async -> Bool {
+    for _ in 0..<polls {
+        if await condition() { return true }
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+    return await condition()
+}
+
 /// Swaps `store` to `source` and waits until the first list (started by the poll loop) is done.
 @MainActor func start(_ store: Store, _ source: FakeQueueSource, identity: SourceIdentity = localIdentity) async {
     store.swap(to: source, identity: identity, pollSeconds: 3600)

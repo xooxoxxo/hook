@@ -29,12 +29,30 @@ import WebKit
         var loaded = false
         content.onLoaded = { loaded = true }
         content.load()
-        // The first load starts WebKit's processes, which takes over 10 s on a cold CI runner.
-        let deadline = Date().addingTimeInterval(30)
-        while !loaded, Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
-        try #require(loaded)
-        try await Task.sleep(for: .milliseconds(200))
+        // A count of polls, not a clock: when other tests hold the main actor for half a minute,
+        // `didFinish` waits for the main actor too, and a clock would run out first. With a free
+        // main actor the first page takes under a second, and 3000 polls about 30 s.
+        try #require(await eventually(polls: 3000) { loaded })
+        _ = await laidOut(content.webView, width: width)
         return (window, content)
+    }
+
+    /// Waits (up to 1000 polls) until the page is laid out at `width`: the document is that
+    /// wide and the column exists. Returns whether it got there; the tests check the numbers.
+    func laidOut(_ view: WKWebView, width: CGFloat) async -> Bool {
+        await eventually(polls: 1000) {
+            guard let page = await peek(view, "document.documentElement.clientWidth"),
+                  let main = await peek(view, "document.getElementById('hook-doc')?.clientWidth")
+            else { return false }
+            return abs(page - width) <= 1 && main > 0
+        }
+    }
+
+    /// A number from the page, or nil (no issue recorded) while it isn't there yet.
+    func peek(_ view: WKWebView, _ script: String) async -> Double? {
+        let value = try? await view.callAsyncJavaScript(
+            "return \(script);", arguments: [:], in: nil, contentWorld: DocumentWebView.world)
+        return (value as? NSNumber)?.doubleValue
     }
 
     func number(_ view: WKWebView, _ script: String) async throws -> Double {
@@ -43,17 +61,17 @@ import WebKit
         return try #require((value as? NSNumber)?.doubleValue)
     }
 
-    func resize(_ window: NSWindow, width: CGFloat) async throws {
+    func resize(_ window: NSWindow, _ view: WKWebView, width: CGFloat) async {
         window.setContentSize(NSSize(width: width, height: 600))
         window.contentView?.layoutSubtreeIfNeeded()
-        try await Task.sleep(for: .milliseconds(300))
+        _ = await laidOut(view, width: width)
     }
 
     @Test func thePageFollowsTheWindowWidth() async throws {
         let (window, content) = try await load(Self.tableMarkdown, width: 720, stylesheet: DS.Viewer.stylesheet())
         let first = try await number(content.webView, "document.documentElement.clientWidth")
         let firstMain = try await number(content.webView, "document.getElementById('hook-doc').clientWidth")
-        try await resize(window, width: 1300)
+        await resize(window, content.webView, width: 1300)
         let wider = try await number(content.webView, "document.documentElement.clientWidth")
         let widerMain = try await number(content.webView, "document.getElementById('hook-doc').clientWidth")
         #expect(abs(first - 720) <= 1)
@@ -78,7 +96,11 @@ import WebKit
     @Test func aNewThemeRestylesTheOpenPage() async throws {
         let (window, content) = try await load(Self.tableMarkdown, width: 720, stylesheet: DS.Viewer.stylesheet())
         content.restyle(DS.Viewer.stylesheet(theme: ViewerTheme(colors: [.headings: "#ff0000"])))
-        try await Task.sleep(for: .milliseconds(200))
+        _ = await eventually(polls: 1000) {
+            await peek(content.webView, """
+                getComputedStyle(document.querySelector('h1')).color === 'rgb(255, 0, 0)' ? 1 : 0
+                """) == 1
+        }
         let red = try await number(content.webView, """
             getComputedStyle(document.querySelector('h1')).color === 'rgb(255, 0, 0)' ? 1 : 0
             """)
