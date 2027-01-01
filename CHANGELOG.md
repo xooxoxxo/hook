@@ -3,6 +3,15 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Changed
+
+- **The trophy room is a painted room.** The scene above your trophies shows the inside of the fishing house: a window on the lake, a warm stove, and your last three finished projects on the wall. Choose it from the house, and the old man walks in. See [The trophy room](docs/using.md#the-trophy-room).
+
+<!-- hook:pond=^1.1.0 -->
+<!-- hook:mailbox-protocol=5 -->
+
 ## [0.24.0] - 2027-01-01
 
 ### Added
