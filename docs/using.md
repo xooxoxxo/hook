@@ -208,8 +208,8 @@ An old man fishes from a pier at the top of the queue, by day and by night. He i
 
 - **Every ask gives a fish.** The more there is to do, the bigger the fish: small, medium, large or trophy. The queue names it and what it sells for, such as "Medium perch · sells for 8 coins".
 - **Done lands it** in the project's bucket. **Skip** lets it go, and an ask that the session closes gives no fish.
-- **The market** buys your fish. Open the menu below the scene, choose **Market**, and press **Deliver**. The **Gear** tab sells bigger buckets. When a bucket is full, new fish go to the keep net and sell for half.
-- **Heaters** are in the Gear tab too, under the buckets. They are only for looks. The Ember Bowl, a small fire, is always yours. You can undo a purchase for 8 seconds.
+- **The market** buys your fish. Open the menu below the scene and choose **Market**. Choose a fish, then how many with − and +, or **All**. **Deliver** sells them and shows the coins you get. You can undo a sale for 8 seconds. The **Gear** tab sells bigger buckets. When a bucket is full, new fish go to the keep net and sell for half.
+- **Heaters** are in the Gear tab too, under the buckets. They are only for looks. The Ember Bowl, a small fire, is always yours. You can undo a purchase for 8 seconds too.
 
 To have less of it:
 

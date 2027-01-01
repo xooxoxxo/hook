@@ -25,6 +25,7 @@ The heaters change how Hook saves your game, and an older Hook can't use the new
 - **A quiet ring while Hook updates.** The hook in the menu bar turns into a small ring that fills with the download. Until now, words appeared there and moved the icons beside it. The percentage is in the right-click menu and in Settings › General › Updates. You see the ring from your next update on.
 - **The place on a step is a small tag.** The blue sign across the card is gone: the pin and the place stand on a small tag under the title. The step's number is always beside its title, and the villager has no window frame any more. A step in a box doesn't repeat the box's own place.
 - **Steps and answers use the full width.** The old man no longer stands beside a finished step or in the answer box, so your words have more room.
+- **You sell your fish at a shop counter.** The fish you choose lie on the ice, and one large **Deliver** button shows the coins they bring. After a sale the coins lie on the counter, and your purse counts up.
 - **Settings has a calmer sidebar.** The symbols have one colour instead of coloured tiles, and Hook's connection stands above them over a thin line.
 - **Nothing is written over the scene any more.** After a catch, a line such as "Perch landed in Harbour's bucket" covered part of it. You still see the fish, and the bucket still counts it.
 
