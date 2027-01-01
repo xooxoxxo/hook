@@ -3,23 +3,16 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
-## [Unreleased]
+## [0.24.1] - YYYY-MM-DD
 
-### Changed
-
-- **The trophy room is a painted room.** The scene above your trophies shows the inside of the fishing house: a window on the lake, a warm stove, and your last three finished projects on the wall. Choose it from the house, and the old man walks in. See [The trophy room](docs/using.md#the-trophy-room).
-
-<!-- hook:pond=^1.1.0 -->
-<!-- hook:mailbox-protocol=5 -->
-
-## [0.24.0] - 2027-01-01
+Hook 0.24.0 was never published. Everything planned for it is in this version.
 
 ### Added
 
 - **A painted lake above your queue.** The old fishing scene is gone. The same old man now fishes on a misty lake, painted for dawn, day, sunset and night. Your fish, coins and buckets stay as they are. See [The lake and the fish](docs/using.md#the-lake-and-the-fish).
 - **He dresses for the weather.** In rain he wears a yellow raincoat. In snow and in the cold he wears a jacket, a scarf and gloves, and a small fire burns beside him. Weather is off until you turn it on in Settings › Panel › **Weather**.
 - **A plain look, if the lake is too much.** Settings › Panel › **Look** › **Plain** turns Hook into a normal Mac panel: no lake, no wood, no fish and no coins. The panel changes at once, and an open ask keeps what you typed. Your fish are still counted, so they are there when you switch back. See [The plain look](docs/using.md#the-plain-look).
-- **A trophy room for everything you finished.** Each project you finish hangs there as a fish on a board, with what it landed. The more it landed, the finer the wood. **Show all** under Finished projects leads there, and so does the menu below the scene. See [The trophy room](docs/using.md#the-trophy-room).
+- **A trophy room for everything you finished.** Each project you finish hangs there as a fish on a board, with what it landed. The more it landed, the finer the wood. The room is inside the fishing house, with a window on the lake and a warm stove, and your last three trophies hang beside the old man. **Show all** under Finished projects leads there, and so does the menu below the scene. See [The trophy room](docs/using.md#the-trophy-room).
 - **Finished projects stay within reach.** A project whose asks are all closed now stands under **Finished projects** at the end of the queue. Until now it disappeared with its last ask. See [Finished projects](docs/using.md#finished-projects).
 - **Every project has a log.** Click a project's sign to see everything you did and skipped there, with the fish of each ask. You can reopen an ask from the log. It goes back three months at first, and further if you want.
 - **Three heaters for the pier.** The market's **Gear** tab now sells a Pot-Belly Stove (50 coins), a Ruby Lamp (100) and a Copper Canopy (180). They are only for looks and change no fish and no price. The small fire, the Ember Bowl, is always yours.
@@ -31,6 +24,8 @@ The heaters change how Hook saves your game, and an older Hook can't use the new
 
 - **A quiet ring while Hook updates.** The hook in the menu bar turns into a small ring that fills with the download. Until now, words appeared there and moved the icons beside it. The percentage is in the right-click menu and in Settings › General › Updates. You see the ring from your next update on.
 - **The place on a step is a small tag.** The blue sign across the card is gone: the pin and the place stand on a small tag under the title. The step's number is always beside its title, and the villager has no window frame any more. A step in a box doesn't repeat the box's own place.
+- **Steps and answers use the full width.** The old man no longer stands beside a finished step or in the answer box, so your words have more room.
+- **Settings has a calmer sidebar.** The symbols have one colour instead of coloured tiles, and Hook's connection stands above them over a thin line.
 - **Nothing is written over the scene any more.** After a catch, a line such as "Perch landed in Harbour's bucket" covered part of it. You still see the fish, and the bucket still counts it.
 
 ### Fixed

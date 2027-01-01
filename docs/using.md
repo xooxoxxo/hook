@@ -303,7 +303,7 @@ Hook also keeps a [flag file](configuration.md#the-away-flag) for other tools.
 
 Hook checks GitHub for a release a minute after launch, then once a day. **Check for Updates…** in the menu checks now. When a release is out, choose "Update Hook to X.Y.Z…" at the top of the menu. Hook installs it, updates your agents' setup and restarts ([Update](install.md#update)).
 
-Meanwhile a small ring stands in the hook's place in the menu bar and fills with the download. A dot in the ring means that an ask came in. The first line of the right-click menu says what is going on, such as "Downloading Hook 0.24.0 · 42%", and so does Settings › General › **Updates**. Hook 0.23.0 and older show words in the menu bar instead.
+Meanwhile a small ring stands in the hook's place in the menu bar and fills with the download. A dot in the ring means that an ask came in. The first line of the right-click menu says what is going on, such as "Downloading Hook 0.24.1 · 42%", and so does Settings › General › **Updates**. Hook 0.23.0 and older show words in the menu bar instead.
 
 ## Settings
 
