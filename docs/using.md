@@ -20,6 +20,7 @@ Close the window to skip the rest; it is all in Settings. Once a source is set, 
 
 - Click the hook icon, or press ⌃⌥⌘R anywhere, to show the panel. The same click or key focuses an open panel, and hides a focused one. Change or turn off the shortcut in Settings › General.
 - A fish shows on the hook while an ask that arrived with the panel hidden is still unseen.
+- A small ring shows in the hook's place while Hook or your Pond updates. See [Update Hook](#update-hook).
 - Hover the icon to see how many asks wait, how many are "now", and the shortcut.
 - Right-click the icon for the menu. It has Show or Hide Hook, the queue status, your presence, Refresh and Panel (dock left or right, pick a display, Re-dock Now). Then come Settings…, About Hook, Check for Updates…, Update Pond… (on a Pond) and Quit Hook.
 - Hook asks for notification permission before its first notification, or when you allow it in setup or Settings.
@@ -57,7 +58,7 @@ Update Hook on every Mac before you merge. A Mac with Hook 0.21.1 or older puts 
 
 ## Finished projects
 
-When a project's last ask is closed, the project moves to **Finished projects** at the end of the queue. Click that sign to open the list. It shows the five projects that finished last, and **Show all** adds the rest. Hook remembers whether you left the list open. A new ask moves the project back to its usual place.
+When a project's last ask is closed, the project moves to **Finished projects** at the end of the queue. Click that sign to open the list. It shows the five projects that finished last. **Show all** opens [the trophy room](#the-trophy-room), where all of them hang; in the [plain look](#the-plain-look) it adds the rest to the list. Hook remembers whether you left the list open. A new ask moves the project back to its usual place.
 
 Click a project to open its page:
 
@@ -72,6 +73,20 @@ The log goes back three months, and further if a fish in the bucket is older. **
 If Hook can't reach your Pond, the page still shows the fish, and **Try Again** loads the rest.
 
 Hook 0.23.0 and older have no Finished projects. There, a project leaves the queue with its last ask.
+
+## The trophy room
+
+Every project you ever finished hangs in the trophy room: its fish on a wooden board, over a plate with its name. Click **Show all** under Finished projects, or choose **Trophy room** in the menu below the scene.
+
+- **The plate** says what the project landed, such as "41 landed · 96 XP". Without any fish, it says when the project was finished.
+- **The board** is pine at first, oak from 10 landed fish and walnut with brass corners from 25.
+- **Click a trophy** to open the project's page. **Trophies**, at the top left, goes back to the same spot on the wall.
+- **When a new ask comes in**, the fish leaves its board and the plate says how many asks wait. It hangs again when the last one is closed.
+- **From ten projects on**, choose the order at the top: **Newest**, **Most landed** or **A to Z**.
+
+Esc or ⌘[ leaves the room. An ask that was open stays open under it, with what you typed.
+
+The plain look has no trophy room, and neither have Hook 0.23.0 and older.
 
 ## Work through an ask
 
@@ -187,11 +202,12 @@ The key goes only over https, or plain http to this Mac itself, and only to the 
 
 ## The lake and the fish
 
-A fisherman sits on a pier at the top of the queue. He is part of a small game around your asks. No ask depends on it.
+An old man fishes from a pier at the top of the queue, by day and by night. He is part of a small game around your asks. No ask depends on it.
 
 - **Every ask gives a fish.** The more there is to do, the bigger the fish: small, medium, large or trophy. The queue names it and what it sells for, such as "Medium perch · sells for 8 coins".
 - **Done lands it** in the project's bucket. **Skip** lets it go, and an ask that the session closes gives no fish.
 - **The market** buys your fish. Open the menu below the scene, choose **Market**, and press **Deliver**. The **Gear** tab sells bigger buckets. When a bucket is full, new fish go to the keep net and sell for half.
+- **Heaters** are in the Gear tab too, under the buckets. They are only for looks. The Ember Bowl, a small fire, is always yours. You can undo a purchase for 8 seconds.
 
 To have less of it:
 
@@ -201,10 +217,41 @@ To have less of it:
 | Keep the scene still | Turn off Settings › Panel › **Tiny Animations**. Reduce Motion in System Settings does it too |
 | Show a catch without animation | Settings › Panel › **Catches and rewards** › **Show without animation** |
 | Hide fish, prices and catches | Settings › Panel › **Catches and rewards** › **Hide** |
+| Have none of it, not even the wood | Settings › Panel › **Look** › **Plain**. See [The plain look](#the-plain-look) |
 
-Hidden fish are still caught and kept, so nothing is missing if you show them again. The wooden look of the panel stays; Hook has no setting for that.
+Hidden fish are still caught and kept, so nothing is missing if you show them again.
 
-The weather behind the scene is off until you turn it on in Settings › Panel › **Weather**. [Privacy](privacy.md#weather) says what it sends.
+The weather over the lake is off until you turn it on in Settings › Panel › **Weather**. [Privacy](privacy.md#weather) says what it sends. The old man dresses for it: a raincoat in rain, and a jacket, a scarf and gloves in snow or in dry weather at 5 °C or less.
+
+The weather also decides when the heater in use stands on the pier:
+
+| Weather | Ember Bowl | One you bought |
+|---|---|---|
+| **Off** | Never | Always |
+| **Random** | In snow | In snow, and the day you buy it |
+| **Real** | In snow, and at 5 °C or less | The same, and the day you buy it |
+
+Hook 0.23.0 and older show an older scene, without his clothes for the weather and without heaters.
+
+## The plain look
+
+Settings › Panel › **Look** › **Plain** makes Hook a normal Mac panel, without the lake, the wood, the fish and the coins. **Fishing village** brings them back. The panel changes at once. An open ask stays open and keeps what you typed.
+
+Some things are in another place:
+
+| To | In the plain look |
+|---|---|
+| Go back from an ask | Click the arrow at the top left, or press Esc or ⌘[ |
+| Look at one project | Click its name. You see what waits, then what you did and skipped. ✕ beside the name, Esc or ⌘[ goes back to the queue |
+| Fold a project | Click the arrow beside its name |
+| Rename or merge a project | Right-click its name and choose **Rename…** or **Merge With…** |
+| Move an ask | Right-click it and choose the project under **Move to** |
+
+**Done** moves on at once, without a catch. Hook still counts your fish, so they are there when you go back to the village. The market and the trophy room are closed until then.
+
+Settings hides Tiny Animations, Catches and rewards, and Weather while Plain is on, and keeps what you chose. Hook gets no weather in this look, so it sends no place either.
+
+Hook 0.23.0 and older have no plain look.
 
 ## Keys
 
@@ -219,7 +266,7 @@ The weather behind the scene is off until you turn it on in Settings › Panel �
 | Panel | ⌃⌘← / ⌃⌘→ | Dock on the left / right edge |
 | Panel | ⌃⌘G | Switch grouping |
 | Panel | ⌃⌘A | Show all projects |
-| Panel | ⌃⌘S | Fold or show the [scene](#the-lake-and-the-fish) |
+| Panel | ⌃⌘S | Fold or show the [scene](#the-lake-and-the-fish). Nothing in the [plain look](#the-plain-look) |
 | List | ↑ ↓ | Move the selection |
 | List | Return | Open the selected ask |
 | List | ⌘↩ / ⌘⌫ | Send or Done / Skip the selected ask; Send opens it and sends only its changes |
@@ -254,12 +301,14 @@ Hook also keeps a [flag file](configuration.md#the-away-flag) for other tools.
 
 Hook checks GitHub for a release a minute after launch, then once a day. **Check for Updates…** in the menu checks now. When a release is out, choose "Update Hook to X.Y.Z…" at the top of the menu. Hook installs it, updates your agents' setup and restarts ([Update](install.md#update)).
 
+Meanwhile a small ring stands in the hook's place in the menu bar and fills with the download. A dot in the ring means that an ask came in. The first line of the right-click menu says what is going on, such as "Downloading Hook 0.24.0 · 42%", and so does Settings › General › **Updates**. Hook 0.23.0 and older show words in the menu bar instead.
+
 ## Settings
 
 Settings writes the [config file](configuration.md). Its tabs are General, Panel, Queue, Projects, Notifications, Agents, Documents, Privacy (⌘1 … ⌘8):
 
 - **General:** shortcut, presence and away time, Start Hook when I log in, the terminal for Resume Session, appearance, version and updates.
-- **Panel:** edge, display, Re-dock Now, whether "now" asks slide the panel in, and what follows Done or Skip. The [scene, the catches](#the-lake-and-the-fish) and the weather are here too.
+- **Panel:** edge, display, Re-dock Now, whether "now" asks slide the panel in, and what follows Done or Skip. The [look](#the-plain-look), the [scene, the catches](#the-lake-and-the-fish) and the weather are here too.
 - **Queue:** This Mac only or Pond, and how long closed asks stay. The Pond URL, token file, context and check interval, saved with the Connect button. The connection, whether the Pond's version suits this Hook, Send a Test Ask, and the [owner key](#the-owner-key).
 - **Projects:** every project on your Pond, with its key, open asks and other names. Rename, merge and undo a merge here ([Projects](#projects)). From Hook 0.23.0.
 - **Notifications:** which urgencies notify, sound, permission, and a test notification.

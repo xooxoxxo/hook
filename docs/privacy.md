@@ -106,7 +106,7 @@ When you ask a question with **Ask about this**, your Pond sends the ask's text,
 
 ## Weather
 
-Settings › Panel › Weather puts weather behind the fisherman scene. It is **Off** by default, and **Off** and **Random** send nothing. Random makes up its weather on this Mac from a seed made once per install. Only **Real** goes online.
+Settings › Panel › Weather puts weather over the lake at the top of the queue. It is **Off** by default, and **Off** and **Random** send nothing. Random makes up its weather on this Mac from a seed made once per install. Only **Real** goes online, and not in the [plain look](using.md#the-plain-look), which has no scene.
 
 - **What is stored.** The place in [config.json](configuration.md) (`weatherPlace`): a name and a point rounded to 0.1°, about 10 km. A finer point is never stored or sent. **Use This Mac’s Location** asks Location Services for one fix, rounds it and saves it as "This Mac (≈10 km)". Nothing keeps watching the location, and the point is not looked up to find a town. The warning region (`warningRegion`) is a country, a region id and its name. From Hook 0.22.0, a place from a town search also keeps its country code and its province or state.
 - **What is sent, and to whom.**
