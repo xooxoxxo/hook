@@ -78,6 +78,8 @@ Hook 0.23.0 and older have no Finished projects. There, a project leaves the que
 
 Every project you ever finished hangs in the trophy room: its fish on a wooden board, over a plate with its name. Click **Show all** under Finished projects, or choose **Trophy room** in the menu below the scene.
 
+The room is inside the fishing house, with a window on the lake. Your last three finished projects hang on the wall beside the old man, and all of them hang below the scene. If you come from the house, he walks to the door first, which takes about five seconds. You don't have to wait for him: the boards below are there at once. It is dry inside, so he takes off his raincoat or jacket.
+
 - **The plate** says what the project landed, such as "41 landed · 96 XP". Without any fish, it says when the project was finished.
 - **The board** is pine at first, oak from 10 landed fish and walnut with brass corners from 25.
 - **Click a trophy** to open the project's page. **Trophies**, at the top left, goes back to the same spot on the wall.
