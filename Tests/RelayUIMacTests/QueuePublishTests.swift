@@ -24,7 +24,10 @@ private let gone = [closed(item("c", created: stamp(minutesAgo: 90))), closed(it
 /// The queue is a stored snapshot: rebuilt when an input changes, published only when it differs.
 @Suite @MainActor struct QueuePublishTests {
     private func settledStore(_ defaults: TestDefaults, clock: TestClock) async -> (Store, FakeQueueSource) {
-        let store = Store(defaults: defaults.defaults, now: { clock.now })
+        // The 10 s load timeout publishes a tick. It runs on the real clock, and a busy test run can
+        // take longer than that to get here, so it never ends in these tests.
+        let store = Store(defaults: defaults.defaults, now: { clock.now },
+                          timeoutSleep: { _ in try? await Task.sleep(for: .seconds(3600)) })
         let source = FakeQueueSource(items: open)
         await source.setClosed(gone)
         await start(store, source)
