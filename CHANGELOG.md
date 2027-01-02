@@ -3,7 +3,7 @@
 All notable changes to Hook (formerly Relay) are listed here. The format follows Keep a Changelog,
 and versions follow Semantic Versioning.
 
-## [0.24.1] - YYYY-MM-DD
+## [0.24.1] - 2027-01-02
 
 Hook 0.24.0 was never published. Everything planned for it is in this version.
 
