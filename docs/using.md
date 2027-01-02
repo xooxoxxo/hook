@@ -78,6 +78,8 @@ Hook 0.23.0 and older have no Finished projects. There, a project leaves the que
 
 Every project you ever finished hangs in the trophy room: its fish on a wooden board, over a plate with its name. Click **Show all** under Finished projects, or choose **Trophy room** in the menu below the scene.
 
+The room is inside the fishing house, with a window on the lake. Your last three finished projects hang on the wall beside the old man, and all of them hang below the scene. If you come from the house, he walks to the door first, which takes about five seconds. You don't have to wait for him: the boards below are there at once. It is dry inside, so he takes off his raincoat or jacket.
+
 - **The plate** says what the project landed, such as "41 landed · 96 XP". Without any fish, it says when the project was finished.
 - **The board** is pine at first, oak from 10 landed fish and walnut with brass corners from 25.
 - **Click a trophy** to open the project's page. **Trophies**, at the top left, goes back to the same spot on the wall.
@@ -204,10 +206,10 @@ The key goes only over https, or plain http to this Mac itself, and only to the 
 
 An old man fishes from a pier at the top of the queue, by day and by night. He is part of a small game around your asks. No ask depends on it.
 
-- **Every ask gives a fish.** The more there is to do, the bigger the fish: small, medium, large or trophy. The queue names it and what it sells for, such as "Medium perch · sells for 8 coins".
+- **Every ask gives a fish.** The more there is to do, the bigger the fish: small, medium, large or trophy. A quick chore, with at most five steps and nothing to answer, always gives a small fish, worth 1 coin. The queue names the fish and what it sells for, such as "Medium perch · sells for 8 coins".
 - **Done lands it** in the project's bucket. **Skip** lets it go, and an ask that the session closes gives no fish.
-- **The market** buys your fish. Open the menu below the scene, choose **Market**, and press **Deliver**. The **Gear** tab sells bigger buckets. When a bucket is full, new fish go to the keep net and sell for half.
-- **Heaters** are in the Gear tab too, under the buckets. They are only for looks. The Ember Bowl, a small fire, is always yours. You can undo a purchase for 8 seconds.
+- **The market** buys your fish. Open the menu below the scene and choose **Market**. Choose a fish, then how many with − and +, or **All**. **Deliver** sells them and shows the coins you get. You can undo a sale for 8 seconds. The **Gear** tab sells bigger buckets. When a bucket is full, new fish go to the keep net and sell for half, but at least 1 coin.
+- **Heaters** are in the Gear tab too, under the buckets. They are only for looks. The Ember Bowl, a small fire, is always yours. You can undo a purchase for 8 seconds too.
 
 To have less of it:
 
@@ -301,7 +303,7 @@ Hook also keeps a [flag file](configuration.md#the-away-flag) for other tools.
 
 Hook checks GitHub for a release a minute after launch, then once a day. **Check for Updates…** in the menu checks now. When a release is out, choose "Update Hook to X.Y.Z…" at the top of the menu. Hook installs it, updates your agents' setup and restarts ([Update](install.md#update)).
 
-Meanwhile a small ring stands in the hook's place in the menu bar and fills with the download. A dot in the ring means that an ask came in. The first line of the right-click menu says what is going on, such as "Downloading Hook 0.24.0 · 42%", and so does Settings › General › **Updates**. Hook 0.23.0 and older show words in the menu bar instead.
+Meanwhile a small ring stands in the hook's place in the menu bar and fills with the download. A dot in the ring means that an ask came in. The first line of the right-click menu says what is going on, such as "Downloading Hook 0.24.1 · 42%", and so does Settings › General › **Updates**. Hook 0.23.0 and older show words in the menu bar instead.
 
 ## Settings
 
